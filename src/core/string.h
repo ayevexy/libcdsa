@@ -865,6 +865,21 @@ ldouble (string_to_ldouble)(StringView string);
 StringBuilder* string_builder_init(StringBuilder* builder, bytes capacity);
 
 /**
+ * @brief Creates a new string builder initialized with the specified string.
+ *
+ * The string is copied into the builder's internal buffer.
+ *
+ * @param string the initial string
+ *
+ * @return a newly created string builder
+ *
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ */
+#define string_builder_from(string) string_builder_init_from(&(StringBuilder){}, string_view(string))
+
+StringBuilder* string_builder_init_from(StringBuilder* builder, StringView string);
+
+/**
  * @brief Appends a character or string to the end of the string builder character sequence.
  *
  * @param builder the string builder

@@ -735,6 +735,25 @@ StringBuilder* string_builder_init(StringBuilder* builder, bytes capacity) {
     return builder;
 }
 
+StringBuilder* string_builder_init_from(StringBuilder* builder, StringView string) {
+    if (require_non_null(builder)) return nullptr;
+
+    const bytes capacity = string.length > MIN_CAPACITY ? string.length : MIN_CAPACITY;
+
+    char* buffer = memory_try_alloc(capacity * sizeof(char) + NULL_TERMINATOR);
+    if (!buffer) {
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to initialize 'string builder' buffer");
+        return nullptr;
+    }
+    memory_copy(string.data, buffer, string.length);
+    buffer[string.length] = '\0';
+
+    builder->buffer = buffer;
+    builder->length = 0;
+    builder->capacity = capacity;
+    return builder;
+}
+
 static bool ensure_capacity(StringBuilder* builder, int capacity) {
     if (capacity < builder->capacity) return true;
 

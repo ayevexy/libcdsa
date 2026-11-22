@@ -599,8 +599,9 @@ static void test_string_to_number(void) {
 
 static void test_create_and_destroy_string_builder(void) {
     // when
-    StringBuilder *sb_1 = string_builder_new();
-    StringBuilder *sb_2 = string_builder_new(64);
+    StringBuilder* sb_1 = string_builder_new();
+    StringBuilder* sb_2 = string_builder_new(64);
+    StringBuilder* sb_3 = string_builder_from("Hello World");
     // then
     TEST_ASSERT_NOT_NULL(sb_1->buffer);
     TEST_ASSERT_EQUAL(0, sb_1->length);
@@ -609,11 +610,17 @@ static void test_create_and_destroy_string_builder(void) {
     TEST_ASSERT_NOT_NULL(sb_2->buffer);
     TEST_ASSERT_EQUAL(0, sb_2->length);
     TEST_ASSERT_EQUAL(64, sb_2->capacity);
+    // and
+    TEST_ASSERT_EQUAL_STRING("Hello World", sb_3->buffer);
+    TEST_ASSERT_EQUAL(0, sb_3->length);
+    TEST_ASSERT_EQUAL(11, sb_3->capacity);
     // cleanup
     string_builder_destroy(&sb_1);
     string_builder_destroy(&sb_2);
+    string_builder_destroy(&sb_3);
     TEST_ASSERT_NULL(sb_1);
     TEST_ASSERT_NULL(sb_2);
+    TEST_ASSERT_NULL(sb_3);
 }
 
 static void test_string_builder_append(void) {

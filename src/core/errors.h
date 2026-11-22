@@ -48,6 +48,13 @@ extern const Error MEMORY_ALLOCATION_ERROR;
 extern const Error INPUT_OUTPUT_ERROR;
 
 /**
+ * @brief Retrieves the last captured error.
+ *
+ * @return the error object
+ */
+Error error_get(void);
+
+/**
  * @brief Retrieves the error message of the last captured error.
  *
  * @return error message

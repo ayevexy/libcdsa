@@ -88,6 +88,13 @@ static void test_nested_attempt_on_success_catch_no_error(void) {
     TEST_ASSERT_EQUAL_STRING("", error_message());
 }
 
+static void test_get_error(void) {
+    // given
+    attempt(divide(10, 0));
+    // then
+    TEST_ASSERT_EQUAL(ARITHMETIC_ERROR, error_get());
+}
+
 static void test_get_error_message(void) {
     // given
     attempt(divide(10, 0));
@@ -117,6 +124,7 @@ int main(void) {
     RUN_TEST(test_attempt_on_success_catch_no_error);
     RUN_TEST(test_nested_attempt_on_fail_catch_error);
     RUN_TEST(test_nested_attempt_on_success_catch_no_error);
+    RUN_TEST(test_get_error);
     RUN_TEST(test_get_error_message);
     RUN_TEST(test_get_error_description);
     RUN_TEST(test_try_result);

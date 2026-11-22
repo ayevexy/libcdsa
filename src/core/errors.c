@@ -14,7 +14,7 @@ typedef struct {
     bool abort;
 } ErrorContext;
 
-thread_local static ErrorContext error_context = { .abort = true };
+static thread_local ErrorContext error_context = { .abort = true };
 
 const Error INTERNAL_ERROR                = ERROR("INTERNAL_ERROR", "an internal error occurred in the runtime");
 const Error ASSERTION_ERROR               = ERROR("ASSERTION_ERROR", "an assertion failed");
@@ -33,21 +33,25 @@ const Error INPUT_OUTPUT_ERROR            = ERROR("INPUT_OUTPUT_ERROR", "an inpu
 
 static void throw_internal_error(const char* source, int line, const char* location, const char* format, ...);
 
+Error error_get(void) {
+    return error_context.error;
+}
+
 const char* error_message(void) {
     return error_context.message;
 }
 
 const char* error_description(void) {
-    for (int i = 0; error_context.message[i] != '\0'; i++) {
-        if (error_context.message[i] == ':') {
-            return error_context.message + i + 2;
-        }
-    }
-    return error_context.message;
+    const char* separator = strchr(error_context.message, ':');
+
+    return separator ? separator + 2 : "no error description available";
 }
 
 void error_print(void) {
+    if (error_context.message[0] == '\0') return;
+
     const int location_offset = strlen(error_context.message) + 1;
+
     fprintf(stderr, "%s%s", error_context.message, error_context.message + location_offset);
 }
 
@@ -60,16 +64,13 @@ void isolate_error(void) {
 }
 
 Error capture_error(void) {
-    const Error error = error_context.error;
-    error_context.error = NO_ERROR;
-
     if (error_context.scope <= 0) {
         throw_internal_error(__FILE__, __LINE__, __func__, "error context scope corrupted");
     }
     error_context.scope--;
     error_context.abort = true;
 
-    return error;
+    return error_context.error;
 }
 
 void (set_error)(Error error, const char* source, int line, const char* location, const char* format, ...) {
@@ -103,6 +104,7 @@ void (set_error)(Error error, const char* source, int line, const char* location
     const int location_offset = length + 1;
     length += snprintf(message + location_offset, MAX_ERROR_MESSAGE_LENGTH - location_offset, "\n\tat: %s:%d %s()\n", source, line, location);
 
+    length += 1;
     if (length < 0 || length >= MAX_ERROR_MESSAGE_LENGTH) {
         throw_internal_error(__FILE__, __LINE__, __func__, "message length exceeds error context buffer capacity");
     }

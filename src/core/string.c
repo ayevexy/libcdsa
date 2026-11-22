@@ -714,13 +714,14 @@ ldouble (string_to_ldouble)(StringView string) {
 
 /* --------------------------------------------------------------------------------- */
 
-static constexpr int INITIAL_CAPACITY = 10;
+static constexpr int MIN_CAPACITY = 10;
+static constexpr int MAX_CAPACITY = 1'073'741'824;
 static constexpr int GROWN_FACTOR = 2;
 
 StringBuilder* string_builder_init(StringBuilder* builder) {
     if (require_non_null(builder)) return nullptr;
 
-    char* buffer = memory_try_alloc(INITIAL_CAPACITY * sizeof(char) + NULL_TERMINATOR);
+    char* buffer = memory_try_alloc(MIN_CAPACITY * sizeof(char) + NULL_TERMINATOR);
     if (!buffer) {
         set_error(MEMORY_ALLOCATION_ERROR, "failed to initialize 'string builder' buffer");
         return nullptr;
@@ -728,21 +729,35 @@ StringBuilder* string_builder_init(StringBuilder* builder) {
     buffer[0] = '\0';
     builder->buffer = buffer;
     builder->length = 0;
-    builder->capacity = INITIAL_CAPACITY;
+    builder->capacity = MIN_CAPACITY;
     return builder;
+}
+
+static bool ensure_capacity(StringBuilder* builder, int capacity) {
+    if (capacity < builder->capacity) return true;
+
+    int new_capacity = builder->capacity;
+    while (new_capacity <= capacity) {
+        if (GROWN_FACTOR > MAX_CAPACITY / new_capacity) {
+            return false;
+        }
+        new_capacity *= GROWN_FACTOR;
+    }
+    char* new_buffer = memory_try_realloc(builder->buffer, new_capacity + NULL_TERMINATOR);
+    if (!new_buffer) {
+        return false;
+    }
+    builder->buffer = new_buffer;
+    builder->capacity = new_capacity;
+    return true;
 }
 
 void string_builder_append_char(StringBuilder* builder, char character) {
     if (require_non_null(builder)) return;
 
-    if (builder->length + 1 >= builder->capacity) {
-        char* new_buffer = memory_try_realloc(builder->buffer, builder->capacity * GROWN_FACTOR + NULL_TERMINATOR);
-        if (!new_buffer) {
-            set_error(MEMORY_ALLOCATION_ERROR, "failed to resize 'string builder' buffer");
-            return;
-        }
-        builder->buffer = new_buffer;
-        builder->capacity = builder->capacity * GROWN_FACTOR;
+    if (!ensure_capacity(builder, builder->length + 1)) {
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to resize 'string builder' buffer");
+        return;
     }
     builder->buffer[builder->length++] = character;
     builder->buffer[builder->length] = '\0';
@@ -751,14 +766,9 @@ void string_builder_append_char(StringBuilder* builder, char character) {
 void string_builder_append_string(StringBuilder* builder, StringView string) {
     if (require_non_null(builder)) return;
 
-    if (builder->length + string.length >= builder->capacity) {
-        char* new_buffer = memory_try_realloc(builder->buffer, builder->capacity * GROWN_FACTOR + NULL_TERMINATOR);
-        if (!new_buffer) {
-            set_error(MEMORY_ALLOCATION_ERROR, "failed to resize 'string builder' buffer");
-            return;
-        }
-        builder->buffer = new_buffer;
-        builder->capacity = builder->capacity * GROWN_FACTOR;
+    if (!ensure_capacity(builder, builder->length + string.length)) {
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to resize 'string builder' buffer");
+        return;
     }
     memory_copy(string.data, builder->buffer + builder->length, string.length);
 
@@ -773,14 +783,9 @@ void string_builder_insert_char(StringBuilder* builder, int index, char characte
         set_error(INDEX_OUT_OF_BOUNDS_ERROR, "index %d out of bounds for length %d", index, builder->length);
         return;
     }
-    if (builder->length + 1 >= builder->capacity) {
-        char* buffer = memory_try_realloc(builder->buffer, builder->capacity * GROWN_FACTOR + NULL_TERMINATOR);
-        if (!buffer) {
-            set_error(MEMORY_ALLOCATION_ERROR, "failed to resize 'string builder' buffer");
-            return;
-        }
-        builder->buffer = buffer;
-        builder->capacity = builder->capacity * GROWN_FACTOR;
+    if (!ensure_capacity(builder, builder->length + 1)) {
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to resize 'string builder' buffer");
+        return;
     }
     memory_move(builder->buffer + index, builder->buffer + index + 1, builder->length - index);
     builder->buffer[index] = character;
@@ -796,14 +801,9 @@ void string_builder_insert_string(StringBuilder* builder, int index, StringView 
         set_error(INDEX_OUT_OF_BOUNDS_ERROR, "index %d out of bounds for length %d", index, builder->length);
         return;
     }
-    if (builder->length + string.length >= builder->capacity) {
-        char* buffer = memory_try_realloc(builder->buffer, builder->capacity * GROWN_FACTOR + NULL_TERMINATOR);
-        if (!buffer) {
-            set_error(MEMORY_ALLOCATION_ERROR, "failed to resize 'string builder' buffer");
-            return;
-        }
-        builder->buffer = buffer;
-        builder->capacity = builder->capacity * GROWN_FACTOR;
+    if (!ensure_capacity(builder, builder->length + string.length)) {
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to resize 'string builder' buffer");
+        return;
     }
     memory_move(builder->buffer + index, builder->buffer + index + string.length, builder->length - index);
     memory_move(string.data, builder->buffer + index, string.length);

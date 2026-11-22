@@ -718,10 +718,12 @@ static constexpr int MIN_CAPACITY = 10;
 static constexpr int MAX_CAPACITY = 1'073'741'824;
 static constexpr int GROWN_FACTOR = 2;
 
-StringBuilder* string_builder_init(StringBuilder* builder) {
+StringBuilder* string_builder_init(StringBuilder* builder, bytes capacity) {
     if (require_non_null(builder)) return nullptr;
 
-    char* buffer = memory_try_alloc(MIN_CAPACITY * sizeof(char) + NULL_TERMINATOR);
+    if (capacity < MIN_CAPACITY) capacity = MIN_CAPACITY;
+
+    char* buffer = memory_try_alloc(capacity * sizeof(char) + NULL_TERMINATOR);
     if (!buffer) {
         set_error(MEMORY_ALLOCATION_ERROR, "failed to initialize 'string builder' buffer");
         return nullptr;
@@ -729,7 +731,7 @@ StringBuilder* string_builder_init(StringBuilder* builder) {
     buffer[0] = '\0';
     builder->buffer = buffer;
     builder->length = 0;
-    builder->capacity = MIN_CAPACITY;
+    builder->capacity = capacity;
     return builder;
 }
 

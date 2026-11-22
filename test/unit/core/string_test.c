@@ -599,14 +599,21 @@ static void test_string_to_number(void) {
 
 static void test_create_and_destroy_string_builder(void) {
     // when
-    StringBuilder *sb = string_builder_new();
+    StringBuilder *sb_1 = string_builder_new();
+    StringBuilder *sb_2 = string_builder_new(64);
     // then
-    TEST_ASSERT_NOT_NULL(sb->buffer);
-    TEST_ASSERT_EQUAL(0, sb->length);
-    TEST_ASSERT_EQUAL(10, sb->capacity);
+    TEST_ASSERT_NOT_NULL(sb_1->buffer);
+    TEST_ASSERT_EQUAL(0, sb_1->length);
+    TEST_ASSERT_EQUAL(10, sb_1->capacity);
+    // and
+    TEST_ASSERT_NOT_NULL(sb_2->buffer);
+    TEST_ASSERT_EQUAL(0, sb_2->length);
+    TEST_ASSERT_EQUAL(64, sb_2->capacity);
     // cleanup
-    string_builder_destroy(&sb);
-    TEST_ASSERT_NULL(sb);
+    string_builder_destroy(&sb_1);
+    string_builder_destroy(&sb_2);
+    TEST_ASSERT_NULL(sb_1);
+    TEST_ASSERT_NULL(sb_2);
 }
 
 static void test_string_builder_append(void) {

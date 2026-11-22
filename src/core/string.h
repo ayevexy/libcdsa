@@ -848,15 +848,21 @@ double (string_to_double)(StringView string);
 ldouble (string_to_ldouble)(StringView string);
 
 /**
- * @brief Creates a new string builder with a default capacity of ten.
+ * @brief Creates a new string builder with the specified initial capacity.
  *
- * @return a newly created string builder.
+ * If no capacity is provided, the default capacity of ten is used.
+ *
+ * @param capacity the initial capacity
+ *
+ * @return a newly created string builder
  *
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
-#define string_builder_new() string_builder_init(&(StringBuilder){})
+#define string_builder_new(...) string_builder_new_(__VA_OPT__(__VA_ARGS__,) 0, __VA_ARGS__)
 
-StringBuilder* string_builder_init(StringBuilder* builder);
+#define string_builder_new_(capacity, ...) string_builder_init(&(StringBuilder){}, capacity)
+
+StringBuilder* string_builder_init(StringBuilder* builder, bytes capacity);
 
 /**
  * @brief Appends a character or string to the end of the string builder character sequence.

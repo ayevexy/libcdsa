@@ -899,6 +899,18 @@ void string_builder_insert_char(StringBuilder* builder, int index, char characte
 void string_builder_insert_string(StringBuilder* builder, int index, StringView string);
 
 /**
+ * @brief Deletes a range of characters from the string builder.
+ *
+ * @param builder the string builder
+ * @param start_index the inclusive starting index of the range
+ * @param end_index the exclusive ending index of the range
+ *
+ * @exception NULL_POINTER_ERROR if builder is null
+ * @exception INDEX_OUT_OF_BOUNDS_ERROR if start_index < 0 || end_index > builder.length || start_index > end_index
+ */
+void string_builder_delete(StringBuilder* builder, int start_index, int end_index);
+
+/**
  * @brief Constructs a string from the string builder character sequence current state.
  *
  * @param builder the string builder

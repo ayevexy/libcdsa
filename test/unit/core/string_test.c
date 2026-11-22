@@ -681,6 +681,44 @@ static void test_string_builder_insert_negative_index_fails(void) {
     insert_index_out_of_bounds_test_helper(-1);
 }
 
+static void test_string_builder_delete(void) {
+    // given
+    StringBuilder* sb = string_builder_new();
+    // and
+    string_builder_append(sb, "Hello World!");
+    // when
+    string_builder_delete(sb, 5, sb->length - 1);
+    // then
+    TEST_ASSERT_EQUAL_STRING("Hello!", sb->buffer);
+    TEST_ASSERT_EQUAL(strlen("Hello!"), sb->length);
+    // cleanup
+    string_builder_destroy(&sb);
+}
+
+static void delete_index_out_of_bounds_test_helper(int start_index, int end_index) {
+    // given
+    StringBuilder* sb = string_builder_new();
+    string_builder_append(sb, "Hello World!");
+    // when
+    Error error = attempt(string_builder_delete(sb, start_index, end_index));
+    // then
+    TEST_ASSERT_EQUAL(INDEX_OUT_OF_BOUNDS_ERROR, error);
+    // clean up
+    string_builder_destroy(&sb);
+}
+
+static void test_string_builder_delete_end_index_above_bounds_fails(void) {
+    delete_index_out_of_bounds_test_helper(0, 30);
+}
+
+static void test_string_builder_delete_negative_start_index_fails(void) {
+    delete_index_out_of_bounds_test_helper(-1, 3);
+}
+
+static void test_string_builder_delete_start_index_greater_than_end_index_fails(void) {
+    delete_index_out_of_bounds_test_helper(4, 3);
+}
+
 static void test_string_builder_to_string(void) {
     // given
     StringBuilder* sb = string_builder_new();
@@ -752,6 +790,10 @@ int main(void) {
     RUN_TEST(test_string_builder_insert);
     RUN_TEST(test_string_builder_insert_index_above_bounds_fails);
     RUN_TEST(test_string_builder_insert_negative_index_fails);
+    RUN_TEST(test_string_builder_delete);
+    RUN_TEST(test_string_builder_delete_end_index_above_bounds_fails);
+    RUN_TEST(test_string_builder_delete_negative_start_index_fails);
+    RUN_TEST(test_string_builder_delete_start_index_greater_than_end_index_fails);
     RUN_TEST(test_string_builder_to_string);
     return UNITY_END();
 }

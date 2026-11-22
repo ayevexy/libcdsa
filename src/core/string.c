@@ -812,6 +812,21 @@ void string_builder_insert_string(StringBuilder* builder, int index, StringView 
     builder->buffer[builder->length] = '\0';
 }
 
+void string_builder_delete(StringBuilder* builder, int start_index, int end_index) {
+    if (require_non_null(builder)) return;
+
+    if (start_index < 0 || end_index > builder->length || start_index > end_index) {
+        set_error(INDEX_OUT_OF_BOUNDS_ERROR, "invalid range start = %d, end = %d; size = %d", start_index, end_index, builder->length);
+        return;
+    }
+    memory_move(
+        builder->buffer + end_index,
+        builder->buffer + start_index,
+        builder->length - end_index + NULL_TERMINATOR
+    );
+    builder->length -= end_index - start_index;
+}
+
 String string_builder_to_string(StringBuilder* builder) {
     if (require_non_null(builder)) return nullptr;
 

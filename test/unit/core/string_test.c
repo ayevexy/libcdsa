@@ -613,7 +613,9 @@ static void test_string_builder_append(void) {
     // given
     StringBuilder* sb = string_builder_new();
     // when
-    string_builder_append(sb, "Hello");
+    string_builder_append(sb, "Hel");
+    string_builder_append(sb, 'l');
+    string_builder_append(sb, 'o');
     // then
     TEST_ASSERT_EQUAL_STRING("Hello", sb->buffer);
     TEST_ASSERT_EQUAL(strlen("Hello"), sb->length);
@@ -626,9 +628,10 @@ static void test_string_builder_append_exceeding_capacity_resize_it(void) {
     // given
     StringBuilder* sb = string_builder_new();
     // when
-    string_builder_append(sb, "Hello ");
+    string_builder_append(sb, "Hello");
+    string_builder_append(sb, ' ');
     string_builder_append(sb, "World");
-    string_builder_append(sb, "!");
+    string_builder_append(sb, '!');
     // then
     TEST_ASSERT_EQUAL_STRING("Hello World!", sb->buffer);
     TEST_ASSERT_EQUAL(strlen("Hello World!"), sb->length);
@@ -641,11 +644,15 @@ static void test_string_builder_insert(void) {
     // given
     StringBuilder* sb = string_builder_new();
     // and
-    string_builder_append(sb, "Hello");
-    string_builder_append(sb, "World");
-    string_builder_append(sb, "!");
+    string_builder_append(sb, "el");
+    string_builder_append(sb, "Wld");
     // when
-    string_builder_insert(sb, 5, " ");
+    string_builder_insert(sb, 0, "H");           // HelWld
+    string_builder_insert(sb, 3, "lo");          // HelloWld
+    string_builder_insert(sb, 5, ' ');           // Hello Wld
+    string_builder_insert(sb, 7, 'o');           // Hello Wold
+    string_builder_insert(sb, 8, 'r');           // Hello World
+    string_builder_insert(sb, sb->length, '!');  // Hello World!
     // then
     TEST_ASSERT_EQUAL_STRING("Hello World!", sb->buffer);
     TEST_ASSERT_EQUAL(strlen("Hello World!"), sb->length);

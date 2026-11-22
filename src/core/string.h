@@ -490,10 +490,10 @@ String (string_concat)(StringView string, StringView other_string);
  * @exception NULL_POINTER_ERROR if string.data is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
-#define string_replace(string, target, replacement) _Generic((target),                              \
-    char: string_replace_char,                                                                      \
-    int: string_replace_char,                                                                       \
-    default: string_replace_substring                                                               \
+#define string_replace(string, target, replacement) _Generic((target),  \
+    char: string_replace_char,                                          \
+    int: string_replace_char,                                           \
+    default: string_replace_substring                                   \
 )(string_view(string), string_view(target), string_view(replacement))
 
 String string_replace_char(StringView string, char character, char replacement);
@@ -859,32 +859,44 @@ ldouble (string_to_ldouble)(StringView string);
 StringBuilder* string_builder_init(StringBuilder* builder);
 
 /**
- * @brief Appends a string at the end of the string builder character sequence.
+ * @brief Appends a character or string to the end of the string builder character sequence.
  *
  * @param builder the string builder
- * @param string the string
+ * @param needle the character or string to append
  *
  * @exception NULL_POINTER_ERROR if builder is null
  * @exception MEMORY_ALLOCATION_ERROR if failed to resize capacity
  */
-#define string_builder_append(builder, string) string_builder_append(builder, string_view(string))
+#define string_builder_append(builder, needle) _Generic((needle),   \
+    char: string_builder_append_char,                               \
+    int: string_builder_append_char,                                \
+    default: string_builder_append_string                           \
+)(builder, string_view(needle))
 
-void (string_builder_append)(StringBuilder* builder, StringView string);
+void string_builder_append_char(StringBuilder* builder, char character);
+
+void string_builder_append_string(StringBuilder* builder, StringView string);
 
 /**
- * @brief Inserts a string at the specified position of the string builder character sequence.
+ * @brief Inserts a character or string at the specified position of the string builder character sequence.
  *
  * @param builder the string builder
  * @param index the position
- * @param string the string
+ * @param needle the character or string to insert
  *
  * @exception NULL_POINTER_ERROR if builder is null
  * @exception INDEX_OUT_OF_BOUNDS_ERROR if index < 0 || index > builder.capacity
  * @exception MEMORY_ALLOCATION_ERROR if failed to resize string builder capacity
  */
-#define string_builder_insert(builder, index, string) string_builder_insert(builder, index, string_view(string))
+#define string_builder_insert(builder, index, needle) _Generic((needle),    \
+    char: string_builder_insert_char,                                       \
+    int: string_builder_insert_char,                                        \
+    default: string_builder_insert_string                                   \
+)(builder, index, string_view(needle))
 
-void (string_builder_insert)(StringBuilder* builder, int index, StringView string);
+void string_builder_insert_char(StringBuilder* builder, int index, char character);
+
+void string_builder_insert_string(StringBuilder* builder, int index, StringView string);
 
 /**
  * @brief Constructs a string from the string builder character sequence current state.

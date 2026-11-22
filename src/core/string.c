@@ -732,7 +732,23 @@ StringBuilder* string_builder_init(StringBuilder* builder) {
     return builder;
 }
 
-void (string_builder_append)(StringBuilder* builder, StringView string) {
+void string_builder_append_char(StringBuilder* builder, char character) {
+    if (require_non_null(builder)) return;
+
+    if (builder->length + 1 >= builder->capacity) {
+        char* new_buffer = memory_try_realloc(builder->buffer, builder->capacity * GROWN_FACTOR + NULL_TERMINATOR);
+        if (!new_buffer) {
+            set_error(MEMORY_ALLOCATION_ERROR, "failed to resize 'string builder' buffer");
+            return;
+        }
+        builder->buffer = new_buffer;
+        builder->capacity = builder->capacity * GROWN_FACTOR;
+    }
+    builder->buffer[builder->length++] = character;
+    builder->buffer[builder->length] = '\0';
+}
+
+void string_builder_append_string(StringBuilder* builder, StringView string) {
     if (require_non_null(builder)) return;
 
     if (builder->length + string.length >= builder->capacity) {
@@ -745,11 +761,35 @@ void (string_builder_append)(StringBuilder* builder, StringView string) {
         builder->capacity = builder->capacity * GROWN_FACTOR;
     }
     memory_copy(string.data, builder->buffer + builder->length, string.length);
+
     builder->length += string.length;
     builder->buffer[builder->length] = '\0';
 }
 
-void (string_builder_insert)(StringBuilder* builder, int index, StringView string) {
+void string_builder_insert_char(StringBuilder* builder, int index, char character) {
+    if (require_non_null(builder)) return;
+
+    if (index < 0 || index > builder->length) {
+        set_error(INDEX_OUT_OF_BOUNDS_ERROR, "index %d out of bounds for length %d", index, builder->length);
+        return;
+    }
+    if (builder->length + 1 >= builder->capacity) {
+        char* buffer = memory_try_realloc(builder->buffer, builder->capacity * GROWN_FACTOR + NULL_TERMINATOR);
+        if (!buffer) {
+            set_error(MEMORY_ALLOCATION_ERROR, "failed to resize 'string builder' buffer");
+            return;
+        }
+        builder->buffer = buffer;
+        builder->capacity = builder->capacity * GROWN_FACTOR;
+    }
+    memory_move(builder->buffer + index, builder->buffer + index + 1, builder->length - index);
+    builder->buffer[index] = character;
+
+    builder->length += 1;
+    builder->buffer[builder->length] = '\0';
+}
+
+void string_builder_insert_string(StringBuilder* builder, int index, StringView string) {
     if (require_non_null(builder)) return;
 
     if (index < 0 || index > builder->length) {
@@ -765,8 +805,9 @@ void (string_builder_insert)(StringBuilder* builder, int index, StringView strin
         builder->buffer = buffer;
         builder->capacity = builder->capacity * GROWN_FACTOR;
     }
-    memory_move(builder->buffer + index, builder->buffer + index + string.length, builder->length);
+    memory_move(builder->buffer + index, builder->buffer + index + string.length, builder->length - index);
     memory_move(string.data, builder->buffer + index, string.length);
+
     builder->length += string.length;
     builder->buffer[builder->length] = '\0';
 }

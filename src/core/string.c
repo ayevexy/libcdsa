@@ -797,6 +797,32 @@ void string_builder_append_string(StringBuilder* builder, StringView string) {
     builder->buffer[builder->length] = '\0';
 }
 
+#define DEFINE_STRING_BUILDER_APPEND(T, suffix, format)                             \
+    void string_builder_append_##suffix(StringBuilder* builder, T value) {          \
+        const int length = snprintf(nullptr, 0, format, value) + NULL_TERMINATOR;   \
+        char data[length];                                                          \
+        snprintf(data, length, format, value);                                      \
+        string_builder_append(builder, data);                                       \
+    }
+
+DEFINE_STRING_BUILDER_APPEND(int, int, "%d")
+
+DEFINE_STRING_BUILDER_APPEND(uint, uint, "%u")
+
+DEFINE_STRING_BUILDER_APPEND(long, long, "%ld")
+
+DEFINE_STRING_BUILDER_APPEND(ulong, ulong, "%lu")
+
+DEFINE_STRING_BUILDER_APPEND(llong, llong, "%lld")
+
+DEFINE_STRING_BUILDER_APPEND(ullong, ullong, "%llu")
+
+DEFINE_STRING_BUILDER_APPEND(float, float, "%f")
+
+DEFINE_STRING_BUILDER_APPEND(double, double, "%f")
+
+DEFINE_STRING_BUILDER_APPEND(ldouble, ldouble, "%Lf")
+
 void string_builder_insert_char(StringBuilder* builder, int index, char character) {
     if (require_non_null(builder)) return;
 
@@ -832,6 +858,32 @@ void string_builder_insert_string(StringBuilder* builder, int index, StringView 
     builder->length += string.length;
     builder->buffer[builder->length] = '\0';
 }
+
+#define DEFINE_STRING_BUILDER_INSERT(T, suffix, format)                                 \
+    void string_builder_insert_##suffix(StringBuilder* builder, int index, T value) {   \
+        const int length = snprintf(nullptr, 0, format, value) + NULL_TERMINATOR;       \
+        char data[length];                                                              \
+        snprintf(data, length, format, value);                                          \
+        string_builder_insert(builder, index, data);                                    \
+    }
+
+DEFINE_STRING_BUILDER_INSERT(int, int, "%d")
+
+DEFINE_STRING_BUILDER_INSERT(uint, uint, "%u")
+
+DEFINE_STRING_BUILDER_INSERT(long, long, "%ld")
+
+DEFINE_STRING_BUILDER_INSERT(ulong, ulong, "%lu")
+
+DEFINE_STRING_BUILDER_INSERT(llong, llong, "%lld")
+
+DEFINE_STRING_BUILDER_INSERT(ullong, ullong, "%llu")
+
+DEFINE_STRING_BUILDER_INSERT(float, float, "%f")
+
+DEFINE_STRING_BUILDER_INSERT(double, double, "%f")
+
+DEFINE_STRING_BUILDER_INSERT(ldouble, ldouble, "%Lf")
 
 void string_builder_delete(StringBuilder* builder, int start_index, int end_index) {
     if (require_non_null(builder)) return;

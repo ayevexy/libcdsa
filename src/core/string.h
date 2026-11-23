@@ -899,6 +899,45 @@ void string_builder_append_char(StringBuilder* builder, char character);
 void string_builder_append_string(StringBuilder* builder, StringView string);
 
 /**
+ * @brief Appends a number to the end of the string builder character sequence.
+ *
+ * @param builder the string builder
+ * @param needle the number to append
+ *
+ * @exception NULL_POINTER_ERROR if builder is null
+ * @exception MEMORY_ALLOCATION_ERROR if failed to resize capacity
+ */
+#define string_builder_append_number(builder, value) _Generic((value), \
+    int: string_builder_append_int,                                    \
+    uint: string_builder_append_uint,                                  \
+    long: string_builder_append_long,                                  \
+    ulong: string_builder_append_ulong,                                \
+    llong: string_builder_append_llong,                                \
+    ullong: string_builder_append_ullong,                              \
+    float: string_builder_append_float,                                \
+    double: string_builder_append_double,                              \
+    ldouble: string_builder_append_ldouble                             \
+)(builder, value)
+
+void string_builder_append_int(StringBuilder* builder, int value);
+
+void string_builder_append_uint(StringBuilder* builder, uint value);
+
+void string_builder_append_long(StringBuilder* builder, long value);
+
+void string_builder_append_ulong(StringBuilder* builder, ulong value);
+
+void string_builder_append_llong(StringBuilder* builder, llong value);
+
+void string_builder_append_ullong(StringBuilder* builder, ullong value);
+
+void string_builder_append_float(StringBuilder* builder, float value);
+
+void string_builder_append_double(StringBuilder* builder, double value);
+
+void string_builder_append_ldouble(StringBuilder* builder, ldouble value);
+
+/**
  * @brief Inserts a character or string at the specified position of the string builder character sequence.
  *
  * @param builder the string builder
@@ -918,6 +957,47 @@ void string_builder_append_string(StringBuilder* builder, StringView string);
 void string_builder_insert_char(StringBuilder* builder, int index, char character);
 
 void string_builder_insert_string(StringBuilder* builder, int index, StringView string);
+
+/**
+ * @brief Inserts a number at the specified position of the string builder character sequence.
+ *
+ * @param builder the string builder
+ * @param index the position
+ * @param value the number to insert
+ *
+ * @exception NULL_POINTER_ERROR if builder is null
+ * @exception INDEX_OUT_OF_BOUNDS_ERROR if index < 0 || index > builder.capacity
+ * @exception MEMORY_ALLOCATION_ERROR if failed to resize string builder capacity
+ */
+#define string_builder_insert_number(builder, index, value) _Generic((value),   \
+    int: string_builder_insert_int,                                             \
+    uint: string_builder_insert_uint,                                           \
+    long: string_builder_insert_long,                                           \
+    ulong: string_builder_insert_ulong,                                         \
+    llong: string_builder_insert_llong,                                         \
+    ullong: string_builder_insert_ullong,                                       \
+    float: string_builder_insert_float,                                         \
+    double: string_builder_insert_double,                                       \
+    ldouble: string_builder_insert_ldouble                                      \
+)(builder, index, value)
+
+void string_builder_insert_int(StringBuilder* builder, int index, int value);
+
+void string_builder_insert_uint(StringBuilder* builder, int index, uint value);
+
+void string_builder_insert_long(StringBuilder* builder, int index, long value);
+
+void string_builder_insert_ulong(StringBuilder* builder, int index, ulong value);
+
+void string_builder_insert_llong(StringBuilder* builder, int index, llong value);
+
+void string_builder_insert_ullong(StringBuilder* builder, int index, ullong value);
+
+void string_builder_insert_float(StringBuilder* builder, int index, float value);
+
+void string_builder_insert_double(StringBuilder* builder, int index, double value);
+
+void string_builder_insert_ldouble(StringBuilder* builder, int index, ldouble value);
 
 /**
  * @brief Deletes a range of characters from the string builder.

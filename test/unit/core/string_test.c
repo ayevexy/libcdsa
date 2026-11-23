@@ -638,6 +638,39 @@ static void test_string_builder_append(void) {
     string_builder_destroy(&sb);
 }
 
+static void test_string_builder_append_numbers(void) {
+    // given
+    StringBuilder* sb = string_builder_new();
+    // when
+    string_builder_append_number(sb, 30000);
+    string_builder_append(sb, ' ');
+    string_builder_append_number(sb, 30000U);
+    string_builder_append(sb, ' ');
+    // and
+    string_builder_append_number(sb, 30000L);
+    string_builder_append(sb, ' ');
+    string_builder_append_number(sb, 30000UL);
+    string_builder_append(sb, ' ');
+    // and
+    string_builder_append_number(sb, 30000LL);
+    string_builder_append(sb, ' ');
+    string_builder_append_number(sb, 30000ULL);
+    string_builder_append(sb, ' ');
+    // and
+    string_builder_append_number(sb, 3.14F);
+    string_builder_append(sb, ' ');
+    string_builder_append_number(sb, 3.14);
+    string_builder_append(sb, ' ');
+    string_builder_append_number(sb, 3.14L);
+    // then
+    TEST_ASSERT_EQUAL_STRING(
+        "30000 30000 30000 30000 30000 30000 3.140000 3.140000 3.140000",
+        sb->buffer
+    );
+    // cleanup
+    string_builder_destroy(&sb);
+}
+
 static void test_string_builder_append_exceeding_capacity_resize_it(void) {
     // given
     StringBuilder* sb = string_builder_new();
@@ -693,6 +726,39 @@ static void test_string_builder_insert_index_above_bounds_fails(void) {
 
 static void test_string_builder_insert_negative_index_fails(void) {
     insert_index_out_of_bounds_test_helper(-1);
+}
+
+static void test_string_builder_insert_numbers(void) {
+    // given
+    StringBuilder* sb = string_builder_new();
+    // when
+    string_builder_insert_number(sb, 0, 30000);
+    string_builder_insert(sb, sb->length, ' ');
+    string_builder_insert_number(sb, sb->length, 30000U);
+    string_builder_insert(sb, sb->length, ' ');
+    // and
+    string_builder_insert_number(sb, sb->length, 30000L);
+    string_builder_insert(sb, sb->length, ' ');
+    string_builder_insert_number(sb, sb->length, 30000UL);
+    string_builder_insert(sb, sb->length, ' ');
+    // and
+    string_builder_insert_number(sb, sb->length, 30000LL);
+    string_builder_insert(sb, sb->length, ' ');
+    string_builder_insert_number(sb, sb->length, 30000ULL);
+    string_builder_insert(sb, sb->length, ' ');
+    // and
+    string_builder_insert_number(sb, sb->length, 3.14F);
+    string_builder_insert(sb, sb->length, ' ');
+    string_builder_insert_number(sb, sb->length, 3.14);
+    string_builder_insert(sb, sb->length, ' ');
+    string_builder_insert_number(sb, sb->length, 3.14L);
+    // then
+    TEST_ASSERT_EQUAL_STRING(
+        "30000 30000 30000 30000 30000 30000 3.140000 3.140000 3.140000",
+        sb->buffer
+    );
+    // cleanup
+    string_builder_destroy(&sb);
 }
 
 static void test_string_builder_delete(void) {
@@ -801,9 +867,11 @@ int main(void) {
     RUN_TEST(test_create_and_destroy_string_builder);
     RUN_TEST(test_string_builder_append);
     RUN_TEST(test_string_builder_append_exceeding_capacity_resize_it);
+    RUN_TEST(test_string_builder_append_numbers);
     RUN_TEST(test_string_builder_insert);
     RUN_TEST(test_string_builder_insert_index_above_bounds_fails);
     RUN_TEST(test_string_builder_insert_negative_index_fails);
+    RUN_TEST(test_string_builder_insert_numbers);
     RUN_TEST(test_string_builder_delete);
     RUN_TEST(test_string_builder_delete_end_index_above_bounds_fails);
     RUN_TEST(test_string_builder_delete_negative_start_index_fails);

@@ -593,6 +593,10 @@ static void test_string_to_number(void) {
     TEST_ASSERT_EQUAL_FLOAT(-10.0L, string_to_ldouble("-10.0"));
     TEST_ASSERT_EQUAL(NUMBER_FORMAT_ERROR, attempt(string_to_ldouble("a")));
     TEST_ASSERT_EQUAL(NUMBER_FORMAT_ERROR, attempt(string_to_ldouble("1.0e10000")));
+
+    TEST_ASSERT_TRUE(string_to_bool("true"));
+    TEST_ASSERT_TRUE(string_to_bool("True"));
+    TEST_ASSERT_FALSE(string_to_bool("false"));
 }
 
 /* --------------------------------------------------------------------------------- */

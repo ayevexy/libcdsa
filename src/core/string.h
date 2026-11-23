@@ -848,6 +848,19 @@ double (string_to_double)(StringView string);
 ldouble (string_to_ldouble)(StringView string);
 
 /**
+ * @brief Converts a string to a boolean value.
+ *
+ * @param string the string to convert
+ *
+ * @return true if the string equals `"true"` ignoring case, false otherwise
+ *
+ * @exception NULL_POINTER_ERROR if string.data is null
+ */
+#define string_to_bool(string) string_to_bool(string_view(string))
+
+bool (string_to_bool)(StringView string);
+
+/**
  * @brief Creates a new string builder with the specified initial capacity.
  *
  * If no capacity is provided, the default capacity of ten is used.

@@ -547,7 +547,7 @@ String (string_to_lowercase)(StringView string) {
     }
 
 String string_value_of_bool(bool value) {
-    return string_new(value ? "true" : "false");
+    return string_ref(value ? "true" : "false");
 }
 
 DEFINE_STRING_VALUE_OF(char, char, "%c")
@@ -710,6 +710,15 @@ ldouble (string_to_ldouble)(StringView string) {
         return 0.0L;
     }
     return value;
+}
+
+bool (string_to_bool)(StringView string) {
+    if (require_non_null(string.data)) return false;
+
+    if (string_equals_ignore_case(string, "true")) {
+        return true;
+    }
+    return false;
 }
 
 /* --------------------------------------------------------------------------------- */

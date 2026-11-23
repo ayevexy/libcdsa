@@ -1025,6 +1025,17 @@ void string_builder_insert_ldouble(StringBuilder* builder, int index, ldouble va
 void string_builder_delete(StringBuilder* builder, int start_index, int end_index);
 
 /**
+ * @brief Ensures the string builder has the specified sufficient capacity, expanding if necessary.
+ *
+ * @param builder the string builder
+ * @param capacity the required capacity
+ *
+ * @exception NULL_POINTER_ERROR if builder is null
+ * @exception MEMORY_ALLOCATION_ERROR if resizing fails
+ */
+void string_builder_ensure_capacity(StringBuilder* builder, int capacity);
+
+/**
  * @brief Constructs a string from the string builder character sequence current state.
  *
  * @param builder the string builder

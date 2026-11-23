@@ -815,21 +815,16 @@ void string_builder_append_string(StringBuilder* builder, StringView string) {
     }
 
 DEFINE_STRING_BUILDER_APPEND(int, int, "%d")
-
 DEFINE_STRING_BUILDER_APPEND(uint, uint, "%u")
 
 DEFINE_STRING_BUILDER_APPEND(long, long, "%ld")
-
 DEFINE_STRING_BUILDER_APPEND(ulong, ulong, "%lu")
 
 DEFINE_STRING_BUILDER_APPEND(llong, llong, "%lld")
-
 DEFINE_STRING_BUILDER_APPEND(ullong, ullong, "%llu")
 
 DEFINE_STRING_BUILDER_APPEND(float, float, "%f")
-
 DEFINE_STRING_BUILDER_APPEND(double, double, "%f")
-
 DEFINE_STRING_BUILDER_APPEND(ldouble, ldouble, "%Lf")
 
 void string_builder_insert_char(StringBuilder* builder, int index, char character) {
@@ -877,21 +872,16 @@ void string_builder_insert_string(StringBuilder* builder, int index, StringView 
     }
 
 DEFINE_STRING_BUILDER_INSERT(int, int, "%d")
-
 DEFINE_STRING_BUILDER_INSERT(uint, uint, "%u")
 
 DEFINE_STRING_BUILDER_INSERT(long, long, "%ld")
-
 DEFINE_STRING_BUILDER_INSERT(ulong, ulong, "%lu")
 
 DEFINE_STRING_BUILDER_INSERT(llong, llong, "%lld")
-
 DEFINE_STRING_BUILDER_INSERT(ullong, ullong, "%llu")
 
 DEFINE_STRING_BUILDER_INSERT(float, float, "%f")
-
 DEFINE_STRING_BUILDER_INSERT(double, double, "%f")
-
 DEFINE_STRING_BUILDER_INSERT(ldouble, ldouble, "%Lf")
 
 void string_builder_delete(StringBuilder* builder, int start_index, int end_index) {
@@ -907,6 +897,14 @@ void string_builder_delete(StringBuilder* builder, int start_index, int end_inde
         builder->length - end_index + NULL_TERMINATOR
     );
     builder->length -= end_index - start_index;
+}
+
+void string_builder_ensure_capacity(StringBuilder* builder, int capacity) {
+    if (require_non_null(builder)) return;
+
+    if (!ensure_capacity(builder, capacity)) {
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to expand 'string builder' capacity");
+    }
 }
 
 String string_builder_to_string(StringBuilder* builder) {

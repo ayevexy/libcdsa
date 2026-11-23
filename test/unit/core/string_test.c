@@ -345,13 +345,21 @@ static void test_string_trim_end(void) {
 static void test_string_substring(void) {
     // given
     String string = string_ref("Hello World!");
+
     // when
-    String substring = string_substring(string, 1, 4);
+    String substring_a = string_substring(string, 1, 4);
     // then
-    TEST_ASSERT_EQUAL_STRING("ello", string_data(substring));
-    TEST_ASSERT_EQUAL(strlen("ello"), string_length(substring));
+    TEST_ASSERT_EQUAL_STRING("ello", string_data(substring_a));
+    TEST_ASSERT_EQUAL(strlen("ello"), string_length(substring_a));
+
+    // when
+    String substring_b = string_substring(string, 1);
+    // then
+    TEST_ASSERT_EQUAL_STRING("ello World!", string_data(substring_b));
+    TEST_ASSERT_EQUAL(strlen("ello World!"), string_length(substring_b));
+
     // clean up
-    string_destroy_all(&string, &substring);
+    string_destroy_all(&string, &substring_a, &substring_b);
 }
 
 static void substring_index_out_of_bounds_test_helper(int start, int length) {

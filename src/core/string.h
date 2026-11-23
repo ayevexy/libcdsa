@@ -451,7 +451,7 @@ String (string_trim_end)(StringView string);
  *
  * @param string the string
  * @param start start index (inclusive)
- * @param length length of the substring
+ * @param length length of the substring (optional, defaults to the string's length)
  *
  * @return a new allocated substring
  *
@@ -459,7 +459,9 @@ String (string_trim_end)(StringView string);
  * @exception INDEX_OUT_OF_BOUNDS_ERROR if start < 0 || length < 0 || start > string.length
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
-#define string_substring(string, start, length) string_substring(string_view(string), start, length)
+#define string_substring(string, start, ...) string_substring_(string_view(string), start, __VA_ARGS__ __VA_OPT__(,) string_length(string))
+
+#define string_substring_(string, start, end, ...) string_substring(string, start, end)
 
 String (string_substring)(StringView string, int start, int length);
 

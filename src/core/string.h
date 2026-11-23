@@ -1013,6 +1013,22 @@ void string_builder_insert_double(StringBuilder* builder, int index, double valu
 void string_builder_insert_ldouble(StringBuilder* builder, int index, ldouble value);
 
 /**
+ * @brief Replaces the specified character range with a string, expanding if necessary.
+ *
+ * @param builder the string builder
+ * @param start_index the inclusive starting index
+ * @param end_index the exclusive ending index
+ * @param string the replacement string
+ *
+ * @exception NULL_POINTER_ERROR if builder is null
+ * @exception INDEX_OUT_OF_BOUNDS_ERROR if start_index < 0 || start_index > builder.length || start_index > end_index
+ * @exception MEMORY_ALLOCATION_ERROR if failed to expand capacity
+ */
+#define string_builder_replace(builder, start_index, end_index, string) string_builder_replace(builder, start_index, end_index, string_view(string))
+
+void (string_builder_replace)(StringBuilder* builder, int start_index, int end_index, StringView string);
+
+/**
  * @brief Deletes a range of characters from the string builder.
  *
  * @param builder the string builder

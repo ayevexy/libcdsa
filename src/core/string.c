@@ -884,6 +884,36 @@ DEFINE_STRING_BUILDER_INSERT(float, float, "%f")
 DEFINE_STRING_BUILDER_INSERT(double, double, "%f")
 DEFINE_STRING_BUILDER_INSERT(ldouble, ldouble, "%Lf")
 
+void (string_builder_replace)(StringBuilder* builder, int start_index, int end_index, StringView string) {
+    if (require_non_null(builder)) return;
+
+    if (start_index < 0 || start_index > builder->length || start_index > end_index) {
+        set_error(INDEX_OUT_OF_BOUNDS_ERROR, "invalid range start = %d, end = %d; size = %d", start_index, end_index, builder->length);
+        return;
+    }
+
+    end_index = end_index > builder->length ? builder->length : end_index;
+
+    const int new_length = builder->length - (end_index - start_index) + string.length;
+
+    if (!ensure_capacity(builder, new_length + 1)) {
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to resize 'string builder' buffer");
+        return;
+    }
+
+    memory_move(
+        builder->buffer + end_index,
+        builder->buffer + start_index + string.length,
+        builder->length - end_index + 1
+    );
+    memory_copy(
+        string.data,
+        builder->buffer + start_index,
+        string.length
+    );
+    builder->length = new_length;
+}
+
 void string_builder_delete(StringBuilder* builder, int start_index, int end_index) {
     if (require_non_null(builder)) return;
 

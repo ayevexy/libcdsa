@@ -765,6 +765,41 @@ static void test_string_builder_insert_numbers(void) {
     string_builder_destroy(&sb);
 }
 
+static void test_string_builder_replace(void) {
+    // given
+    StringBuilder* sb = string_builder_new();
+    // and
+    string_builder_append(sb, "Hello World!");
+
+    // when: longer replacement
+    string_builder_replace(sb, 6, 8, "Everyone");
+    // then
+    TEST_ASSERT_EQUAL_STRING("Hello Everyonerld!", sb->buffer);
+
+    // when: shorter replacement
+    string_builder_replace(sb, 6, 14, "Code");
+    // then
+    TEST_ASSERT_EQUAL_STRING("Hello Coderld!", sb->buffer);
+
+    // when: equal-length replacement
+    string_builder_replace(sb, 6, 10, "Java");
+    // then
+    TEST_ASSERT_EQUAL_STRING("Hello Javarld!", sb->buffer);
+
+    // when: deletion
+    string_builder_replace(sb, 5, sb->length, "");
+    // then
+    TEST_ASSERT_EQUAL_STRING("Hello", sb->buffer);
+
+    // when: insertion (empty range)
+    string_builder_replace(sb, 0, 0, "World ");
+    // then
+    TEST_ASSERT_EQUAL_STRING("World Hello", sb->buffer);
+
+    // cleanup
+    string_builder_destroy(&sb);
+}
+
 static void test_string_builder_delete(void) {
     // given
     StringBuilder* sb = string_builder_new();
@@ -876,6 +911,7 @@ int main(void) {
     RUN_TEST(test_string_builder_insert_index_above_bounds_fails);
     RUN_TEST(test_string_builder_insert_negative_index_fails);
     RUN_TEST(test_string_builder_insert_numbers);
+    RUN_TEST(test_string_builder_replace);
     RUN_TEST(test_string_builder_delete);
     RUN_TEST(test_string_builder_delete_end_index_above_bounds_fails);
     RUN_TEST(test_string_builder_delete_negative_start_index_fails);

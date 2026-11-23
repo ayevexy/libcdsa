@@ -1033,12 +1033,16 @@ void (string_builder_replace)(StringBuilder* builder, int start_index, int end_i
  *
  * @param builder the string builder
  * @param start_index the inclusive starting index of the range
- * @param end_index the exclusive ending index of the range
+ * @param end_index the exclusive ending index of the range (optional, defaults to the builder's length)
  *
  * @exception NULL_POINTER_ERROR if builder is null
  * @exception INDEX_OUT_OF_BOUNDS_ERROR if start_index < 0 || end_index > builder.length || start_index > end_index
  */
-void string_builder_delete(StringBuilder* builder, int start_index, int end_index);
+#define string_builder_delete(builder, start_index, ...) string_builder_delete_(builder, start_index, __VA_ARGS__ __VA_OPT__(,) (builder)->length)
+
+#define string_builder_delete_(builder, start_index, end_index, ...) string_builder_delete(builder, start_index, end_index)
+
+void (string_builder_delete)(StringBuilder* builder, int start_index, int end_index);
 
 /**
  * @brief Ensures the string builder has the specified sufficient capacity, expanding if necessary.

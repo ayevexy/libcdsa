@@ -804,12 +804,20 @@ static void test_string_builder_delete(void) {
     // given
     StringBuilder* sb = string_builder_new();
     // and
+
     string_builder_append(sb, "Hello World!");
     // when
     string_builder_delete(sb, 5, sb->length - 1);
     // then
     TEST_ASSERT_EQUAL_STRING("Hello!", sb->buffer);
     TEST_ASSERT_EQUAL(strlen("Hello!"), sb->length);
+
+    // when
+    string_builder_delete(sb, 2);
+    // then
+    TEST_ASSERT_EQUAL_STRING("He", sb->buffer);
+    TEST_ASSERT_EQUAL(strlen("He"), sb->length);
+
     // cleanup
     string_builder_destroy(&sb);
 }

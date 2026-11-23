@@ -914,7 +914,7 @@ void (string_builder_replace)(StringBuilder* builder, int start_index, int end_i
     builder->length = new_length;
 }
 
-void string_builder_delete(StringBuilder* builder, int start_index, int end_index) {
+void (string_builder_delete)(StringBuilder* builder, int start_index, int end_index) {
     if (require_non_null(builder)) return;
 
     if (start_index < 0 || end_index > builder->length || start_index > end_index) {

@@ -907,7 +907,7 @@ void string_builder_ensure_capacity(StringBuilder* builder, int capacity) {
     }
 }
 
-String string_builder_to_string(StringBuilder* builder) {
+String string_builder_to_string(const StringBuilder* builder) {
     if (require_non_null(builder)) return nullptr;
 
     return string_new(builder->buffer);

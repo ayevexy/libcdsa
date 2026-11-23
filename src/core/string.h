@@ -1044,7 +1044,7 @@ void string_builder_ensure_capacity(StringBuilder* builder, int capacity);
  *
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
-String string_builder_to_string(StringBuilder* builder);
+String string_builder_to_string(const StringBuilder* builder);
 
 /**
  * @brief Builds a string from the string builder character sequence and closes it.

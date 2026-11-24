@@ -29,7 +29,7 @@
         auto array = (T[]){__VA_ARGS__};                    \
         int length = COUNT_ARGS(__VA_ARGS__);               \
         TEST_ASSERT_EQUAL(length, deque_size(deque));       \
-        void* elements[length];                             \
+        void* elements[COUNT_ARGS(__VA_ARGS__)];            \
         for (int i = 0; i < length; i++) {                  \
             void* removed = deque_remove_first(deque);      \
             TEST_ASSERT_EQUAL(array[i], *(T*) removed);     \

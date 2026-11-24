@@ -54,7 +54,7 @@ static inline void format_number(unsigned long long value, char* buffer) {
 
 [[maybe_unused]]
 static inline double benchmark_median(double* times, int count) {
-    double sorted[count];
+    double sorted[100];
     memcpy(sorted, times, sizeof(double) * count);
 
     for (int i = 1; i < count; i++) {

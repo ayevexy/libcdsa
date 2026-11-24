@@ -29,7 +29,7 @@
         auto array = (T[]){__VA_ARGS__};                                        \
         int length = COUNT_ARGS(__VA_ARGS__);                                   \
         TEST_ASSERT_EQUAL(length, priority_queue_size(priority_queue));         \
-        void* elements[length];                                                 \
+        void* elements[COUNT_ARGS(__VA_ARGS__)];                                \
         for (int i = 0; i < length; i++) {                                      \
             void* removed = priority_queue_dequeue(priority_queue);             \
             TEST_ASSERT_EQUAL(array[i], *(T*) removed);                         \

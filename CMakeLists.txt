@@ -64,7 +64,15 @@ endif()
 # ---- Development ----
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    add_compile_options(-Wall -Wextra -Wpedantic -Werror)
+    add_compile_options(
+            -std=c23
+            -Wall
+            -Wextra
+            -Wpedantic
+            -Werror
+            -Werror=vla
+            -Werror=variadic-macros
+    )
 endif()
 
 option(ENABLE_SANITIZERS "Enable sanitizers" OFF)
@@ -179,6 +187,10 @@ if(BUILD_BENCHMARKS)
 
         set(EXECUTABLE "perf.${BENCH_DIR}.${BENCH_NAME}")
         add_executable(${EXECUTABLE} ${BENCH_FILE})
+
+        target_compile_definitions(${EXECUTABLE} PRIVATE
+                _POSIX_C_SOURCE=200809L
+        )
 
         target_include_directories(${EXECUTABLE} PRIVATE
                 ${CMAKE_CURRENT_SOURCE_DIR}/test/perf

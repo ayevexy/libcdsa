@@ -36,28 +36,6 @@ struct String {
     char buffer[];
 };
 
-StringView string_view_from_string(String string) {
-    return (StringView) {
-        .length = string ? string->length : 0,
-        .data = string ? string->data : nullptr
-    };
-}
-
-StringView string_view_from_string_view(StringView string) {
-    return string;
-}
-
-StringView string_view_from_raw_string(const char* raw_string) {
-    return (StringView) {
-        .length = raw_string ? strlen(raw_string) : 0,
-        .data = raw_string
-    };
-}
-
-char string_view_ignore_char(char c) {
-    return c;
-}
-
 static String string_create(int length) {
     const String string = string_memory_try_alloc(sizeof(struct String) + length + NULL_TERMINATOR);
 
@@ -727,13 +705,24 @@ static constexpr int MIN_CAPACITY = 10;
 static constexpr int MAX_CAPACITY = 1'073'741'824;
 static constexpr int GROWN_FACTOR = 2;
 
-StringBuilder* string_builder_init(StringBuilder* builder, bytes capacity) {
-    if (require_non_null(builder)) return nullptr;
+struct StringBuilder {
+    char* buffer;
+    int length;
+    int capacity;
+};
 
+StringBuilder* (string_builder_new)(bytes capacity) {
     if (capacity < MIN_CAPACITY) capacity = MIN_CAPACITY;
+
+    StringBuilder* builder = memory_try_alloc(sizeof(StringBuilder));
+    if (!builder) {
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to initialize 'string builder'");
+        return nullptr;
+    }
 
     char* buffer = memory_try_alloc(capacity * sizeof(char) + NULL_TERMINATOR);
     if (!buffer) {
+        memory_dealloc(builder);
         set_error(MEMORY_ALLOCATION_ERROR, "failed to initialize 'string builder' buffer");
         return nullptr;
     }
@@ -744,13 +733,18 @@ StringBuilder* string_builder_init(StringBuilder* builder, bytes capacity) {
     return builder;
 }
 
-StringBuilder* string_builder_init_from(StringBuilder* builder, StringView string) {
-    if (require_non_null(builder)) return nullptr;
-
+StringBuilder* (string_builder_from)(StringView string) {
     const bytes capacity = string.length > MIN_CAPACITY ? string.length : MIN_CAPACITY;
+
+    StringBuilder* builder = memory_try_alloc(sizeof(StringBuilder));
+    if (!builder) {
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to initialize 'string builder'");
+        return nullptr;
+    }
 
     char* buffer = memory_try_alloc(capacity * sizeof(char) + NULL_TERMINATOR);
     if (!buffer) {
+        memory_dealloc(builder);
         set_error(MEMORY_ALLOCATION_ERROR, "failed to initialize 'string builder' buffer");
         return nullptr;
     }
@@ -937,6 +931,24 @@ void string_builder_ensure_capacity(StringBuilder* builder, int capacity) {
     }
 }
 
+int string_builder_length(StringBuilder* builder) {
+    if (require_non_null(builder)) return 0;
+
+    return builder->length;
+}
+
+int string_builder_capacity(StringBuilder* builder) {
+    if (require_non_null(builder)) return 0;
+
+    return builder->capacity;
+}
+
+const char* string_builder_data(StringBuilder* builder) {
+    if (require_non_null(builder)) return nullptr;
+
+    return builder->buffer;
+}
+
 String string_builder_to_string(const StringBuilder* builder) {
     if (require_non_null(builder)) return nullptr;
 
@@ -948,14 +960,44 @@ String string_builder_build(StringBuilder* builder) {
 
     String string = string_new(builder->buffer);
 
-    string_builder_close(builder);
+    memory_dealloc(builder->buffer);
+    memory_dealloc(builder);
+
     return string;
 }
 
-void string_builder_close(StringBuilder* builder) {
-    if (require_non_null(builder)) return;
+void string_builder_destroy(StringBuilder** builder_pointer) {
+    if (require_non_null(builder_pointer)) return;
+    if (require_non_null(*builder_pointer)) return;
+
+    StringBuilder* builder = *builder_pointer;
+
     memory_dealloc(builder->buffer);
-    builder->buffer = nullptr;
-    builder->length = 0;
-    builder->capacity = 0;
+    memory_dealloc(builder);
+
+    *builder_pointer = nullptr;
+}
+
+/* --------------------------------------------------------------------------------- */
+
+StringView string_view_from_string(String string) {
+    return (StringView) {
+        .length = string ? string->length : 0,
+        .data = string ? string->data : nullptr
+    };
+}
+
+StringView string_view_from_string_view(StringView string) {
+    return string;
+}
+
+StringView string_view_from_raw_string(const char* raw_string) {
+    return (StringView) {
+        .length = raw_string ? strlen(raw_string) : 0,
+        .data = raw_string
+    };
+}
+
+char string_view_ignore_char(char c) {
+    return c;
 }

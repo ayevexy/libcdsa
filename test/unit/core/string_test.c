@@ -615,17 +615,17 @@ static void test_create_and_destroy_string_builder(void) {
     StringBuilder* sb_2 = string_builder_new(64);
     StringBuilder* sb_3 = string_builder_from("Hello World");
     // then
-    TEST_ASSERT_NOT_NULL(sb_1->buffer);
-    TEST_ASSERT_EQUAL(0, sb_1->length);
-    TEST_ASSERT_EQUAL(10, sb_1->capacity);
+    TEST_ASSERT_NOT_NULL(string_builder_data(sb_1));
+    TEST_ASSERT_EQUAL(0, string_builder_length(sb_1));
+    TEST_ASSERT_EQUAL(10, string_builder_capacity(sb_1));
     // and
-    TEST_ASSERT_NOT_NULL(sb_2->buffer);
-    TEST_ASSERT_EQUAL(0, sb_2->length);
-    TEST_ASSERT_EQUAL(64, sb_2->capacity);
+    TEST_ASSERT_NOT_NULL(string_builder_data(sb_2));
+    TEST_ASSERT_EQUAL(0, string_builder_length(sb_2));
+    TEST_ASSERT_EQUAL(64, string_builder_capacity(sb_2));
     // and
-    TEST_ASSERT_EQUAL_STRING("Hello World", sb_3->buffer);
-    TEST_ASSERT_EQUAL(0, sb_3->length);
-    TEST_ASSERT_EQUAL(11, sb_3->capacity);
+    TEST_ASSERT_EQUAL_STRING("Hello World", string_builder_data(sb_3));
+    TEST_ASSERT_EQUAL(0, string_builder_length(sb_3));
+    TEST_ASSERT_EQUAL(11, string_builder_capacity(sb_3));
     // cleanup
     string_builder_destroy(&sb_1);
     string_builder_destroy(&sb_2);
@@ -643,9 +643,9 @@ static void test_string_builder_append(void) {
     string_builder_append(sb, 'l');
     string_builder_append(sb, 'o');
     // then
-    TEST_ASSERT_EQUAL_STRING("Hello", sb->buffer);
-    TEST_ASSERT_EQUAL(strlen("Hello"), sb->length);
-    TEST_ASSERT_EQUAL(10, sb->capacity);
+    TEST_ASSERT_EQUAL_STRING("Hello", string_builder_data(sb));
+    TEST_ASSERT_EQUAL(strlen("Hello"), string_builder_length(sb));
+    TEST_ASSERT_EQUAL(10, string_builder_capacity(sb));
     // cleanup
     string_builder_destroy(&sb);
 }
@@ -677,7 +677,7 @@ static void test_string_builder_append_numbers(void) {
     // then
     TEST_ASSERT_EQUAL_STRING(
         "30000 30000 30000 30000 30000 30000 3.140000 3.140000 3.140000",
-        sb->buffer
+        string_builder_data(sb)
     );
     // cleanup
     string_builder_destroy(&sb);
@@ -692,9 +692,9 @@ static void test_string_builder_append_exceeding_capacity_resize_it(void) {
     string_builder_append(sb, "World");
     string_builder_append(sb, '!');
     // then
-    TEST_ASSERT_EQUAL_STRING("Hello World!", sb->buffer);
-    TEST_ASSERT_EQUAL(strlen("Hello World!"), sb->length);
-    TEST_ASSERT_EQUAL(20, sb->capacity);
+    TEST_ASSERT_EQUAL_STRING("Hello World!", string_builder_data(sb));
+    TEST_ASSERT_EQUAL(strlen("Hello World!"), string_builder_length(sb));
+    TEST_ASSERT_EQUAL(20, string_builder_capacity(sb));
     // cleanup
     string_builder_destroy(&sb);
 }
@@ -711,11 +711,11 @@ static void test_string_builder_insert(void) {
     string_builder_insert(sb, 5, ' ');           // Hello Wld
     string_builder_insert(sb, 7, 'o');           // Hello Wold
     string_builder_insert(sb, 8, 'r');           // Hello World
-    string_builder_insert(sb, sb->length, '!');  // Hello World!
+    string_builder_insert(sb, string_builder_length(sb), '!');  // Hello World!
     // then
-    TEST_ASSERT_EQUAL_STRING("Hello World!", sb->buffer);
-    TEST_ASSERT_EQUAL(strlen("Hello World!"), sb->length);
-    TEST_ASSERT_EQUAL(20, sb->capacity);
+    TEST_ASSERT_EQUAL_STRING("Hello World!", string_builder_data(sb));
+    TEST_ASSERT_EQUAL(strlen("Hello World!"), string_builder_length(sb));
+    TEST_ASSERT_EQUAL(20, string_builder_capacity(sb));
     // cleanup
     string_builder_destroy(&sb);
 }
@@ -726,7 +726,7 @@ static void insert_index_out_of_bounds_test_helper(int index) {
     // when
     Error error = attempt(string_builder_insert(sb, index, "Hello"));
     // then
-    TEST_ASSERT_EQUAL_STRING("", sb->buffer);
+    TEST_ASSERT_EQUAL_STRING("", string_builder_data(sb));
     TEST_ASSERT_EQUAL(INDEX_OUT_OF_BOUNDS_ERROR, error);
     // clean up
     string_builder_destroy(&sb);
@@ -745,29 +745,29 @@ static void test_string_builder_insert_numbers(void) {
     StringBuilder* sb = string_builder_new();
     // when
     string_builder_insert_number(sb, 0, 30000);
-    string_builder_insert(sb, sb->length, ' ');
-    string_builder_insert_number(sb, sb->length, 30000U);
-    string_builder_insert(sb, sb->length, ' ');
+    string_builder_insert(sb, string_builder_length(sb), ' ');
+    string_builder_insert_number(sb, string_builder_length(sb), 30000U);
+    string_builder_insert(sb, string_builder_length(sb), ' ');
     // and
-    string_builder_insert_number(sb, sb->length, 30000L);
-    string_builder_insert(sb, sb->length, ' ');
-    string_builder_insert_number(sb, sb->length, 30000UL);
-    string_builder_insert(sb, sb->length, ' ');
+    string_builder_insert_number(sb, string_builder_length(sb), 30000L);
+    string_builder_insert(sb, string_builder_length(sb), ' ');
+    string_builder_insert_number(sb, string_builder_length(sb), 30000UL);
+    string_builder_insert(sb, string_builder_length(sb), ' ');
     // and
-    string_builder_insert_number(sb, sb->length, 30000LL);
-    string_builder_insert(sb, sb->length, ' ');
-    string_builder_insert_number(sb, sb->length, 30000ULL);
-    string_builder_insert(sb, sb->length, ' ');
+    string_builder_insert_number(sb, string_builder_length(sb), 30000LL);
+    string_builder_insert(sb, string_builder_length(sb), ' ');
+    string_builder_insert_number(sb, string_builder_length(sb), 30000ULL);
+    string_builder_insert(sb, string_builder_length(sb), ' ');
     // and
-    string_builder_insert_number(sb, sb->length, 3.14F);
-    string_builder_insert(sb, sb->length, ' ');
-    string_builder_insert_number(sb, sb->length, 3.14);
-    string_builder_insert(sb, sb->length, ' ');
-    string_builder_insert_number(sb, sb->length, 3.14L);
+    string_builder_insert_number(sb, string_builder_length(sb), 3.14F);
+    string_builder_insert(sb, string_builder_length(sb), ' ');
+    string_builder_insert_number(sb, string_builder_length(sb), 3.14);
+    string_builder_insert(sb, string_builder_length(sb), ' ');
+    string_builder_insert_number(sb, string_builder_length(sb), 3.14L);
     // then
     TEST_ASSERT_EQUAL_STRING(
         "30000 30000 30000 30000 30000 30000 3.140000 3.140000 3.140000",
-        sb->buffer
+        string_builder_data(sb)
     );
     // cleanup
     string_builder_destroy(&sb);
@@ -782,27 +782,27 @@ static void test_string_builder_replace(void) {
     // when: longer replacement
     string_builder_replace(sb, 6, 8, "Everyone");
     // then
-    TEST_ASSERT_EQUAL_STRING("Hello Everyonerld!", sb->buffer);
+    TEST_ASSERT_EQUAL_STRING("Hello Everyonerld!", string_builder_data(sb));
 
     // when: shorter replacement
     string_builder_replace(sb, 6, 14, "Code");
     // then
-    TEST_ASSERT_EQUAL_STRING("Hello Coderld!", sb->buffer);
+    TEST_ASSERT_EQUAL_STRING("Hello Coderld!", string_builder_data(sb));
 
     // when: equal-length replacement
     string_builder_replace(sb, 6, 10, "Java");
     // then
-    TEST_ASSERT_EQUAL_STRING("Hello Javarld!", sb->buffer);
+    TEST_ASSERT_EQUAL_STRING("Hello Javarld!", string_builder_data(sb));
 
     // when: deletion
-    string_builder_replace(sb, 5, sb->length, "");
+    string_builder_replace(sb, 5, string_builder_length(sb), "");
     // then
-    TEST_ASSERT_EQUAL_STRING("Hello", sb->buffer);
+    TEST_ASSERT_EQUAL_STRING("Hello", string_builder_data(sb));
 
     // when: insertion (empty range)
     string_builder_replace(sb, 0, 0, "World ");
     // then
-    TEST_ASSERT_EQUAL_STRING("World Hello", sb->buffer);
+    TEST_ASSERT_EQUAL_STRING("World Hello", string_builder_data(sb));
 
     // cleanup
     string_builder_destroy(&sb);
@@ -815,16 +815,16 @@ static void test_string_builder_delete(void) {
 
     string_builder_append(sb, "Hello World!");
     // when
-    string_builder_delete(sb, 5, sb->length - 1);
+    string_builder_delete(sb, 5, string_builder_length(sb) - 1);
     // then
-    TEST_ASSERT_EQUAL_STRING("Hello!", sb->buffer);
-    TEST_ASSERT_EQUAL(strlen("Hello!"), sb->length);
+    TEST_ASSERT_EQUAL_STRING("Hello!", string_builder_data(sb));
+    TEST_ASSERT_EQUAL(strlen("Hello!"), string_builder_length(sb));
 
     // when
     string_builder_delete(sb, 2);
     // then
-    TEST_ASSERT_EQUAL_STRING("He", sb->buffer);
-    TEST_ASSERT_EQUAL(strlen("He"), sb->length);
+    TEST_ASSERT_EQUAL_STRING("He", string_builder_data(sb));
+    TEST_ASSERT_EQUAL(strlen("He"), string_builder_length(sb));
 
     // cleanup
     string_builder_destroy(&sb);

@@ -60,8 +60,11 @@ String base64_encode_to_string(const byte* source, bytes size) {
         return nullptr;
     }
 
-    builder->length = base64_encode(source, (byte*) builder->buffer, builder->capacity, size);
-    builder->buffer[builder->length] = '\0';
+    const int length = base64_encode(
+        source, (byte*) string_builder_data(builder),
+        string_builder_capacity(builder), size
+    );
+    ((char*) string_builder_data(builder))[length] = '\0';
 
     return string_builder_build(builder);
 }
@@ -167,11 +170,12 @@ String base64_decode_to_string(const byte* source, bytes size) {
         return nullptr;
     }
 
-    if (NO_ERROR != attempt(builder->length = base64_decode(source, (byte*) builder->buffer, builder->capacity, size))) {
+    int length;
+    if (NO_ERROR != attempt(length = base64_decode(source, (byte*) string_builder_data(builder), string_builder_capacity(builder), size))) {
         set_error(error_get(), error_description());
         return nullptr;
     }
-    builder->buffer[builder->length] = '\0';
+    ((char*) string_builder_data(builder))[length] = '\0';
 
     return string_builder_build(builder);
 }

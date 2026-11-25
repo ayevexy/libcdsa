@@ -28,7 +28,16 @@ extern thread_local Allocator* string_memory_allocator;
  * Memory ownership:
  * - String must be freed using `string_destroy()`, except for strings created by `string_static()`.
  */
-typedef struct String * String;
+typedef struct String* String;
+
+/**
+ * @brief The StringBuilder type represent a mutable resizable sequence of characters.
+ * It should be used to dynamically create custom strings of variable size.
+ *
+ * Memory ownership:
+ * - StringBuilder must be freed using `string_builder_destroy()`.
+ */
+typedef struct StringBuilder StringBuilder;
 
 /**
  * @brief A non-owning view of a string, intended for use as a function parameter only.
@@ -38,44 +47,6 @@ typedef struct StringView {
     const int length;
     const char* const data;
 } StringView;
-
-/**
- * @brief The StringBuilder type represent a mutable resizable sequence of characters.
- * It should be used to dynamically create custom strings of variable size.
- * Accessing its fields directly is discouraged.
- *
- * Memory ownership:
- * - StringBuilder must be freed using `string_builder_destroy()`.
- */
-typedef struct {
-    char* buffer;
-    int length;
-    int capacity;
-} StringBuilder;
-
-/**
- * @brief Creates a string view.
- *
- * @param string the string
- *
- * @return the string view
- */
-#define string_view(string) (_Generic((string),     \
-    String: string_view_from_string,                \
-    StringView: string_view_from_string_view,       \
-    const char*: string_view_from_raw_string,       \
-    char*: string_view_from_raw_string,             \
-    int: string_view_ignore_char,                   \
-    char: string_view_ignore_char                   \
-)(string))
-
-StringView string_view_from_string(String string);
-
-StringView string_view_from_string_view(StringView string);
-
-StringView string_view_from_raw_string(const char* raw_string);
-
-char string_view_ignore_char(char c);
 
 /**
  * @brief Creates a new allocated string copying another string.
@@ -875,9 +846,9 @@ bool (string_to_bool)(StringView string);
  */
 #define string_builder_new(...) string_builder_new_(__VA_OPT__(__VA_ARGS__,) 0, __VA_ARGS__)
 
-#define string_builder_new_(capacity, ...) string_builder_init(&(StringBuilder){}, capacity)
+#define string_builder_new_(capacity, ...) string_builder_new(capacity)
 
-StringBuilder* string_builder_init(StringBuilder* builder, bytes capacity);
+StringBuilder* (string_builder_new)(bytes capacity);
 
 /**
  * @brief Creates a new string builder initialized with the specified string.
@@ -890,9 +861,9 @@ StringBuilder* string_builder_init(StringBuilder* builder, bytes capacity);
  *
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
-#define string_builder_from(string) string_builder_init_from(&(StringBuilder){}, string_view(string))
+#define string_builder_from(string) string_builder_from(string_view(string))
 
-StringBuilder* string_builder_init_from(StringBuilder* builder, StringView string);
+StringBuilder* (string_builder_from)(StringView string);
 
 /**
  * @brief Appends a character or string to the end of the string builder character sequence.
@@ -1040,7 +1011,7 @@ void (string_builder_replace)(StringBuilder* builder, int start_index, int end_i
  * @exception NULL_POINTER_ERROR if builder is null
  * @exception INDEX_OUT_OF_BOUNDS_ERROR if start_index < 0 || end_index > builder.length || start_index > end_index
  */
-#define string_builder_delete(builder, start_index, ...) string_builder_delete_(builder, start_index, __VA_ARGS__ __VA_OPT__(,) (builder)->length)
+#define string_builder_delete(builder, start_index, ...) string_builder_delete_(builder, start_index, __VA_ARGS__ __VA_OPT__(,) string_builder_length(builder))
 
 #define string_builder_delete_(builder, start_index, end_index, ...) string_builder_delete(builder, start_index, end_index)
 
@@ -1056,6 +1027,39 @@ void (string_builder_delete)(StringBuilder* builder, int start_index, int end_in
  * @exception MEMORY_ALLOCATION_ERROR if resizing fails
  */
 void string_builder_ensure_capacity(StringBuilder* builder, int capacity);
+
+/**
+ * @brief Retrieves the length of a string builder.
+ *
+ * @param builder the string builder
+ *
+ * @return the length
+ *
+ * @exception NULL_POINTER_ERROR if builder is null
+ */
+int string_builder_length(StringBuilder* builder);
+
+/**
+ * @brief Retrieves the capacity of a string builder.
+ *
+ * @param builder the string builder
+ *
+ * @return the capacity
+ *
+ * @exception NULL_POINTER_ERROR if builder is null
+ */
+int string_builder_capacity(StringBuilder* builder);
+
+/**
+ * @brief Retrieves the underlying buffer of a string builder.
+ *
+ * @param builder the string builder
+ *
+ * @return the buffer
+ *
+ * @exception NULL_POINTER_ERROR if builder is null
+ */
+const char* string_builder_data(StringBuilder* builder);
 
 /**
  * @brief Constructs a string from the string builder character sequence current state.
@@ -1084,12 +1088,36 @@ String string_builder_build(StringBuilder* builder);
 /**
  * @brief Destroy a string builder and its internal buffer.
  *
- * @param builder pointer to a string builder
+ * @param builder_pointer pointer to a string builder pointer
  *
- * @post builder == nullptr
+ * @exception NULL_POINTER_ERROR if builder_pointer or *builder_pointer is null
+ *
+ * @post *builder_pointer == nullptr
  */
-#define string_builder_destroy(builder) do { string_builder_close(*builder); *builder = nullptr; } while (false)
+void string_builder_destroy(StringBuilder** builder_pointer);
 
-void string_builder_close(StringBuilder* builder);
+/**
+ * @brief Creates a string view.
+ *
+ * @param string the string
+ *
+ * @return the string view
+ */
+#define string_view(string) (_Generic((string),     \
+    String: string_view_from_string,                \
+    StringView: string_view_from_string_view,       \
+    const char*: string_view_from_raw_string,       \
+    char*: string_view_from_raw_string,             \
+    int: string_view_ignore_char,                   \
+    char: string_view_ignore_char                   \
+)(string))
+
+StringView string_view_from_string(String string);
+
+StringView string_view_from_string_view(StringView string);
+
+StringView string_view_from_raw_string(const char* raw_string);
+
+char string_view_ignore_char(char c);
 
 #endif

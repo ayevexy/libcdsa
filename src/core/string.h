@@ -1045,6 +1045,17 @@ void string_builder_ensure_capacity(StringBuilder* builder, int capacity);
 int string_builder_length(const StringBuilder* builder);
 
 /**
+ * @brief Changes the length of a string builder, null-terminating it.
+ *
+ * @param builder the string builder
+ * @param length the new length
+ *
+ * @exception NULL_POINTER_ERROR if builder is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if length is negative
+ */
+void string_builder_change_length(StringBuilder* builder, int length);
+
+/**
  * @brief Retrieves the capacity of a string builder.
  *
  * @param builder the string builder

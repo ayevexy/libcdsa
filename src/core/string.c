@@ -956,6 +956,14 @@ int string_builder_length(const StringBuilder* builder) {
     return builder->length;
 }
 
+void string_builder_change_length(StringBuilder* builder, int length) {
+    if (require_non_null(builder)) return;
+    if (require_non_negative(length)) return;
+
+    builder->length = length;
+    builder->buffer[length] = '\0';
+}
+
 int string_builder_capacity(const StringBuilder* builder) {
     if (require_non_null(builder)) return 0;
 

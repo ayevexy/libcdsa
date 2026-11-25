@@ -64,7 +64,7 @@ String base64_encode_to_string(const byte* source, bytes size) {
         source, (byte*) string_builder_data(builder),
         string_builder_capacity(builder), size
     );
-    ((char*) string_builder_data(builder))[length] = '\0';
+    string_builder_change_length(builder, length);
 
     return string_builder_build(builder);
 }
@@ -175,7 +175,7 @@ String base64_decode_to_string(const byte* source, bytes size) {
         set_error(error_get(), error_description());
         return nullptr;
     }
-    ((char*) string_builder_data(builder))[length] = '\0';
+    string_builder_change_length(builder, length);
 
     return string_builder_build(builder);
 }

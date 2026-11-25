@@ -155,4 +155,7 @@
 /** @brief Base64 encoding/decoding */
 #include "util/base64.h"
 
+/** @brief UUID generation, parsing, comparison, and conversion */
+#include "util/uuid.h"
+
 #endif

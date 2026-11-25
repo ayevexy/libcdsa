@@ -94,6 +94,7 @@ Additional functionality for common programming tasks:
 - [Logging](src/util/logging.h): Simple logging utility.
 - [Temporal](src/util/temporal.h): Date/Time abstractions.
 - [Base64](src/util/base64.h): Base64 encoding/decoding.
+- [UUID](src/util/uuid.h): UUID generation.
 
 ### Strengths
 

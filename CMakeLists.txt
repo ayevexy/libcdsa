@@ -49,6 +49,7 @@ add_library(${PROJECT_NAME}
         src/util/logging.c
         src/util/temporal.c
         src/util/base64.c
+        src/util/uuid.c
 )
 
 add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})

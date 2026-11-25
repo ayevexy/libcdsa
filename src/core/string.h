@@ -1042,7 +1042,7 @@ void string_builder_ensure_capacity(StringBuilder* builder, int capacity);
  *
  * @exception NULL_POINTER_ERROR if builder is null
  */
-int string_builder_length(StringBuilder* builder);
+int string_builder_length(const StringBuilder* builder);
 
 /**
  * @brief Retrieves the capacity of a string builder.
@@ -1053,7 +1053,7 @@ int string_builder_length(StringBuilder* builder);
  *
  * @exception NULL_POINTER_ERROR if builder is null
  */
-int string_builder_capacity(StringBuilder* builder);
+int string_builder_capacity(const StringBuilder* builder);
 
 /**
  * @brief Checks whether the string builder is empty.
@@ -1064,7 +1064,7 @@ int string_builder_capacity(StringBuilder* builder);
  *
  * @exception NULL_POINTER_ERROR if builder is null
  */
-bool string_builder_is_empty(StringBuilder* builder);
+bool string_builder_is_empty(const StringBuilder* builder);
 
 /**
  * @brief Retrieves the underlying buffer of a string builder.
@@ -1075,7 +1075,7 @@ bool string_builder_is_empty(StringBuilder* builder);
  *
  * @exception NULL_POINTER_ERROR if builder is null
  */
-const char* string_builder_data(StringBuilder* builder);
+const char* string_builder_data(const StringBuilder* builder);
 
 /**
  * @brief Constructs a string from the string builder character sequence current state.

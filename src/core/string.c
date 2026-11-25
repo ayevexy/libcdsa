@@ -950,25 +950,25 @@ void string_builder_ensure_capacity(StringBuilder* builder, int capacity) {
     }
 }
 
-int string_builder_length(StringBuilder* builder) {
+int string_builder_length(const StringBuilder* builder) {
     if (require_non_null(builder)) return 0;
 
     return builder->length;
 }
 
-int string_builder_capacity(StringBuilder* builder) {
+int string_builder_capacity(const StringBuilder* builder) {
     if (require_non_null(builder)) return 0;
 
     return builder->capacity;
 }
 
-bool string_builder_is_empty(StringBuilder* builder) {
+bool string_builder_is_empty(const StringBuilder* builder) {
     if (require_non_null(builder)) return false;
 
     return builder->length == 0;
 }
 
-const char* string_builder_data(StringBuilder* builder) {
+const char* string_builder_data(const StringBuilder* builder) {
     if (require_non_null(builder)) return nullptr;
 
     return builder->buffer;

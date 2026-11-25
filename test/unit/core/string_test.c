@@ -65,8 +65,10 @@ static void test_hash_string(void) {
     String string = string_ref("Hello World!");
     // when
     uint64 hash = string_hash(string);
+    uint64 other = string_hash("Hello World!");
     // then
     TEST_ASSERT_EQUAL(-4851993680078561086, hash);
+    TEST_ASSERT_EQUAL(-4851993680078561086, other);
     // clean up
     string_destroy(&string);
 }

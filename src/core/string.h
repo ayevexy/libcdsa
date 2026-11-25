@@ -166,9 +166,14 @@ String (string_format_variadic)(StringView format, va_list parameters);
  *
  * @exception NULL_POINTER_ERROR if string.data is null
  */
-#define string_hash(string) string_hash(string_view(string))
+#define string_hash(string) _Generic((string),          \
+    String: string_hash_store((String) string),         \
+    default: string_hash_compute(string_view(string))   \
+)
 
-uint64 (string_hash)(StringView string);
+uint64 string_hash_compute(StringView string);
+
+uint64 string_hash_store(String string);
 
 /**
  * @brief Retrieves the character at the specified position of the string.

@@ -32,6 +32,8 @@ static constexpr int NULL_TERMINATOR = 1;
 
 struct String {
     int length;
+    uint64 hash;
+    bool has_hash;
     const char* data;
     char buffer[];
 };
@@ -45,6 +47,8 @@ static String string_create(int length) {
     }
 
     string->length = length;
+    string->has_hash = false;
+    string->hash = 0;
     string->data = string->buffer;
     string->buffer[length] = '\0';
 
@@ -120,15 +124,30 @@ String (string_format_variadic)(StringView format, va_list parameters) {
     return string;
 }
 
-uint64 (string_hash)(StringView string) {
-    if (require_non_null(string.data)) return -1;
-
-    const char* data = string.data;
+static uint64 djb2_hash(const char* data) {
     uint64 hash = 5381;
     for (int c = *data; c != '\0'; c = *++data) {
         hash = hash * 33 + c;
     }
     return hash;
+}
+
+uint64 string_hash_compute(StringView string) {
+    if (require_non_null(string.data)) return 0;
+
+    return djb2_hash(string.data);
+}
+
+uint64 string_hash_store(String string) {
+    if (require_non_null(string)) return 0;
+
+    if (string->has_hash) {
+        return string->hash;
+    }
+    string->hash = djb2_hash(string->data);
+    string->has_hash = true;
+
+    return string->hash;
 }
 
 char (string_char_at)(StringView string, int index) {

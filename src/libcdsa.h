@@ -152,4 +152,7 @@
 /** @brief Temporal API */
 #include "util/temporal.h"
 
+/** @brief Base64 encoding/decoding */
+#include "util/base64.h"
+
 #endif

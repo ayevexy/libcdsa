@@ -962,6 +962,12 @@ int string_builder_capacity(StringBuilder* builder) {
     return builder->capacity;
 }
 
+bool string_builder_is_empty(StringBuilder* builder) {
+    if (require_non_null(builder)) return false;
+
+    return builder->length == 0;
+}
+
 const char* string_builder_data(StringBuilder* builder) {
     if (require_non_null(builder)) return nullptr;
 

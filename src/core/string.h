@@ -1056,6 +1056,17 @@ int string_builder_length(StringBuilder* builder);
 int string_builder_capacity(StringBuilder* builder);
 
 /**
+ * @brief Checks whether the string builder is empty.
+ *
+ * @param builder the string builder
+ *
+ * @return true if empty, false otherwise
+ *
+ * @exception NULL_POINTER_ERROR if builder is null
+ */
+bool string_builder_is_empty(StringBuilder* builder);
+
+/**
  * @brief Retrieves the underlying buffer of a string builder.
  *
  * @param builder the string builder

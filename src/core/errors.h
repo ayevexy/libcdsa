@@ -22,7 +22,7 @@ typedef struct Error {
  */
 #define ERROR(name, ...) ERROR_(name, __VA_OPT__(__VA_ARGS__,) nullptr)
 
-/** Constant expression defining the absence of an error. */
+/** @brief Constant expression defining the absence of an error. */
 constexpr Error NO_ERROR = nullptr;
 
 /**

@@ -198,7 +198,8 @@ The following examples demonstrate some of the library's features:
 ```c++
 #include "collections/list/list.h"
 #include "collections/callbacks.h"
-#include <stdio.h>
+#include "core/string.h"
+#include "core/system.h"
 
 int main(void) {
     ArrayList* list = list_new(ARRAY_LIST_OPTIONS(cstring));
@@ -209,7 +210,7 @@ int main(void) {
     const char* hello = list_get(list, 0);
     const char* world = list_get(list, 1);
     
-    printf("%s %s\n", hello, world); // Hello World!
+    system_write_line("%s %s", hello, world); // Hello World!
 
     list_destroy(&list);
     return 0;
@@ -221,7 +222,8 @@ int main(void) {
 ```c++
 #include "collections/map/map.h"
 #include "collections/callbacks.h"
-#include <stdio.h>
+#include "core/string.h"
+#include "core/system.h"
 
 int main(void) {
     HashMap* map = map_new(HASH_MAP_OPTIONS(cstring, int));
@@ -232,7 +234,7 @@ int main(void) {
     int* hello_length = map_get(map, "Hello");
     int* world_length = map_get(map, "World!");
 
-    printf("Full length: %d\n", *hello_length + *world_length); // 11
+    system_write_line("Full length: %d", *hello_length + *world_length); // 11
 
     map_destroy(&map);
     return 0;
@@ -244,7 +246,8 @@ int main(void) {
 ```c++
 #include "collections/set/set.h"
 #include "collections/callbacks.h"
-#include <stdio.h>
+#include "core/string.h"
+#include "core/system.h"
 
 int main(void) {
     HashSet* set = set_new(HASH_SET_OPTIONS(int));
@@ -253,7 +256,7 @@ int main(void) {
     set_add(set, &(int){20});
 
     bool present = set_contains(set, &(int){30});
-    printf("%s\n", present ? "true" : "false"); // false
+    system_write_line("%s", present ? "true" : "false"); // false
 
     set_destroy(&set);
     return 0;
@@ -266,7 +269,8 @@ int main(void) {
 #include "collections/list/list.h"
 #include "collections/iterator.h"
 #include "collections/callbacks.h"
-#include <stdio.h>
+#include "core/string.h"
+#include "core/system.h"
 
 int main(void) {
     ArrayList* list = list_new(ARRAY_LIST_OPTIONS(cstring));
@@ -278,9 +282,9 @@ int main(void) {
 
     while (iterator_has_next(iter)) {
         const char* string = iterator_next(iter);
-        printf("%s ", string); // Hello World!
+        system_write("%s ", string); // Hello World!
     }
-    printf("\n");
+    system_write_line("");
 
     iterator_destroy(&iter);
 
@@ -295,7 +299,8 @@ int main(void) {
 #include "collections/list/list.h"
 #include "collections/for_each.h" // should be included last
 #include "collections/callbacks.h"
-#include <stdio.h>
+#include "core/string.h"
+#include "core/system.h"
 
 int main(void) {
     ArrayList* list = list_new(ARRAY_LIST_OPTIONS(cstring));
@@ -304,9 +309,9 @@ int main(void) {
     list_add_last(list, "World!");
 
     for_each (const char* string, list) {
-        printf("%s ", string); // Hello World!
+        system_write("%s ", string); // Hello World!
     }
-    printf("\n");
+    system_write_line("");
 
     list_destroy(&list);
     return 0;
@@ -322,7 +327,8 @@ int main(void) {
 #include "collections/sequence.h"
 #include "core/memory.h"
 #include "core/array.h"
-#include <stdio.h>
+#include "core/string.h"
+#include "core/system.h"
 
 static bool is_even(const void* number) {
     return *(int*) number % 2 == 0;
@@ -354,9 +360,9 @@ int main(void) {
     Array(void*) array = sequence_to_array(sequence);
 
     for (int i = 0; i < array_length(array); i++) {
-        printf("%d ", *(int*) array[i]); // 6, 10
+        system_write("%d ", *(int*) array[i]); // 6, 10
     }
-    printf("\n");
+    system_write_line("");
 
     list_destroy(&list);
     array_destroy(&array);
@@ -371,7 +377,8 @@ int main(void) {
 #include "collections/collection.h"
 #include "collections/for_each.h"
 #include "collections/callbacks.h"
-#include <stdio.h>
+#include "core/string.h"
+#include "core/system.h"
 
 int main(void) {
     HashSet* set_a = set_new(HASH_SET_OPTIONS(int));
@@ -388,14 +395,14 @@ int main(void) {
     HashSet* intersection_set = sets_intersection(set_a, set_b, set_new(HASH_SET_OPTIONS(int))); // 3
     TreeSet* difference_set = sets_difference(set_a, set_b, set_new(TREE_SET_OPTIONS(int))); // 1, 2
 
-    for_each (int* e, union_set) printf("%d ", *e); // 1, 2, 3, 4, 5
-    printf("\n");
+    for_each (int* e, union_set) system_write("%d ", *e); // 1, 2, 3, 4, 5
+    system_write_line("");
 
-    for_each (int* e, intersection_set) printf("%d ", *e); // 3
-    printf("\n");
+    for_each (int* e, intersection_set) system_write("%d ", *e); // 3
+    system_write_line("");
     
-    for_each (int* e, difference_set) printf("%d ", *e); // 1, 2
-    printf("\n");
+    for_each (int* e, difference_set) system_write("%d ", *e); // 1, 2
+    system_write_line("");
 
     set_destroy(&set_a);
     set_destroy(&set_b);
@@ -409,7 +416,8 @@ int main(void) {
 #include "collections/list/list.h"
 #include "collections/collection.h"
 #include "collections/callbacks.h"
-#include <stdio.h>
+#include "core/string.h"
+#include "core/system.h"
 
 int main(void) {
     ArrayList* list = list_new(ARRAY_LIST_OPTIONS(cstring));
@@ -425,7 +433,7 @@ int main(void) {
     const char* hello = list_get(other_list, 0);
     const char* world = list_get(other_list, 1);
 
-    printf("%s %s\n", hello, world); // Hello World!
+    system_write_line("%s %s", hello, world); // Hello World!
 
     list_destroy(&list);
     list_destroy(&other_list);
@@ -439,12 +447,14 @@ int main(void) {
 
 ```c++
 #include "core/errors.h"
-#include <stdio.h>
+#include "core/string.h"
+#include "core/string.h"
+#include "core/system.h"
 
 // custom application error
 static const Error INVALID_OPERATION_ERROR = ERROR("INVALID_OPERATION_ERROR");
 
-int divide(int a, int b) {
+static int divide(int a, int b) {
     if (b == 0) {
         set_error(ARITHMETIC_ERROR, "Cannot divide by zero: %d / %d", a, b);
         return -1;
@@ -453,27 +463,17 @@ int divide(int a, int b) {
 }
 
 int main(void) {
-    int value;
-    Error error = attempt(value = divide(10, 0));
+    int value; Error error = attempt(value = divide(10, 0));
 
     if (error) {
         error_print(); // ARITHMETIC_ERROR: Cannot divide by zero: 10 / 0
-    }                  //       at divide()
+    }                  //       at: main.c:14 divide()
 
-    printf("value: %d\n", value); // value: -1
-
-    Result(int) result = try(divide(5, 0));
-
-    if (result.error == ARITHMETIC_ERROR) {
-        error_print(); // ARITHMETIC_ERROR: Cannot divide by zero: 5 / 0
-    }                  //       at divide()
-    
-    printf("result value: %d\n", result.value); // result value: -1
+    system_write_line("value: %d", value); // value: -1
     
     set_error(INVALID_OPERATION_ERROR); // INVALID_OPERATION_ERROR: no additional details available
-                                        //      at main()
-    printf("unreachable");
-
+                                        //      at: main.c:29 main()
+    system_write_line("unreachable");
     return 0;
 }
 ```
@@ -514,7 +514,8 @@ int main(void) {
 
 ```c++
 #include "core/constraints.h"
-#include <stdio.h>
+#include "core/string.h"
+#include "core/system.h"
 
 // custom constraint
 #define require_different_accounts(source, destination) \
@@ -524,7 +525,7 @@ static bool transfer(int source_account_id, int destination_account_id, double a
     if (require_positive(amount)) return false;
     if (require_different_accounts(source_account_id, destination_account_id)) return false;
 
-    printf("Transferred $%.2f from account %d to account %d\n",
+    system_write_line("Transferred $%.2f from account %d to account %d",
            amount, source_account_id, destination_account_id);
 
     return true;
@@ -543,7 +544,8 @@ int main(void) {
 
 ```c++
 #include "core/memory.h"
-#include <stdio.h>
+#include "core/string.h"
+#include "core/system.h"
 
 typedef struct {
     float x, y;
@@ -554,9 +556,9 @@ int main(void) {
     int* local = ref(int, 20); // stack allocated
     Point* point = new(Point, .x = 10, .y = 20);
 
-    printf("%d\n", *number); // 10
-    printf("%d\n", *local); // 20
-    printf("x: %f, y: %f\n", point->x, point->y); // x: 10, y: 20
+    system_write_line("%d", *number); // 10
+    system_write_line("%d", *local); // 20
+    system_write_line("x: %f, y: %f", point->x, point->y); // x: 10, y: 20
 
     delete(number);
     delete(point);
@@ -567,26 +569,27 @@ int main(void) {
 
 ```c++
 #include "core/array.h"
-#include <stdio.h>
+#include "core/string.h"
+#include "core/system.h"
 
 int main(void) {
     Array(int) array_a = array_new(5, int); // [ 0, 0, 0, 0, 0 ]
     Array(int) array_b = array_of(int, 1, 2, 3, 4, 5); // [ 1, 2, 3, 4, 5 ]
 
     int n = array_get(array_a, 0); // `int n = array_a[0];` also works
-    printf("%d\n", n); // 0
+    system_write_line("%d", n); // 0
 
     array_set(array_a, 0, 10); // `array_a[0] = 10;` also works
 
     for (int i = 0; i < array_length(array_a); i++) {
-        printf("%d ", array_a[i]); // 10, 0, 0, 0, 0
+        system_write("%d ", array_a[i]); // 10, 0, 0, 0, 0
     }    
-    printf("\n");
+    system_write_line("");
 
     for (int i = 0; i < array_length(array_b); i++) {
-        printf("%d ", array_b[i]); // 1, 2, 3, 4, 5
+        system_write("%d ", array_b[i]); // 1, 2, 3, 4, 5
     }
-    printf("\n");
+    system_write_line("");
 
     array_destroy(&array_a);
     array_destroy(&array_b);
@@ -600,27 +603,27 @@ int main(void) {
 ```c++
 #include "core/string.h"
 #include "core/array.h"
-#include <stdio.h>
+#include "core/system.h"
 
 int main(void) {
     String hello = string_new("Hello"); // copies "Hello"
     String world = string_ref("World!"); // references "World!"
 
     char c = string_char_at(hello, 2);
-    printf("%c\n", c); // l
+    system_write_line("%c", c); // l
 
     String sub = string_substring("literal", 0, 3);
-    printf("%s\n", string_data(sub)); // lit
+    system_write_line("%s", string_data(sub)); // lit
 
     // functions accept both literals and string types
     String hello_world = string_join(" ", hello, world, "Code!");
-    printf("%s\n", string_data(hello_world)); // Hello World! Code!
+    system_write_line("%s", string_data(hello_world)); // Hello World! Code!
 
     Array(String) words = string_split(hello_world, ' ');
     for (int i = 0; i < array_length(words); i++) {
-        printf("%s ", string_data(words[i])); // Hello World! Code!
+        system_write("%s ", string_data(words[i])); // Hello World! Code!
     }
-    printf("\n");
+    system_write_line("");
 
     string_destroy_all(&hello, &world, &sub, &hello_world);
     array_obliterate(&words, string_destroy);
@@ -634,7 +637,6 @@ int main(void) {
 ```c++
 #include "core/system.h"
 #include "core/string.h"
-#include <inttypes.h>
 
 static void* hello_thread(void*) {
     system_write_line("I'm a thread!");
@@ -677,8 +679,8 @@ int main(void) {
     uint64 milliseconds = system_current_time(); // milliseconds elapsed since the Unix epoch.
     uint64 nanoseconds = system_elapsed_time(); // nanoseconds suitable for measuring elapsed time.
 
-    system_write_line("%" PRIu64 "", milliseconds);
-    system_write_line("%" PRIu64 "", nanoseconds);
+    system_write_line("%lu", milliseconds); // e.g.: 1795653695275
+    system_write_line("%lu", nanoseconds); // e.g.: 11270299636942
 
     return 0;
 }
@@ -690,9 +692,9 @@ int main(void) {
 
 ```c++
 #include "util/file.h"
-#include "core/string.h"
 #include "core/array.h"
-#include <stdio.h>
+#include "core/string.h"
+#include "core/system.h"
 
 int main(void) {
     // file operations
@@ -704,7 +706,7 @@ int main(void) {
     file_rewind(file);
 
     String line = file_read_line(file);
-    printf("%s", string_data(line));
+    system_write("%s", string_data(line));
 
     file_close(file);
     file_delete("test_file.txt");
@@ -719,20 +721,20 @@ int main(void) {
 
     Array(String) files = file_list_directory("test_dir");
 
-    for (size_t i = 0; i < array_length(files); i++) {
-        printf("%s\n", string_data(files[i]));
+    for (int i = 0; i < array_length(files); i++) {
+        system_write_line("%s", string_data(files[i]));
     }
 
     array_obliterate(&files, string_destroy);
 
     // path operations
     bool exists = file_exists("test_dir/file_2.txt");
-    printf("file_2.txt exists: %s\n", exists ? "true" : "false");
+    system_write_line("file_2.txt exists: %s", exists ? "true" : "false");
 
     FileInfo info = file_info("test_dir/file_2.txt");
 
-    printf("Size: %zu bytes\n", info.size);
-    printf("Type: %s\n",
+    system_write_line("Size: %zu bytes", info.size);
+    system_write_line("Type: %s",
            info.is_regular ? "regular file" :
            info.is_directory ? "directory" :
            info.is_symbolic_link ? "symbolic link" :
@@ -753,8 +755,9 @@ int main(void) {
 
 ```c++
 #include "util/allocators.h"
-#include <stdio.h>
-#include <string.h>
+#include "core/memory.h"
+#include "core/string.h"
+#include "core/system.h"
 
 int main(void) {
     // an arena allocates memory from a fixed-size region
@@ -763,15 +766,16 @@ int main(void) {
     char* message = memory_arena_alloc(arena, 32);
     int* numbers = memory_arena_alloc(arena, 4 * sizeof(int));
 
-    strcpy(message, "Hello from the arena!");
+    char text[] = "Hello from the arena!";
+    memory_copy(text, message, sizeof(text));
 
     for (int i = 0; i < 4; i++) {
         numbers[i] = i + 1;
     }
 
-    printf("Arena: %s\n", message); // Arena: Hello from the arena!
+    system_write_line("Arena: %s", message);  // Arena: Hello from the arena!
 
-    printf("Arena numbers: %d %d %d %d\n", numbers[0], numbers[1], numbers[2], numbers[3]);
+    system_write_line("Arena numbers: %d %d %d %d", numbers[0], numbers[1], numbers[2], numbers[3]);
     // Arena numbers: 1 2 3 4
 
     // reset reuses the arena without destroying it
@@ -783,11 +787,11 @@ int main(void) {
     char* block_1 = memory_pool_alloc(pool);
     char* block_2 = memory_pool_alloc(pool);
 
-    strcpy(block_1, "First pool block");
-    strcpy(block_2, "Second pool block");
+    memory_copy("First pool block", block_1, sizeof("First pool block"));
+    memory_copy("Second pool block", block_2, sizeof("Second pool block"));
 
-    printf("Pool: %s\n", block_1); // Pool: First pool block
-    printf("Pool: %s\n", block_2); // Pool: Second pool block
+    system_write_line("Pool: %s", block_1); // Pool: First pool block
+    system_write_line("Pool: %s", block_2); // Pool: Second pool block
 
     // individual blocks can be returned to the pool
     memory_pool_dealloc(pool, block_1);
@@ -836,7 +840,7 @@ int main(void) {
 ```c++
 #include "util/temporal.h"
 #include "core/string.h"
-#include <stdio.h>
+#include "core/system.h"
 
 int main(void) {
     // current date and time
@@ -846,36 +850,36 @@ int main(void) {
     const DateTime launch = date_time_of(2025, 12, 17, 14, 30, 0);
 
     // format date and time
-    printf("Current: %s\n", string_data(date_time_to_string(now)));
-    printf("Launch:  %s\n", string_data(date_time_to_string(launch)));
+    system_write_line("Current: %s", string_data(date_time_to_string(now)));
+    system_write_line("Launch:  %s", string_data(date_time_to_string(launch)));
 
     // extract date and time components
     const Date date = now.date;
     const Time time = now.time;
 
-    printf("DateTime: %04d-%02d-%02d %02d:%02d:%02d\n",
+    system_write_line("DateTime: %04d-%02d-%02d %02d:%02d:%02d",
         now.year, now.month, now.day, now.hour, now.minute, now.second
     );
-    printf("Date: %04d-%02d-%02d\n", date.year, date.month, date.day);
-    printf("Time: %02d:%02d:%02d\n", time.hour, time.minute, time.second);
+    system_write_line("Date: %04d-%02d-%02d", date.year, date.month, date.day);
+    system_write_line("Time: %02d:%02d:%02d", time.hour, time.minute, time.second);
 
     // date calculations
     const DateTime tomorrow = date_time_plus(now, 1, DAY);
     const DateTime next_week = date_time_plus(now, 7, DAY);
 
-    printf("Tomorrow:  %s\n", string_data(date_time_to_string(tomorrow)));
-    printf("Next week: %s\n", string_data(date_time_to_string(next_week)));
+    system_write_line("Tomorrow:  %s", string_data(date_time_to_string(tomorrow)));
+    system_write_line("Next week: %s", string_data(date_time_to_string(next_week)));
 
     // date inspection
-    printf("Leap year: %s\n", date_is_leap_year(date) ? "yes" : "no");
-    printf("Day of year: %d\n", date_year_day(date));
-    printf("Weekday: %d\n", date_week_day(date));
+    system_write_line("Leap year: %s", date_is_leap_year(date) ? "yes" : "no");
+    system_write_line("Day of year: %d", date_year_day(date));
+    system_write_line("Weekday: %d", date_week_day(date));
 
     // comparison
     if (date_time_is_after(now, launch)) {
-        printf("The launch is in the future.\n");
+        system_write_line("The launch is in the future.");
     } else if (date_time_is_before(now, launch)) {
-        printf("The launch has passed.\n");
+        system_write_line("The launch has passed.");
     }
 
     return 0;

@@ -18,9 +18,9 @@ typedef struct Error {
  * @brief Creates an error with the specified name and description.
  *
  * @param name the error name
- * @param ... the error description (optional)
+ * @param description the error description (optional)
  */
-#define ERROR(name, ...) (&(struct Error) { (name) __VA_OPT__(,) __VA_ARGS__ })
+#define ERROR(name, ...) ERROR_(name, __VA_OPT__(__VA_ARGS__,) nullptr)
 
 /** Constant expression defining the absence of an error. */
 constexpr Error NO_ERROR = nullptr;
@@ -116,6 +116,8 @@ void error_print(void);
 #define set_error(error, ...) set_error_(error, __VA_OPT__(__VA_ARGS__,) "")
 
 /*-------------------------------------------------------------------------------------------------------------------------*/
+
+#define ERROR_(name, description, ...) (&(struct Error) { .na##me = name, .descrip##tion = description })
 
 void isolate_error(void);
 

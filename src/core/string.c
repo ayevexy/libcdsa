@@ -70,11 +70,12 @@ String (string_new)(StringView string) {
 String (string_ref)(StringView string) {
     if (require_non_null(string.data)) return nullptr;
 
-    const String new_string = string_create(string.length);
+    const String new_string = string_create(0);
 
     if (!new_string) return nullptr;
 
     new_string->data = string.data;
+    new_string->length = string.length;
 
     return new_string;
 }

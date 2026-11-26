@@ -49,14 +49,7 @@
  * @param array the array
  * @param value the value
  */
-#define array_fill(array, value) \
-    array_fill_(array, value, concat(fill_index_, __LINE__))
-
-#define array_fill_(array, value, index)                            \
-    do {                                                            \
-        for (int index = 0; index < array_length(array); index++)   \
-            (array)[index] = (value);                               \
-    } while (false)
+#define array_fill(array, value) array_fill_(array, value, concat(fill_index_, __LINE__))
 
 /**
  * @brief Retrieves an element of the array by its index (checking bounds).
@@ -156,6 +149,12 @@ Array(void) array_copy(const Array(void) array);
 /*------------------------------------------------------------------------------------------------*/
 
 void* array_create(int, bytes, const void*);
+
+#define array_fill_(array, value, index)                            \
+    do {                                                            \
+        for (int index = 0; index < array_length(array); index++)   \
+            (array)[index] = (value);                               \
+    } while (false)
 
 bool array_check_bounds(const void*, int);
 

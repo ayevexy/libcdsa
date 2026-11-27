@@ -125,16 +125,16 @@ void (system_write_error_line_variadic)(StringView string, va_list parameters) {
     file_write_char(system_error(), '\n');
 }
 
-const char* system_get_environment_variable(const char* name) {
-    if (require_non_null(name)) return nullptr;
-    return getenv(name);
+const char* (system_get_environment_variable)(StringView name) {
+    if (require_non_null(name.data)) return nullptr;
+    return getenv(name.data);
 }
 
 #ifdef __linux__
 
-void system_set_environment_variable(const char* name, const char* value) {
-    if (require_non_null(name)) return;
-    if (setenv(name, value, 1) == -1) {
+void (system_set_environment_variable)(StringView name, StringView value) {
+    if (require_non_null(name.data)) return;
+    if (setenv(name.data, value.data, 1) == -1) {
         switch (errno) {
             case EINVAL:  set_error(ILLEGAL_ARGUMENT_ERROR, "invalid environment variable name");  break;
             case ENOMEM:  set_error(MEMORY_ALLOCATION_ERROR, "insufficient memory");               break;
@@ -143,9 +143,9 @@ void system_set_environment_variable(const char* name, const char* value) {
     }
 }
 
-void system_remove_environment_variable(const char* name) {
-    if (require_non_null(name)) return;
-    if (unsetenv(name) == 0) {
+void (system_remove_environment_variable)(StringView name) {
+    if (require_non_null(name.data)) return;
+    if (unsetenv(name.data) == 0) {
         return;
     }
     if (errno == EINVAL) {
@@ -488,10 +488,10 @@ void system_thread_sleep(uint64 milliseconds) {
 
 #endif
 
-int system_execute(const char* command) {
-    if (require_non_null(command)) return -1;
+int (system_execute)(StringView command) {
+    if (require_non_null(command.data)) return -1;
 
-    const int status = system(command);
+    const int status = system(command.data);
     if (status == -1) {
         set_error(PROCESS_EXECUTION_ERROR, "%s", strerror(errno));
         return -1;

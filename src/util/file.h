@@ -41,7 +41,9 @@ extern const Error FILE_DIRECTORY_NOT_EMPTY_ERROR;
  * @exception FILE_ALREADY_EXISTS_ERROR if the file already exists
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-void file_create(const char* path);
+#define file_create(path) file_create(string_view(path))
+
+void (file_create)(StringView path);
 
 #ifdef __linux__
 
@@ -56,7 +58,9 @@ void file_create(const char* path);
  * @exception FILE_ALREADY_EXISTS_ERROR if the file already exists
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-void file_create_directory(const char* path);
+#define file_create_directory(path) file_create_directory(string_view(path))
+
+void (file_create_directory)(StringView path);
 
 /**
  * @brief Lists the contents of a directory.
@@ -70,7 +74,9 @@ void file_create_directory(const char* path);
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
-Array(String) file_list_directory(const char* path);
+#define file_list_directory(path) file_list_directory(string_view(path))
+
+Array(String) (file_list_directory)(StringView path);
 
 #endif
 
@@ -99,7 +105,9 @@ typedef enum {
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the file object fails
  */
-File* file_open(const char* path, FileOpenOption modes);
+#define file_open(path, modes) file_open(string_view(path), modes)
+
+File* (file_open)(StringView path, FileOpenOption modes);
 
 /**
  * @brief Creates and opens a temporary file.
@@ -328,7 +336,9 @@ void file_truncate(File* file, bytes size);
  * @exception FILE_ACCESS_DENIED_ERROR if access to the file is denied
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-bool file_exists(const char* path);
+#define file_exists(path) file_exists(string_view(path))
+
+bool (file_exists)(StringView path);
 
 /**
  * @brief Retrieves the size of a file.
@@ -371,7 +381,9 @@ typedef struct {
  * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-FileInfo file_info(const char* path);
+#define file_info(path) file_info(string_view(path))
+
+FileInfo (file_info)(StringView path);
 
 #endif
 
@@ -387,7 +399,9 @@ FileInfo file_info(const char* path);
  * @exception FILE_INPUT_OUTPUT_ERROR if an I/O error occurs
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-void file_copy(const char* source, const char* destination);
+#define file_copy(source, destination) file_copy(string_view(source), string_view(destination))
+
+void (file_copy)(StringView source, StringView destination);
 
 /**
  * @brief Moves or renames a file.
@@ -400,7 +414,9 @@ void file_copy(const char* source, const char* destination);
  * @exception FILE_ACCESS_DENIED_ERROR if access to the file is denied
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-void file_move(const char* old_path, const char* new_path);
+#define file_move(old_path, new_path) file_move(string_view(old_path), string_view(new_path))
+
+void (file_move)(StringView old_path, StringView new_path);
 
 /**
  * @brief Deletes a file.
@@ -413,7 +429,9 @@ void file_move(const char* old_path, const char* new_path);
  * @exception FILE_DIRECTORY_NOT_EMPTY_ERROR if the directory is not empty
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-void file_delete(const char* path);
+#define file_delete(path) file_delete(string_view(path))
+
+void (file_delete)(StringView path);
 
 /**
  * @brief Deletes a file if it exists.
@@ -427,6 +445,8 @@ void file_delete(const char* path);
  * @exception FILE_DIRECTORY_NOT_EMPTY_ERROR if the directory is not empty
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-bool file_delete_if_exists(const char* path);
+#define file_delete_if_exists(path) file_delete_if_exists(string_view(path))
+
+bool (file_delete_if_exists)(StringView path);
 
 #endif

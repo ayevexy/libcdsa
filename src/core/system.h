@@ -203,7 +203,9 @@ void (system_write_error_line_variadic)(StringView string, va_list parameters);
  *
  * @xception NULL_POINTER_ERROR if name is null
  */
-const char* system_get_environment_variable(const char* name);
+#define system_get_environment_variable(name) system_get_environment_variable(string_view(name))
+
+const char* (system_get_environment_variable)(StringView name);
 
 #ifdef __linux__
 
@@ -217,7 +219,9 @@ const char* system_get_environment_variable(const char* name);
  * @exception ILLEGAL_ARGUMENT_ERROR if name is empty or is the equal sign "="
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the new variable fails
  */
-void system_set_environment_variable(const char* name, const char* value);
+#define system_set_environment_variable(name, value) system_set_environment_variable(string_view(name), string_view(value))
+
+void (system_set_environment_variable)(StringView name, StringView value);
 
 /**
  * @brief Removes an environment variable.
@@ -227,7 +231,9 @@ void system_set_environment_variable(const char* name, const char* value);
  * @exception NULL_POINTER_ERROR if name is null
  * @exception ILLEGAL_ARGUMENT_ERROR if name is empty or is the equal sign "="
  */
-void system_remove_environment_variable(const char* name);
+#define system_remove_environment_variable(name) system_remove_environment_variable(string_view(name))
+
+void (system_remove_environment_variable)(StringView name);
 
 #endif
 
@@ -487,7 +493,9 @@ void system_thread_sleep(uint64 milliseconds);
  * @note On Linux, the return value is POSIX-specific; on other platforms,
  *       the underlying system() status is returned.
  */
-int system_execute(const char* command);
+#define system_execute(command) system_execute(string_view(command))
+
+int (system_execute)(StringView command);
 
 /**
  * @brief Returns the current system time.

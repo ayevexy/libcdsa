@@ -61,14 +61,14 @@ static void file_set_error(int error) {
     }
 }
 
-void file_create(const char* path) {
-    if (require_non_null(path)) return;
+void (file_create)(StringView path) {
+    if (require_non_null(path.data)) return;
 
     if (file_exists(path)) {
         set_error(FILE_ALREADY_EXISTS_ERROR, "file already exists");
         return;
     }
-    FILE* file = fopen(path, "w");
+    FILE* file = fopen(path.data, "w");
     if (!file) {
         file_set_error(errno);
         return;
@@ -81,18 +81,18 @@ void file_create(const char* path) {
 #include <sys/stat.h>
 #include <dirent.h>
 
-void file_create_directory(const char* path) {
-    if (require_non_null(path)) return;
+void (file_create_directory)(StringView path) {
+    if (require_non_null(path.data)) return;
 
-    if (mkdir(path, 0755) == -1) {
+    if (mkdir(path.data, 0755) == -1) {
         file_set_error(errno);
     }
 }
 
-Array(String) file_list_directory(const char* path) {
-    if (require_non_null(path)) return nullptr;
+Array(String) (file_list_directory)(StringView path) {
+    if (require_non_null(path.data)) return nullptr;
 
-    DIR* directory = opendir(path);
+    DIR* directory = opendir(path.data);
     if (!directory) {
         file_set_error(errno);
         return nullptr;
@@ -188,14 +188,14 @@ static File* file_new(FILE* handle) {
     return file;
 }
 
-File* file_open(const char* path, FileOpenOption modes) {
-    if (require_non_null(path)) return nullptr;
+File* (file_open)(StringView path, FileOpenOption modes) {
+    if (require_non_null(path.data)) return nullptr;
     const char* raw_modes = file_open_modes(modes);
 
     if (!raw_modes) {
         return nullptr;
     }
-    return file_new(fopen(path, raw_modes));
+    return file_new(fopen(path.data, raw_modes));
 }
 
 File* file_open_temporary(void) {
@@ -352,10 +352,10 @@ void file_truncate(File* file, bytes size) {
 
 #endif
 
-bool file_exists(const char* path) {
-    if (require_non_null(path)) return false;
+bool (file_exists)(StringView path) {
+    if (require_non_null(path.data)) return false;
 
-    FILE* file = fopen(path, "r");
+    FILE* file = fopen(path.data, "r");
 
     if (!file) {
         #ifdef ENOENT
@@ -401,12 +401,12 @@ bytes file_size(File* file) {
 #include <fcntl.h>
 #include <sys/stat.h>
 
-FileInfo file_info(const char* path) {
-    if (require_non_null(path)) return (FileInfo) {};
+FileInfo (file_info)(StringView path) {
+    if (require_non_null(path.data)) return (FileInfo) {};
 
     struct statx info;
 
-    if (statx(AT_FDCWD, path, 0,
+    if (statx(AT_FDCWD, path.data, 0,
         STATX_TYPE | STATX_SIZE | STATX_BTIME | STATX_MTIME | STATX_ATIME, &info) == -1)
     {
         file_set_error(errno);
@@ -426,19 +426,19 @@ FileInfo file_info(const char* path) {
 
 #endif
 
-void file_copy(const char* source, const char* destination) {
-    if (require_non_null(source)) return;
-    if (require_non_null(destination)) return;
+void (file_copy)(StringView source, StringView destination) {
+    if (require_non_null(source.data)) return;
+    if (require_non_null(destination.data)) return;
 
     FILE* input = nullptr, * output = nullptr;
     errno = 0;
 
-    input = fopen(source, "rb");
+    input = fopen(source.data, "rb");
     if (!input) {
         goto cleanup;
     }
 
-    output = fopen(destination, "wb");
+    output = fopen(destination.data, "wb");
     if (!output) {
         goto cleanup;
     }
@@ -464,27 +464,27 @@ void file_copy(const char* source, const char* destination) {
         if (error) file_set_error(error);
 }
 
-void file_move(const char* old_path, const char* new_path) {
-    if (require_non_null(old_path)) return;
-    if (require_non_null(new_path)) return;
+void (file_move)(StringView old_path, StringView new_path) {
+    if (require_non_null(old_path.data)) return;
+    if (require_non_null(new_path.data)) return;
 
-    if (rename(old_path, new_path) == -1) {
+    if (rename(old_path.data, new_path.data) == -1) {
         file_set_error(errno);
     }
 }
 
-void file_delete(const char* path) {
-    if (require_non_null(path)) return;
+void (file_delete)(StringView path) {
+    if (require_non_null(path.data)) return;
 
-    if (remove(path) == -1) {
+    if (remove(path.data) == -1) {
         file_set_error(errno);
     }
 }
 
-bool file_delete_if_exists(const char* path) {
-    if (require_non_null(path)) return false;
+bool (file_delete_if_exists)(StringView path) {
+    if (require_non_null(path.data)) return false;
 
-    if (remove(path) == 0) {
+    if (remove(path.data) == 0) {
         return true;
     }
     #ifdef ENOENT

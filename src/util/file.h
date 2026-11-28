@@ -449,4 +449,78 @@ void (file_delete)(StringView path);
 
 bool (file_delete_if_exists)(StringView path);
 
+/**
+ * @brief The path separator character.
+ */
+#define PATH_SEPARATOR '/'
+
+/**
+ * @brief Extracts the file name from a path.
+ *
+ * @param path the path
+ *
+ * @return a string containing the file name
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ */
+#define path_file_name(path) path_file_name(string_view(path))
+
+String (path_file_name)(StringView string);
+
+/**
+ * @brief Extracts the file extension from a path.
+ *
+ * @param path the path
+ *
+ * @return a string containing the file extension
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ */
+#define path_extension(path) path_extension(string_view(path))
+
+String (path_extension)(StringView string);
+
+/**
+ * @brief Extracts the parent directory from a path.
+ *
+ * @param path the path
+ *
+ * @return a string containing the parent path
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ */
+#define path_parent(path) path_parent(string_view(path))
+
+String (path_parent)(StringView string);
+
+/**
+ * @brief Extracts the root directory from a path.
+ *
+ * @param path the path
+ *
+ * @return a string containing the root path
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ */
+#define path_root(path) path_root(string_view(path))
+
+String (path_root)(StringView string);
+
+/**
+ * @brief Returns the number of directory levels in a path.
+ *
+ * @param path the path
+ *
+ * @return the directory level depth
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ */
+#define path_depth(path) path_depth(string_view(path))
+
+int (path_depth)(StringView string);
+
 #endif

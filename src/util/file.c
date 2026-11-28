@@ -495,3 +495,76 @@ bool (file_delete_if_exists)(StringView path) {
     file_set_error(errno);
     return false;
 }
+
+String (path_file_name)(StringView string) {
+    if (require_non_null(string.data)) return nullptr;
+    if (string.length == 0) return nullptr;
+
+    const char* file_name = strrchr(string.data, PATH_SEPARATOR);
+
+    return string_new(file_name ? file_name + 1 : string.data);
+}
+
+String (path_extension)(StringView string) {
+    if (require_non_null(string.data)) return nullptr;
+    if (string.length == 0) return nullptr;
+
+    const char* file_name = strrchr(string.data, PATH_SEPARATOR);
+    const char* extension = strrchr(file_name ? file_name + 1 : string.data, '.');
+
+    if (!extension) return nullptr;
+
+    return string_new(extension + 1);
+}
+
+String (path_parent)(StringView string) {
+    if (require_non_null(string.data)) return nullptr;
+    if (string.length == 0) return nullptr;
+
+    int end = string.length;
+
+    while (end > 0 && string.data[end - 1] != PATH_SEPARATOR) {
+        end--;
+    }
+    if (end == 0) {
+        return nullptr;
+    }
+    while (end > 1 && string.data[end - 1] == PATH_SEPARATOR) {
+        end--;
+    }
+
+    return string_new(((StringView) {
+        .data = string.data,
+        .length = end
+    }));
+}
+
+String (path_root)(StringView string) {
+    if (require_non_null(string.data)) return nullptr;
+    if (string.length == 0) return nullptr;
+
+    int end = 0;
+
+    while (end < string.length && string.data[end] != PATH_SEPARATOR) {
+        end++;
+    }
+    if (end == 0) end = 1;
+    else if (end == string.length) return nullptr;
+
+    return string_new(((StringView) {
+        .data = string.data,
+        .length = end
+    }));
+}
+
+int (path_depth)(StringView string) {
+    if (require_non_null(string.data)) return 0;
+
+    int depth = 0;
+    for (int i = 0; i < string.length; i++) {
+        if (string.data[i] != PATH_SEPARATOR && (i == 0 || string.data[i - 1] == PATH_SEPARATOR)) {
+            depth++;
+        }
+    }
+    return depth;
+}

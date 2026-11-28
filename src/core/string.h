@@ -137,7 +137,7 @@ void string_destroy(String* string_pointer);
 
 #define dispatch_string_destroy(_1, _2, _3, _4, _5, _6, _7, _8, _9, _10, NAME, ...) NAME
 
-#define string_destroy_10(string, ...) string_destroy(string) string_destroy_9(__VA_ARGS__)
+#define string_destroy_10(string, ...) string_destroy(string), string_destroy_9(__VA_ARGS__)
 #define string_destroy_9(string, ...) string_destroy(string), string_destroy_8(__VA_ARGS__)
 #define string_destroy_8(string, ...) string_destroy(string), string_destroy_7(__VA_ARGS__)
 #define string_destroy_7(string, ...) string_destroy(string), string_destroy_6(__VA_ARGS__)

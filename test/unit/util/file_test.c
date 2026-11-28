@@ -328,6 +328,33 @@ static void test_path_depth(void) {
     path_destroy_all(&path_a, &path_b, &path_c, &path_d, &path_e);
 }
 
+static void test_path_resolve(void) {
+    // given
+    Path path_a = path_ref("test");
+    Path path_b = path_ref("test_file.txt");
+    Path path_c = path_ref("test/");
+    Path path_d = path_ref("/test_file.txt");
+    Path path_e = path_ref("");
+    // when
+    Path resolved_a = path_resolve(path_a, path_b);
+    Path resolved_b = path_resolve(path_c, path_b);
+    Path resolved_c = path_resolve(path_a, path_d);
+    Path resolved_d = path_resolve(path_e, path_b);
+    Path resolved_e = path_resolve(path_a, path_e);
+    // then
+    TEST_ASSERT_EQUAL_STRING("test/test_file.txt", string_data(resolved_a));
+    TEST_ASSERT_EQUAL_STRING("test/test_file.txt", string_data(resolved_b));
+    TEST_ASSERT_EQUAL_STRING("/test_file.txt", string_data(resolved_c));
+    TEST_ASSERT_EQUAL_STRING("test_file.txt", string_data(resolved_d));
+    TEST_ASSERT_EQUAL_STRING("test", string_data(resolved_e));
+    // clean up
+    path_destroy_all(
+        &path_a, &path_b, &path_c, &path_d, &path_e,
+        &resolved_a, &resolved_b, &resolved_c,
+        &resolved_d, &resolved_e
+    );
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_file_create);
@@ -355,5 +382,6 @@ int main(void) {
     RUN_TEST(test_path_parent);
     RUN_TEST(test_path_root);
     RUN_TEST(test_path_depth);
+    RUN_TEST(test_path_resolve);
     return UNITY_END();
 }

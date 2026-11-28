@@ -558,4 +558,19 @@ Path (path_root)(PathView path);
 
 int (path_depth)(PathView path);
 
+/**
+ * @brief Resolves the specified path against another path.
+ *
+ * @param path the base path
+ * @param other the path to resolve
+ *
+ * @return a new path containing the resolved path
+ *
+ * @exception NULL_POINTER_ERROR if either path is null
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ */
+#define path_resolve(path, other) path_resolve(path_view(path), path_view(other))
+
+Path (path_resolve)(PathView path, PathView other);
+
 #endif

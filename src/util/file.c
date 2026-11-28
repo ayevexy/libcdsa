@@ -568,3 +568,32 @@ int (path_depth)(PathView path) {
     }
     return depth;
 }
+
+Path (path_resolve)(PathView path, PathView other) {
+    if (require_non_null(path.data)) return nullptr;
+    if (require_non_null(other.data)) return nullptr;
+
+    if (other.length == 0) {
+        return string_new(path);
+    }
+    if (other.data[0] == PATH_SEPARATOR) {
+        return string_new(other);
+    }
+    if (path.length == 0) {
+        return string_new(other);
+    }
+    if (path.data[path.length - 1] == PATH_SEPARATOR) {
+        return string_concat(path, other);
+    }
+    StringBuilder* builder; Error error = attempt(builder = string_builder_new(path.length + other.length + 1));
+
+    if (error != NO_ERROR) {
+        set_error(error, error_description());
+        return nullptr;
+    }
+    string_builder_append(builder, path);
+    string_builder_append(builder, PATH_SEPARATOR);
+    string_builder_append(builder, other);
+
+    return string_builder_build(builder);
+}

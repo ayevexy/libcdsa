@@ -31,6 +31,21 @@ extern const Error FILE_ACCESS_DENIED_ERROR;
 extern const Error FILE_DIRECTORY_NOT_EMPTY_ERROR;
 
 /**
+ * @brief The path separator character.
+ */
+#define PATH_SEPARATOR '/'
+
+/**
+ * @brief Represents a filesystem path.
+ */
+typedef String Path;
+
+/**
+ * @brief Represents a non-owning view of a filesystem path.
+ */
+typedef StringView PathView;
+
+/**
  * @brief Creates a file.
  *
  * @param path the file path
@@ -41,9 +56,9 @@ extern const Error FILE_DIRECTORY_NOT_EMPTY_ERROR;
  * @exception FILE_ALREADY_EXISTS_ERROR if the file already exists
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-#define file_create(path) file_create(string_view(path))
+#define file_create(path) file_create(path_view(path))
 
-void (file_create)(StringView path);
+void (file_create)(PathView path);
 
 #ifdef __linux__
 
@@ -58,9 +73,9 @@ void (file_create)(StringView path);
  * @exception FILE_ALREADY_EXISTS_ERROR if the file already exists
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-#define file_create_directory(path) file_create_directory(string_view(path))
+#define file_create_directory(path) file_create_directory(path_view(path))
 
-void (file_create_directory)(StringView path);
+void (file_create_directory)(PathView path);
 
 /**
  * @brief Lists the contents of a directory.
@@ -74,9 +89,9 @@ void (file_create_directory)(StringView path);
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
-#define file_list_directory(path) file_list_directory(string_view(path))
+#define file_list_directory(path) file_list_directory(path_view(path))
 
-Array(String) (file_list_directory)(StringView path);
+Array(Path) (file_list_directory)(PathView path);
 
 #endif
 
@@ -105,9 +120,9 @@ typedef enum {
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the file object fails
  */
-#define file_open(path, modes) file_open(string_view(path), modes)
+#define file_open(path, modes) file_open(path_view(path), modes)
 
-File* (file_open)(StringView path, FileOpenOption modes);
+File* (file_open)(PathView path, FileOpenOption modes);
 
 /**
  * @brief Creates and opens a temporary file.
@@ -336,9 +351,9 @@ void file_truncate(File* file, bytes size);
  * @exception FILE_ACCESS_DENIED_ERROR if access to the file is denied
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-#define file_exists(path) file_exists(string_view(path))
+#define file_exists(path) file_exists(path_view(path))
 
-bool (file_exists)(StringView path);
+bool (file_exists)(PathView path);
 
 /**
  * @brief Retrieves the size of a file.
@@ -381,9 +396,9 @@ typedef struct {
  * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-#define file_info(path) file_info(string_view(path))
+#define file_info(path) file_info(path_view(path))
 
-FileInfo (file_info)(StringView path);
+FileInfo (file_info)(PathView path);
 
 #endif
 
@@ -399,9 +414,9 @@ FileInfo (file_info)(StringView path);
  * @exception FILE_INPUT_OUTPUT_ERROR if an I/O error occurs
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-#define file_copy(source, destination) file_copy(string_view(source), string_view(destination))
+#define file_copy(source, destination) file_copy(path_view(source), path_view(destination))
 
-void (file_copy)(StringView source, StringView destination);
+void (file_copy)(PathView source, PathView destination);
 
 /**
  * @brief Moves or renames a file.
@@ -414,9 +429,9 @@ void (file_copy)(StringView source, StringView destination);
  * @exception FILE_ACCESS_DENIED_ERROR if access to the file is denied
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-#define file_move(old_path, new_path) file_move(string_view(old_path), string_view(new_path))
+#define file_move(old_path, new_path) file_move(path_view(old_path), path_view(new_path))
 
-void (file_move)(StringView old_path, StringView new_path);
+void (file_move)(PathView old_path, PathView new_path);
 
 /**
  * @brief Deletes a file.
@@ -429,9 +444,9 @@ void (file_move)(StringView old_path, StringView new_path);
  * @exception FILE_DIRECTORY_NOT_EMPTY_ERROR if the directory is not empty
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-#define file_delete(path) file_delete(string_view(path))
+#define file_delete(path) file_delete(path_view(path))
 
-void (file_delete)(StringView path);
+void (file_delete)(PathView path);
 
 /**
  * @brief Deletes a file if it exists.
@@ -445,70 +460,90 @@ void (file_delete)(StringView path);
  * @exception FILE_DIRECTORY_NOT_EMPTY_ERROR if the directory is not empty
  * @exception FILE_SYSTEM_ERROR if a file system error occurs
  */
-#define file_delete_if_exists(path) file_delete_if_exists(string_view(path))
+#define file_delete_if_exists(path) file_delete_if_exists(path_view(path))
 
-bool (file_delete_if_exists)(StringView path);
+bool (file_delete_if_exists)(PathView path);
 
 /**
- * @brief The path separator character.
+ * @brief Creates a path by copying the specified string.
  */
-#define PATH_SEPARATOR '/'
+#define path_new string_new
+
+/**
+ * @brief Creates a path by referencing the specified string.
+ */
+#define path_ref string_ref
+
+/**
+ * @brief Creates a non-owning view of a path.
+ */
+#define path_view string_view
+
+/**
+ * @brief Destroys the specified path.
+ */
+#define path_destroy string_destroy
+
+/**
+ * @brief Destroys all paths.
+ */
+#define path_destroy_all string_destroy_all
 
 /**
  * @brief Extracts the file name from a path.
  *
  * @param path the path
  *
- * @return a string containing the file name
+ * @return a path containing the file name
  *
  * @exception NULL_POINTER_ERROR if path is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
-#define path_file_name(path) path_file_name(string_view(path))
+#define path_file_name(path) path_file_name(path_view(path))
 
-String (path_file_name)(StringView string);
+Path (path_file_name)(PathView path);
 
 /**
  * @brief Extracts the file extension from a path.
  *
  * @param path the path
  *
- * @return a string containing the file extension
+ * @return a path containing the file extension
  *
  * @exception NULL_POINTER_ERROR if path is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
-#define path_extension(path) path_extension(string_view(path))
+#define path_extension(path) path_extension(path_view(path))
 
-String (path_extension)(StringView string);
+Path (path_extension)(PathView path);
 
 /**
  * @brief Extracts the parent directory from a path.
  *
  * @param path the path
  *
- * @return a string containing the parent path
+ * @return a path containing the parent path
  *
  * @exception NULL_POINTER_ERROR if path is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
-#define path_parent(path) path_parent(string_view(path))
+#define path_parent(path) path_parent(path_view(path))
 
-String (path_parent)(StringView string);
+Path (path_parent)(PathView path);
 
 /**
  * @brief Extracts the root directory from a path.
  *
  * @param path the path
  *
- * @return a string containing the root path
+ * @return a path containing the root path
  *
  * @exception NULL_POINTER_ERROR if path is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
-#define path_root(path) path_root(string_view(path))
+#define path_root(path) path_root(path_view(path))
 
-String (path_root)(StringView string);
+Path (path_root)(PathView path);
 
 /**
  * @brief Returns the number of directory levels in a path.
@@ -519,8 +554,8 @@ String (path_root)(StringView string);
  *
  * @exception NULL_POINTER_ERROR if path is null
  */
-#define path_depth(path) path_depth(string_view(path))
+#define path_depth(path) path_depth(path_view(path))
 
-int (path_depth)(StringView string);
+int (path_depth)(PathView path);
 
 #endif

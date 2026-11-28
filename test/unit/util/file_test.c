@@ -224,77 +224,77 @@ static void test_file_delete_if_exists(void) {
 
 static void test_path_file_name(void) {
     // given
-    String path_a = string_ref("/root/test/test_file.txt");
-    String path_b = string_ref("/test/test_file.txt");
-    String path_c = string_ref("/test_file.txt");
-    String path_d = string_ref("");
+    Path path_a = path_ref("/root/test/test_file.txt");
+    Path path_b = path_ref("/test/test_file.txt");
+    Path path_c = path_ref("/test_file.txt");
+    Path path_d = path_ref("");
     // when
-    String name_a = path_file_name(path_a);
-    String name_b = path_file_name(path_b);
-    String name_c = path_file_name(path_c);
-    String name_d = path_file_name(path_d);
+    Path name_a = path_file_name(path_a);
+    Path name_b = path_file_name(path_b);
+    Path name_c = path_file_name(path_c);
+    Path name_d = path_file_name(path_d);
     // then
     TEST_ASSERT_EQUAL_STRING("test_file.txt", string_data(name_a));
     TEST_ASSERT_EQUAL_STRING("test_file.txt", string_data(name_b));
     TEST_ASSERT_EQUAL_STRING("test_file.txt", string_data(name_c));
     TEST_ASSERT_NULL(string_data(name_d));
     // clean up
-    string_destroy_all(&path_a, &path_b, &path_c, &path_d, &name_a, &name_b, &name_c);
+    path_destroy_all(&path_a, &path_b, &path_c, &path_d, &name_a, &name_b, &name_c);
 }
 
 static void test_path_extension(void) {
     // given
-    String path_a = string_ref("/root/test/test_file.txt");
-    String path_b = string_ref("/test/test_file.txt");
-    String path_c = string_ref("/test_file.txt");
-    String path_d = string_ref("");
+    Path path_a = path_ref("/root/test/test_file.txt");
+    Path path_b = path_ref("/test/test_file.txt");
+    Path path_c = path_ref("/test_file.txt");
+    Path path_d = path_ref("");
     // when
-    String extension_a = path_extension(path_a);
-    String extension_b = path_extension(path_b);
-    String extension_c = path_extension(path_c);
-    String extension_d = path_extension(path_d);
+    Path extension_a = path_extension(path_a);
+    Path extension_b = path_extension(path_b);
+    Path extension_c = path_extension(path_c);
+    Path extension_d = path_extension(path_d);
     // then
     TEST_ASSERT_EQUAL_STRING("txt", string_data(extension_a));
     TEST_ASSERT_EQUAL_STRING("txt", string_data(extension_b));
     TEST_ASSERT_EQUAL_STRING("txt", string_data(extension_c));
     TEST_ASSERT_NULL(string_data(extension_d));
     // clean up
-    string_destroy_all(&path_a, &path_b, &path_c, &path_d, &extension_a, &extension_b, &extension_c);
+    path_destroy_all(&path_a, &path_b, &path_c, &path_d, &extension_a, &extension_b, &extension_c);
 }
 
 static void test_path_parent(void) {
     // given
-    String path_a = string_ref("/root/test/test_file.txt");
-    String path_b = string_ref("/test/test_file.txt");
-    String path_c = string_ref("/test_file.txt");
-    String path_d = string_ref("");
+    Path path_a = path_ref("/root/test/test_file.txt");
+    Path path_b = path_ref("/test/test_file.txt");
+    Path path_c = path_ref("/test_file.txt");
+    Path path_d = path_ref("");
     // when
-    String parent_a = path_parent(path_a);
-    String parent_b = path_parent(path_b);
-    String parent_c = path_parent(path_c);
-    String parent_d = path_parent(path_d);
+    Path parent_a = path_parent(path_a);
+    Path parent_b = path_parent(path_b);
+    Path parent_c = path_parent(path_c);
+    Path parent_d = path_parent(path_d);
     // then
     TEST_ASSERT_EQUAL_STRING("/root/test", string_data(parent_a));
     TEST_ASSERT_EQUAL_STRING("/test", string_data(parent_b));
     TEST_ASSERT_EQUAL_STRING("/", string_data(parent_c));
     TEST_ASSERT_NULL(parent_d);
     // clean up
-    string_destroy_all(&path_a, &path_b, &path_c, &path_d, &parent_a, &parent_b, &parent_c);
+    path_destroy_all(&path_a, &path_b, &path_c, &path_d, &parent_a, &parent_b, &parent_c);
 }
 
 static void test_path_root(void) {
     // given
-    String path_a = string_ref("/root/test/test_file.txt");
-    String path_b = string_ref("/test/test_file.txt");
-    String path_c = string_ref("/test_file.txt");
-    String path_d = string_ref("");
-    String path_e = string_ref("root/test/test_file.txt");
+    Path path_a = path_ref("/root/test/test_file.txt");
+    Path path_b = path_ref("/test/test_file.txt");
+    Path path_c = path_ref("/test_file.txt");
+    Path path_d = path_ref("");
+    Path path_e = path_ref("root/test/test_file.txt");
     // when
-    String root_a = path_root(path_a);
-    String root_b = path_root(path_b);
-    String root_c = path_root(path_c);
-    String root_d = path_root(path_d);
-    String root_e = path_root(path_e);
+    Path root_a = path_root(path_a);
+    Path root_b = path_root(path_b);
+    Path root_c = path_root(path_c);
+    Path root_d = path_root(path_d);
+    Path root_e = path_root(path_e);
     // then
     TEST_ASSERT_EQUAL_STRING("/", string_data(root_a));
     TEST_ASSERT_EQUAL_STRING("/", string_data(root_b));
@@ -302,16 +302,16 @@ static void test_path_root(void) {
     TEST_ASSERT_NULL(root_d);
     TEST_ASSERT_EQUAL_STRING("root", string_data(root_e));
     // clean up
-    string_destroy_all(&path_a, &path_b, &path_c, &path_d, &path_e, &root_a, &root_b, &root_c, &root_e);
+    path_destroy_all(&path_a, &path_b, &path_c, &path_d, &path_e, &root_a, &root_b, &root_c, &root_e);
 }
 
 static void test_path_depth(void) {
     // given
-    String path_a = string_ref("/root/test/test_file.txt");
-    String path_b = string_ref("/test/test_file.txt");
-    String path_c = string_ref("/test_file.txt");
-    String path_d = string_ref("");
-    String path_e = string_ref("root/test/test_file.txt");
+    Path path_a = path_ref("/root/test/test_file.txt");
+    Path path_b = path_ref("/test/test_file.txt");
+    Path path_c = path_ref("/test_file.txt");
+    Path path_d = path_ref("");
+    Path path_e = path_ref("root/test/test_file.txt");
     // when
     int depth_a = path_depth(path_a);
     int depth_b = path_depth(path_b);
@@ -325,7 +325,7 @@ static void test_path_depth(void) {
     TEST_ASSERT_EQUAL(0, depth_d);
     TEST_ASSERT_EQUAL(3, depth_e);
     // clean up
-    string_destroy_all(&path_a, &path_b, &path_c, &path_d, &path_e);
+    path_destroy_all(&path_a, &path_b, &path_c, &path_d, &path_e);
 }
 
 int main(void) {

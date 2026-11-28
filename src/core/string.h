@@ -31,15 +31,6 @@ extern thread_local Allocator* string_memory_allocator;
 typedef struct String* String;
 
 /**
- * @brief The StringBuilder type represent a mutable resizable sequence of characters.
- * It should be used to dynamically create custom strings of variable size.
- *
- * Memory ownership:
- * - StringBuilder must be freed using `string_builder_destroy()`.
- */
-typedef struct StringBuilder StringBuilder;
-
-/**
  * @brief A non-owning view of a string, intended for use as a function parameter only.
  * The view does not manage the lifetime of the underlying character data.
  */
@@ -47,6 +38,15 @@ typedef struct StringView {
     const int length;
     const char* const data;
 } StringView;
+
+/**
+ * @brief The StringBuilder type represent a mutable resizable sequence of characters.
+ * It should be used to dynamically create custom strings of variable size.
+ *
+ * Memory ownership:
+ * - StringBuilder must be freed using `string_builder_destroy()`.
+ */
+typedef struct StringBuilder StringBuilder;
 
 /**
  * @brief Creates a new allocated string copying another string.
@@ -75,6 +75,30 @@ String (string_new)(StringView string);
 #define string_ref(string) string_ref(string_view(string))
 
 String (string_ref)(StringView string);
+
+/**
+ * @brief Creates a string view.
+ *
+ * @param string the string
+ *
+ * @return the string view
+ */
+#define string_view(string) (_Generic((string),     \
+    String: string_view_from_string,                \
+    StringView: string_view_from_string_view,       \
+    const char*: string_view_from_raw_string,       \
+    char*: string_view_from_raw_string,             \
+    int: string_view_ignore_char,                   \
+    char: string_view_ignore_char                   \
+)(string))
+
+StringView string_view_from_string(String string);
+
+StringView string_view_from_string_view(StringView string);
+
+StringView string_view_from_raw_string(const char* raw_string);
+
+char string_view_ignore_char(char c);
 
 /**
  * @brief Destroys a previously allocated string.
@@ -1122,29 +1146,5 @@ String string_builder_build(StringBuilder* builder);
  * @post *builder_pointer == nullptr
  */
 void string_builder_destroy(StringBuilder** builder_pointer);
-
-/**
- * @brief Creates a string view.
- *
- * @param string the string
- *
- * @return the string view
- */
-#define string_view(string) (_Generic((string),     \
-    String: string_view_from_string,                \
-    StringView: string_view_from_string_view,       \
-    const char*: string_view_from_raw_string,       \
-    char*: string_view_from_raw_string,             \
-    int: string_view_ignore_char,                   \
-    char: string_view_ignore_char                   \
-)(string))
-
-StringView string_view_from_string(String string);
-
-StringView string_view_from_string_view(StringView string);
-
-StringView string_view_from_raw_string(const char* raw_string);
-
-char string_view_ignore_char(char c);
 
 #endif

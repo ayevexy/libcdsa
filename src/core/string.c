@@ -80,6 +80,28 @@ String (string_ref)(StringView string) {
     return new_string;
 }
 
+StringView string_view_from_string(String string) {
+    return (StringView) {
+        .length = string ? string->length : 0,
+        .data = string ? string->data : nullptr
+    };
+}
+
+StringView string_view_from_string_view(StringView string) {
+    return string;
+}
+
+StringView string_view_from_raw_string(const char* raw_string) {
+    return (StringView) {
+        .length = raw_string ? strlen(raw_string) : 0,
+        .data = raw_string
+    };
+}
+
+char string_view_ignore_char(char c) {
+    return c;
+}
+
 void string_destroy(String* string_pointer) {
     if (require_non_null(string_pointer)) return;
     if (require_non_null(*string_pointer)) return;
@@ -1010,28 +1032,4 @@ void string_builder_destroy(StringBuilder** builder_pointer) {
     memory_dealloc(builder);
 
     *builder_pointer = nullptr;
-}
-
-/* --------------------------------------------------------------------------------- */
-
-StringView string_view_from_string(String string) {
-    return (StringView) {
-        .length = string ? string->length : 0,
-        .data = string ? string->data : nullptr
-    };
-}
-
-StringView string_view_from_string_view(StringView string) {
-    return string;
-}
-
-StringView string_view_from_raw_string(const char* raw_string) {
-    return (StringView) {
-        .length = raw_string ? strlen(raw_string) : 0,
-        .data = raw_string
-    };
-}
-
-char string_view_ignore_char(char c) {
-    return c;
 }

@@ -360,6 +360,31 @@ static void test_path_resolve(void) {
     path_destroy_all(&resolved_a, &resolved_b, &resolved_c, &resolved_d, &resolved_e);
 }
 
+static void test_path_normalize(void) {
+    // when
+    Path normalized_a = path_normalize("/root/test/./test_file.txt");
+    Path normalized_b = path_normalize("/root/test/../test_file.txt");
+    Path normalized_c = path_normalize("/root//test///test_file.txt");
+    Path normalized_d = path_normalize("./test/file.txt");
+    Path normalized_e = path_normalize("test/./file.txt");
+    Path normalized_f = path_normalize("root/test/../../test_file.txt");
+    Path normalized_g = path_normalize("/../../test_file.txt");
+    Path normalized_h = path_normalize("");
+    // then
+    TEST_ASSERT_EQUAL_STRING("/root/test/test_file.txt", string_data(normalized_a));
+    TEST_ASSERT_EQUAL_STRING("/root/test_file.txt", string_data(normalized_b));
+    TEST_ASSERT_EQUAL_STRING("/root/test/test_file.txt", string_data(normalized_c));
+    TEST_ASSERT_EQUAL_STRING("test/file.txt", string_data(normalized_d));
+    TEST_ASSERT_EQUAL_STRING("test/file.txt", string_data(normalized_e));
+    TEST_ASSERT_EQUAL_STRING("test_file.txt", string_data(normalized_f));
+    TEST_ASSERT_EQUAL_STRING("/test_file.txt", string_data(normalized_g));
+    TEST_ASSERT_NULL(normalized_h);
+    // clean up
+    path_destroy_all(&normalized_a, &normalized_b, &normalized_c,
+        &normalized_d, &normalized_e, &normalized_f, &normalized_g
+    );
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_file_create);
@@ -392,5 +417,6 @@ int main(void) {
     RUN_TEST(test_path_is_root);
     RUN_TEST(test_path_has_extension);
     RUN_TEST(test_path_resolve);
+    RUN_TEST(test_path_normalize);
     return UNITY_END();
 }

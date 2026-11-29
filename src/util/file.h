@@ -627,6 +627,20 @@ bool (path_has_extension)(PathView path, StringView extension);
 Path (path_resolve)(PathView path, PathView other);
 
 /**
+ * @brief Normalizes the specified path, removing redundant separators and resolving `.` and `..` components.
+ *
+ * @param path the path
+ *
+ * @return a new normalized path
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ */
+#define path_normalize(path) path_normalize(path_view(path))
+
+Path (path_normalize)(PathView path);
+
+/**
  * @brief Compares two paths lexicographically.
  */
 #define path_compare string_compare

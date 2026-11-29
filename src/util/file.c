@@ -627,3 +627,77 @@ Path (path_resolve)(PathView path, PathView other) {
 
     return string_builder_build(builder);
 }
+
+Path (path_normalize)(PathView path) {
+    if (require_non_null(path.data)) return nullptr;
+    if (path.length == 0) return nullptr;
+
+    StringBuilder* builder; Error error = attempt(builder = string_builder_new(path.length));
+
+    if (error != NO_ERROR) {
+        set_error(error, error_description());
+        return nullptr;
+    }
+
+    const bool absolute = path.data[0] == PATH_SEPARATOR;
+
+    if (absolute) {
+        string_builder_append(builder, PATH_SEPARATOR);
+    }
+
+    int i = 0;
+
+    while (i < path.length) {
+        while (i < path.length && path.data[i] == PATH_SEPARATOR) {
+            i++;
+        }
+
+        const int start = i;
+
+        while (i < path.length && path.data[i] != PATH_SEPARATOR) {
+            i++;
+        }
+
+        const int length = i - start;
+
+        if (length == 0) continue;
+
+        if (length == 1 && path.data[start] == '.') {
+            continue;
+        }
+
+        if (length == 2 && path.data[start] == '.' && path.data[start + 1] == '.') {
+            if (string_builder_length(builder) > (absolute ? 1 : 0)) {
+                while (string_builder_length(builder) > 0 &&
+                    string_builder_data(builder)[string_builder_length(builder) - 1] != PATH_SEPARATOR
+                ) {
+                    string_builder_delete(builder, string_builder_length(builder) - 1, string_builder_length(builder));
+                }
+
+                if (string_builder_length(builder) > (absolute ? 1 : 0)) {
+                    string_builder_delete(builder, string_builder_length(builder) - 1, string_builder_length(builder));
+                }
+            } else if (!absolute) {
+                if (string_builder_length(builder) > 0) {
+                    string_builder_append_char(builder, PATH_SEPARATOR);
+                }
+                string_builder_append(builder, "..");
+            }
+
+            continue;
+        }
+
+        if (string_builder_length(builder) > 0 &&
+            string_builder_data(builder)[string_builder_length(builder) - 1] != PATH_SEPARATOR
+        ) {
+            string_builder_append_char(builder, PATH_SEPARATOR);
+        }
+
+        string_builder_append(builder, ((StringView) {
+            .data = path.data + start,
+            .length = length
+        }));
+    }
+
+    return string_builder_build(builder);
+}

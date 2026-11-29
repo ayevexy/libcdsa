@@ -293,6 +293,32 @@ static void test_path_depth(void) {
     TEST_ASSERT_EQUAL(3, path_depth("root/test/test_file.txt"));
 }
 
+static void test_path_starts_with(void) {
+    // then
+    TEST_ASSERT_TRUE(path_starts_with("/root/test/test_file.txt", "/root"));
+    TEST_ASSERT_FALSE(path_starts_with("/root/test/test_file.txt", "/roo"));
+    TEST_ASSERT_FALSE(path_starts_with("/root/test/test_file.txt", "/rooted"));
+    TEST_ASSERT_TRUE(path_starts_with("/root/test/test_file.txt", "/root/test/test_file.txt"));
+    TEST_ASSERT_TRUE(path_starts_with("/root/test/test_file.txt", "/root/"));
+    TEST_ASSERT_TRUE(path_starts_with("/root/test/test_file.txt", "/"));
+    TEST_ASSERT_FALSE(path_starts_with("root/test", "/root"));
+    TEST_ASSERT_FALSE(path_starts_with("rooted/test", "root"));
+    TEST_ASSERT_TRUE(path_starts_with("/root/test", ""));
+}
+
+static void test_path_ends_with(void) {
+    // then
+    TEST_ASSERT_TRUE(path_ends_with("/root/test/test_file.txt", "test_file.txt"));
+    TEST_ASSERT_TRUE(path_ends_with("/root/test/test_file.txt", "test/test_file.txt"));
+    TEST_ASSERT_FALSE(path_ends_with("/root/test/test_file.txt", "oot/test/test_file.txt"));
+    TEST_ASSERT_TRUE(path_ends_with("/root/test/test_file.txt", "/root/test/test_file.txt"));
+    TEST_ASSERT_TRUE(path_ends_with("/root/test/test_file.txt", "/test_file.txt"));
+    TEST_ASSERT_TRUE(path_ends_with("/root/test/test_file.txt", ""));
+    TEST_ASSERT_TRUE(path_ends_with("/root/test", "test"));
+    TEST_ASSERT_FALSE(path_ends_with("/root/testing", "test"));
+    TEST_ASSERT_TRUE(path_ends_with("root/test", "root/test"));
+}
+
 static void test_path_is_absolute(void) {
     // given
     Path absolute = path_ref("/test/test_file.txt");
@@ -365,8 +391,8 @@ static void test_path_normalize(void) {
     Path normalized_a = path_normalize("/root/test/./test_file.txt");
     Path normalized_b = path_normalize("/root/test/../test_file.txt");
     Path normalized_c = path_normalize("/root//test///test_file.txt");
-    Path normalized_d = path_normalize("./test/file.txt");
-    Path normalized_e = path_normalize("test/./file.txt");
+    Path normalized_d = path_normalize("./test/test_file.txt");
+    Path normalized_e = path_normalize("test/./test_file.txt");
     Path normalized_f = path_normalize("root/test/../../test_file.txt");
     Path normalized_g = path_normalize("/../../test_file.txt");
     Path normalized_h = path_normalize("");
@@ -374,8 +400,8 @@ static void test_path_normalize(void) {
     TEST_ASSERT_EQUAL_STRING("/root/test/test_file.txt", string_data(normalized_a));
     TEST_ASSERT_EQUAL_STRING("/root/test_file.txt", string_data(normalized_b));
     TEST_ASSERT_EQUAL_STRING("/root/test/test_file.txt", string_data(normalized_c));
-    TEST_ASSERT_EQUAL_STRING("test/file.txt", string_data(normalized_d));
-    TEST_ASSERT_EQUAL_STRING("test/file.txt", string_data(normalized_e));
+    TEST_ASSERT_EQUAL_STRING("test/test_file.txt", string_data(normalized_d));
+    TEST_ASSERT_EQUAL_STRING("test/test_file.txt", string_data(normalized_e));
     TEST_ASSERT_EQUAL_STRING("test_file.txt", string_data(normalized_f));
     TEST_ASSERT_EQUAL_STRING("/test_file.txt", string_data(normalized_g));
     TEST_ASSERT_NULL(normalized_h);
@@ -447,6 +473,8 @@ int main(void) {
     RUN_TEST(test_path_parent);
     RUN_TEST(test_path_root);
     RUN_TEST(test_path_depth);
+    RUN_TEST(test_path_starts_with);
+    RUN_TEST(test_path_ends_with);
     RUN_TEST(test_path_is_absolute);
     RUN_TEST(test_path_is_relative);
     RUN_TEST(test_path_is_root);

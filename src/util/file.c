@@ -569,6 +569,36 @@ int (path_depth)(PathView path) {
     return depth;
 }
 
+bool (path_starts_with)(PathView path, PathView other) {
+    if (require_non_null(path.data)) return false;
+    if (require_non_null(other.data)) return false;
+
+    if (other.length == 0) return true;
+    if (path.length < other.length) return false;
+
+    if (strncmp(path.data, other.data, other.length) != 0) return false;
+
+    return path.length == other.length
+        || other.data[other.length - 1] == PATH_SEPARATOR
+        || path.data[other.length] == PATH_SEPARATOR;
+}
+
+bool (path_ends_with)(PathView path, PathView other) {
+    if (require_non_null(path.data)) return false;
+    if (require_non_null(other.data)) return false;
+
+    if (other.length == 0) return true;
+    if (path.length < other.length) return false;
+
+    const int offset = path.length - other.length;
+
+    if (strncmp(path.data + offset, other.data, other.length) != 0) return false;
+
+    return offset == 0
+        || other.data[0] == PATH_SEPARATOR
+        || path.data[offset - 1] == PATH_SEPARATOR;
+}
+
 bool (path_is_absolute)(PathView path) {
     if (require_non_null(path.data)) return false;
 

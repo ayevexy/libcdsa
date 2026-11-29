@@ -559,6 +559,34 @@ Path (path_root)(PathView path);
 int (path_depth)(PathView path);
 
 /**
+ * @brief Checks whether a path starts with the specified path.
+ *
+ * @param path the path to check
+ * @param other the path to compare against
+ *
+ * @return true if the path starts with the specified path at a component boundary, false otherwise
+ *
+ * @exception NULL_POINTER_ERROR if either path is null
+ */
+#define path_starts_with(path, other) path_starts_with(path_view(path), path_view(other))
+
+bool (path_starts_with)(PathView path, PathView other);
+
+/**
+ * @brief Checks whether a path ends with the specified path.
+ *
+ * @param path the path to check
+ * @param other the path to compare against
+ *
+ * @return true if the path ends with the specified path at a component boundary, false otherwise
+ *
+ * @exception NULL_POINTER_ERROR if either path is null
+ */
+#define path_ends_with(path, other) path_ends_with(path_view(path), path_view(other))
+
+bool (path_ends_with)(PathView path, PathView other);
+
+/**
  * @brief Checks whether the specified path is absolute.
  *
  * @param path the path

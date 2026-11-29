@@ -223,78 +223,57 @@ static void test_file_delete_if_exists(void) {
 }
 
 static void test_path_file_name(void) {
-    // given
-    Path path_a = path_ref("/root/test/test_file.txt");
-    Path path_b = path_ref("/test/test_file.txt");
-    Path path_c = path_ref("/test_file.txt");
-    Path path_d = path_ref("");
     // when
-    Path name_a = path_file_name(path_a);
-    Path name_b = path_file_name(path_b);
-    Path name_c = path_file_name(path_c);
-    Path name_d = path_file_name(path_d);
+    Path name_a = path_file_name("/root/test/test_file.txt");
+    Path name_b = path_file_name("/test/test_file.txt");
+    Path name_c = path_file_name("/test_file.txt");
+    Path name_d = path_file_name("");
     // then
     TEST_ASSERT_EQUAL_STRING("test_file.txt", string_data(name_a));
     TEST_ASSERT_EQUAL_STRING("test_file.txt", string_data(name_b));
     TEST_ASSERT_EQUAL_STRING("test_file.txt", string_data(name_c));
     TEST_ASSERT_NULL(string_data(name_d));
     // clean up
-    path_destroy_all(&path_a, &path_b, &path_c, &path_d, &name_a, &name_b, &name_c);
+    path_destroy_all(&name_a, &name_b, &name_c);
 }
 
 static void test_path_extension(void) {
-    // given
-    Path path_a = path_ref("/root/test/test_file.txt");
-    Path path_b = path_ref("/test/test_file.txt");
-    Path path_c = path_ref("/test_file.txt");
-    Path path_d = path_ref("");
     // when
-    Path extension_a = path_extension(path_a);
-    Path extension_b = path_extension(path_b);
-    Path extension_c = path_extension(path_c);
-    Path extension_d = path_extension(path_d);
+    Path extension_a = path_extension("/root/test/test_file.txt");
+    Path extension_b = path_extension("/test/test_file.txt");
+    Path extension_c = path_extension("/test_file.txt");
+    Path extension_d = path_extension("");
     // then
     TEST_ASSERT_EQUAL_STRING("txt", string_data(extension_a));
     TEST_ASSERT_EQUAL_STRING("txt", string_data(extension_b));
     TEST_ASSERT_EQUAL_STRING("txt", string_data(extension_c));
     TEST_ASSERT_NULL(string_data(extension_d));
     // clean up
-    path_destroy_all(&path_a, &path_b, &path_c, &path_d, &extension_a, &extension_b, &extension_c);
+    path_destroy_all(&extension_a, &extension_b, &extension_c);
 }
 
 static void test_path_parent(void) {
-    // given
-    Path path_a = path_ref("/root/test/test_file.txt");
-    Path path_b = path_ref("/test/test_file.txt");
-    Path path_c = path_ref("/test_file.txt");
-    Path path_d = path_ref("");
     // when
-    Path parent_a = path_parent(path_a);
-    Path parent_b = path_parent(path_b);
-    Path parent_c = path_parent(path_c);
-    Path parent_d = path_parent(path_d);
+    Path parent_a = path_parent("/root/test/test_file.txt");
+    Path parent_b = path_parent("/test/test_file.txt");
+    Path parent_c = path_parent("/test_file.txt");
+    Path parent_d = path_parent("");
     // then
     TEST_ASSERT_EQUAL_STRING("/root/test", string_data(parent_a));
     TEST_ASSERT_EQUAL_STRING("/test", string_data(parent_b));
     TEST_ASSERT_EQUAL_STRING("/", string_data(parent_c));
     TEST_ASSERT_NULL(parent_d);
     // clean up
-    path_destroy_all(&path_a, &path_b, &path_c, &path_d, &parent_a, &parent_b, &parent_c);
+    path_destroy_all(&parent_a, &parent_b, &parent_c);
 }
 
 static void test_path_root(void) {
-    // given
-    Path path_a = path_ref("/root/test/test_file.txt");
-    Path path_b = path_ref("/test/test_file.txt");
-    Path path_c = path_ref("/test_file.txt");
-    Path path_d = path_ref("");
-    Path path_e = path_ref("root/test/test_file.txt");
     // when
-    Path root_a = path_root(path_a);
-    Path root_b = path_root(path_b);
-    Path root_c = path_root(path_c);
-    Path root_d = path_root(path_d);
-    Path root_e = path_root(path_e);
+    Path root_a = path_root("/root/test/test_file.txt");
+    Path root_b = path_root("/test/test_file.txt");
+    Path root_c = path_root("/test_file.txt");
+    Path root_d = path_root("");
+    Path root_e = path_root("root/test/test_file.txt");
     // then
     TEST_ASSERT_EQUAL_STRING("/", string_data(root_a));
     TEST_ASSERT_EQUAL_STRING("/", string_data(root_b));
@@ -302,30 +281,16 @@ static void test_path_root(void) {
     TEST_ASSERT_NULL(root_d);
     TEST_ASSERT_EQUAL_STRING("root", string_data(root_e));
     // clean up
-    path_destroy_all(&path_a, &path_b, &path_c, &path_d, &path_e, &root_a, &root_b, &root_c, &root_e);
+    path_destroy_all(&root_a, &root_b, &root_c, &root_e);
 }
 
 static void test_path_depth(void) {
-    // given
-    Path path_a = path_ref("/root/test/test_file.txt");
-    Path path_b = path_ref("/test/test_file.txt");
-    Path path_c = path_ref("/test_file.txt");
-    Path path_d = path_ref("");
-    Path path_e = path_ref("root/test/test_file.txt");
-    // when
-    int depth_a = path_depth(path_a);
-    int depth_b = path_depth(path_b);
-    int depth_c = path_depth(path_c);
-    int depth_d = path_depth(path_d);
-    int depth_e = path_depth(path_e);
     // then
-    TEST_ASSERT_EQUAL(3, depth_a);
-    TEST_ASSERT_EQUAL(2, depth_b);
-    TEST_ASSERT_EQUAL(1, depth_c);
-    TEST_ASSERT_EQUAL(0, depth_d);
-    TEST_ASSERT_EQUAL(3, depth_e);
-    // clean up
-    path_destroy_all(&path_a, &path_b, &path_c, &path_d, &path_e);
+    TEST_ASSERT_EQUAL(3, path_depth("/root/test/test_file.txt"));
+    TEST_ASSERT_EQUAL(2, path_depth("/test/test_file.txt"));
+    TEST_ASSERT_EQUAL(1, path_depth("/test_file.txt"));
+    TEST_ASSERT_EQUAL(0, path_depth(""));
+    TEST_ASSERT_EQUAL(3, path_depth("root/test/test_file.txt"));
 }
 
 static void test_path_is_absolute(void) {
@@ -379,18 +344,12 @@ static void test_path_has_extension(void) {
 }
 
 static void test_path_resolve(void) {
-    // given
-    Path path_a = path_ref("test");
-    Path path_b = path_ref("test_file.txt");
-    Path path_c = path_ref("test/");
-    Path path_d = path_ref("/test_file.txt");
-    Path path_e = path_ref("");
     // when
-    Path resolved_a = path_resolve(path_a, path_b);
-    Path resolved_b = path_resolve(path_c, path_b);
-    Path resolved_c = path_resolve(path_a, path_d);
-    Path resolved_d = path_resolve(path_e, path_b);
-    Path resolved_e = path_resolve(path_a, path_e);
+    Path resolved_a = path_resolve("test", "test_file.txt");
+    Path resolved_b = path_resolve("test/", "test_file.txt");
+    Path resolved_c = path_resolve("test","/test_file.txt");
+    Path resolved_d = path_resolve("", "test_file.txt");
+    Path resolved_e = path_resolve("test", "");
     // then
     TEST_ASSERT_EQUAL_STRING("test/test_file.txt", string_data(resolved_a));
     TEST_ASSERT_EQUAL_STRING("test/test_file.txt", string_data(resolved_b));
@@ -398,11 +357,7 @@ static void test_path_resolve(void) {
     TEST_ASSERT_EQUAL_STRING("test_file.txt", string_data(resolved_d));
     TEST_ASSERT_EQUAL_STRING("test", string_data(resolved_e));
     // clean up
-    path_destroy_all(
-        &path_a, &path_b, &path_c, &path_d, &path_e,
-        &resolved_a, &resolved_b, &resolved_c,
-        &resolved_d, &resolved_e
-    );
+    path_destroy_all(&resolved_a, &resolved_b, &resolved_c, &resolved_d, &resolved_e);
 }
 
 int main(void) {

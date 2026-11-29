@@ -396,7 +396,7 @@ bytes file_size(File* file) {
     return size;
 }
 
-#ifdef __linux
+#ifdef __linux__
 
 #include <fcntl.h>
 #include <sys/stat.h>

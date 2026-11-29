@@ -105,7 +105,7 @@ static void test_system_write_error_line(void) {
     string_destroy(&string);
 }
 
-#ifdef __linux
+#ifdef __linux__
 
 static void test_system_environment_variable(void) {
     // given
@@ -129,7 +129,7 @@ static void test_system_platform_info(void) {
     TEST_PASS();
 }
 
-#ifdef __linux
+#ifdef __linux__
 
 #include <signal.h>
 
@@ -311,7 +311,7 @@ int main(void) {
     RUN_TEST(test_system_environment_variable);
 #endif
     RUN_TEST(test_system_platform_info);
-#ifdef __linux
+#ifdef __linux__
     RUN_TEST(test_system_process_creation);
     RUN_TEST(test_system_process_is_alive);
     RUN_TEST(test_system_process_wait_timeout);

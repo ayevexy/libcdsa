@@ -102,6 +102,10 @@ char string_view_ignore_char(char c) {
     return c;
 }
 
+StringView string_view_from_nullptr(typeof(nullptr)) {
+    return (StringView) { .length = 0, .data = nullptr };
+}
+
 void string_destroy(String* string_pointer) {
     if (require_non_null(string_pointer)) return;
     if (require_non_null(*string_pointer)) return;

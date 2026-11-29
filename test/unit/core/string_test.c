@@ -39,6 +39,36 @@ static void test_create_reference_string(void) {
     string_destroy(&string);
 }
 
+static void test_create_string_view(void) {
+    // given
+    String string = string_ref("Hello World!");
+    StringView string_view = (StringView) { .data = "Hello World!", .length = 12 };
+    const char* c_raw_string = "Hello World!";
+    char* raw_string = "Hello World!";
+    int n = 1; char c = 1;
+    typeof(nullptr) null = nullptr;
+    // then
+    TEST_ASSERT_EQUAL_STRING("Hello World!", string_view(string).data);
+    TEST_ASSERT_EQUAL(12, string_view(string).length);
+    // and
+    TEST_ASSERT_EQUAL_STRING("Hello World!", string_view(string_view).data);
+    TEST_ASSERT_EQUAL(12, string_view(string_view).length);
+    // and
+    TEST_ASSERT_EQUAL_STRING("Hello World!", string_view(c_raw_string).data);
+    TEST_ASSERT_EQUAL(12, string_view(c_raw_string).length);
+    // and
+    TEST_ASSERT_EQUAL_STRING("Hello World!", string_view(raw_string).data);
+    TEST_ASSERT_EQUAL(12, string_view(raw_string).length);
+    // and
+    TEST_ASSERT_EQUAL(1, string_view(n));
+    TEST_ASSERT_EQUAL_CHAR(1, string_view(c));
+    // and
+    TEST_ASSERT_NULL(string_view(null).data);
+    TEST_ASSERT_EQUAL(0, string_view(null).length);
+    // clean up
+    string_destroy(&string);
+}
+
 static void test_destroy_string(void) {
     // given
     String string = string_new("Hello World!");
@@ -877,6 +907,7 @@ int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_create_new_string);
     RUN_TEST(test_create_reference_string);
+    RUN_TEST(test_create_string_view);
     RUN_TEST(test_destroy_string);
     RUN_TEST(test_create_formatted_string);
     RUN_TEST(test_hash_string);

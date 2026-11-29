@@ -89,7 +89,8 @@ String (string_ref)(StringView string);
     const char*: string_view_from_raw_string,       \
     char*: string_view_from_raw_string,             \
     int: string_view_ignore_char,                   \
-    char: string_view_ignore_char                   \
+    char: string_view_ignore_char,                  \
+    typeof(nullptr): string_view_from_nullptr       \
 )(string))
 
 StringView string_view_from_string(String string);
@@ -99,6 +100,8 @@ StringView string_view_from_string_view(StringView string);
 StringView string_view_from_raw_string(const char* raw_string);
 
 char string_view_ignore_char(char c);
+
+StringView string_view_from_nullptr(typeof(nullptr) null);
 
 /**
  * @brief Destroys a previously allocated string.

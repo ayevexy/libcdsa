@@ -239,17 +239,17 @@ static void test_path_file_name(void) {
 
 static void test_path_extension(void) {
     // when
-    Path extension_a = path_extension("/root/test/test_file.txt");
-    Path extension_b = path_extension("/test/test_file.txt");
-    Path extension_c = path_extension("/test_file.txt");
-    Path extension_d = path_extension("");
+    String extension_a = path_extension("/root/test/test_file.txt");
+    String extension_b = path_extension("/test/test_file.txt");
+    String extension_c = path_extension("/test_file.txt");
+    String extension_d = path_extension("");
     // then
     TEST_ASSERT_EQUAL_STRING("txt", string_data(extension_a));
     TEST_ASSERT_EQUAL_STRING("txt", string_data(extension_b));
     TEST_ASSERT_EQUAL_STRING("txt", string_data(extension_c));
     TEST_ASSERT_NULL(string_data(extension_d));
     // clean up
-    path_destroy_all(&extension_a, &extension_b, &extension_c);
+    string_destroy_all(&extension_a, &extension_b, &extension_c);
 }
 
 static void test_path_parent(void) {

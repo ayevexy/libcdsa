@@ -505,7 +505,7 @@ Path (path_file_name)(PathView path) {
     return path_new(file_name ? file_name + 1 : path.data);
 }
 
-Path (path_extension)(PathView path) {
+String (path_extension)(PathView path) {
     if (require_non_null(path.data)) return nullptr;
     if (path.length == 0) return nullptr;
 
@@ -514,7 +514,7 @@ Path (path_extension)(PathView path) {
 
     if (!extension) return nullptr;
 
-    return path_new(extension + 1);
+    return string_new(extension + 1);
 }
 
 Path (path_parent)(PathView path) {

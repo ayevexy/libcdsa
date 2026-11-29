@@ -508,14 +508,14 @@ Path (path_file_name)(PathView path);
  *
  * @param path the path
  *
- * @return a path containing the file extension
+ * @return a string containing the file extension
  *
  * @exception NULL_POINTER_ERROR if path is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 #define path_extension(path) path_extension(path_view(path))
 
-Path (path_extension)(PathView path);
+String (path_extension)(PathView path);
 
 /**
  * @brief Extracts the parent directory from a path.

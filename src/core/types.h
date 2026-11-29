@@ -14,6 +14,8 @@ typedef size_t bytes;
 
 typedef intptr_t intptr;
 typedef uintptr_t uintptr;
+typedef intmax_t intmax;
+typedef uintmax_t uintmax;
 
 typedef int8_t int8;
 typedef int16_t int16;

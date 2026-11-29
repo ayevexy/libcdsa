@@ -328,6 +328,39 @@ static void test_path_depth(void) {
     path_destroy_all(&path_a, &path_b, &path_c, &path_d, &path_e);
 }
 
+static void test_path_is_absolute(void) {
+    // given
+    Path absolute = path_ref("/test/test_file.txt");
+    Path relative = path_ref("test/test_file.txt");
+    // then
+    TEST_ASSERT_TRUE(path_is_absolute(absolute));
+    TEST_ASSERT_FALSE(path_is_absolute(relative));
+    // clean up
+    path_destroy_all(&absolute, &relative);
+}
+
+static void test_path_is_relative(void) {
+    // given
+    Path absolute = path_ref("/test/test_file.txt");
+    Path relative = path_ref("test/test_file.txt");
+    // then
+    TEST_ASSERT_FALSE(path_is_relative(absolute));
+    TEST_ASSERT_TRUE(path_is_relative(relative));
+    // clean up
+    path_destroy_all(&absolute, &relative);
+}
+
+static void test_path_is_root(void) {
+    // given
+    Path root = path_ref("/");
+    Path non_root = path_ref("/test");
+    // then
+    TEST_ASSERT_TRUE(path_is_root(root));
+    TEST_ASSERT_FALSE(path_is_root(non_root));
+    // clean up
+    path_destroy_all(&root, &non_root);
+}
+
 static void test_path_resolve(void) {
     // given
     Path path_a = path_ref("test");
@@ -382,6 +415,9 @@ int main(void) {
     RUN_TEST(test_path_parent);
     RUN_TEST(test_path_root);
     RUN_TEST(test_path_depth);
+    RUN_TEST(test_path_is_absolute);
+    RUN_TEST(test_path_is_relative);
+    RUN_TEST(test_path_is_root);
     RUN_TEST(test_path_resolve);
     return UNITY_END();
 }

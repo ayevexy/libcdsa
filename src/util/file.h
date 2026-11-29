@@ -559,6 +559,45 @@ Path (path_root)(PathView path);
 int (path_depth)(PathView path);
 
 /**
+ * @brief Checks whether the specified path is absolute.
+ *
+ * @param path the path
+ *
+ * @return true if the path is absolute, false otherwise
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ */
+#define path_is_absolute(path) path_is_absolute(path_view(path))
+
+bool (path_is_absolute)(PathView path);
+
+/**
+ * @brief Checks whether the specified path is relative.
+ *
+ * @param path the path
+ *
+ * @return true if the path is relative, false otherwise
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ */
+#define path_is_relative(path) path_is_relative(path_view(path))
+
+bool (path_is_relative)(PathView path);
+
+/**
+ * @brief Checks whether the specified path represents a root directory.
+ *
+ * @param path the path
+ *
+ * @return true if the path represents a root directory, false otherwise
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ */
+#define path_is_root(path) path_is_root(path_view(path))
+
+bool (path_is_root)(PathView path);
+
+/**
  * @brief Resolves the specified path against another path.
  *
  * @param path the base path

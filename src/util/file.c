@@ -569,6 +569,24 @@ int (path_depth)(PathView path) {
     return depth;
 }
 
+bool (path_is_absolute)(PathView path) {
+    if (require_non_null(path.data)) return false;
+
+    return path.data[0] == PATH_SEPARATOR;
+}
+
+bool (path_is_relative)(PathView path) {
+    if (require_non_null(path.data)) return false;
+
+    return path.data[0] != PATH_SEPARATOR;
+}
+
+bool (path_is_root)(PathView path) {
+    if (require_non_null(path.data)) return false;
+
+    return path.data[0] == PATH_SEPARATOR && path.length == 1;
+}
+
 Path (path_resolve)(PathView path, PathView other) {
     if (require_non_null(path.data)) return nullptr;
     if (require_non_null(other.data)) return nullptr;

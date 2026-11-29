@@ -5,6 +5,61 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 🎉 [v1.0.0-beta.14]() — 2026-11-29
+
+A major update introducing a comprehensive Path API, expanding StringBuilder and System functionality, and improving error handling.
+This release also adds UUID generation and Base64 encoding/decoding utilities, alongside several API refinements.
+
+### ✨ Features
+- Introduced the Path API (`util/file.h`), featuring:
+  - New `Path` and `PathView` type aliases.
+  - Path creation and referencing through `path_new()` and `path_ref()`.
+  - Path information through `path_file_name()`, `path_extension()`, `path_parent()`, `path_root()` and `path_depth()`.
+  - Path prefix and suffix checks through `path_starts_with()` and `path_ends_with()`.
+  - Path property checks through `path_is_absolute()`, `path_is_relative()` and `path_is_root()`.
+  - Path extension checks through `path_has_extension()`.
+  - Path resolution through `path_resolve()` and `path_relativize()`.
+  - Path normalization through `path_normalize()`.
+  - Path comparison through `path_compare()` and `path_equals()`.
+- Extended the StringBuilder API with:
+  - `string_build_from()` to initialize a `StringBuilder` from a `String`.
+  - `string_builder_length()`, `string_builder_capacity()` and `string_builder_data()` accessors.
+  - `string_builder_is_empty()` and `string_builder_change_length()` operations.
+  - `string_builder_replace()`, `string_builder_delete()` and `string_builder_ensure_capacity()` operations.
+  - `string_builder_append_number()` and `string_builder_insert_number()` operations.
+  - Support for `char` arguments in append and insert operations.
+- Introduced UUID utilities (`util/uuid.h`).
+- Introduced Base64 encoding and decoding utilities (`util/base64.h`).
+- Added hash caching to `String`.
+- Added `string_to_bool()` to convert strings to boolean values.
+- Added `error_get()` to retrieve the last error that occurred.
+- Added `intmax` and `uintmax` type aliases to `core/types.h`.
+- Introduced `ProcessId` and `ThreadId` types in the System API.
+
+### ✏️ Changes
+- Updated File API functions to use `Path` and `PathView`.
+- Updated System API string-taking functions to accept `StringView` arguments instead of `char*`.
+- `string_view()` now supports `nullptr` literal arguments.
+- Made `string_substring()` length parameter optional, defaulting to the remaining string length.
+- Made `StringBuilder` opaque to hide its internal implementation.
+- Updated `string_builder_new()` to accept an optional initial capacity.
+- Removed the try-result construct.
+
+### 🪲 Bug Fixes
+- Eliminated unnecessary memory allocation in `string_ref()`.
+- Fixed StringBuilder capacity expansion.
+- Fixed a missing comma in the `string_destroy_10()` macro.
+- Fixed error description initialization in the `ERROR()` macro.
+- Fixed an off-by-one error in `set_error()` message length calculation.
+- Corrected the Linux predefined macro check to use `__linux__`.
+
+### 📚 Documentation
+- Added Path API usage example in the README.
+- Replaced `printf()` with `system_write()` in README examples.
+
+### ⚙️ Build
+- Enforced strict C23 conformance by rejecting variable-length arrays and variadic macro extensions via compiler options.
+
 ## 🎉 [v1.0.0-beta.13]() — 2026-11-22
 
 A major update introducing a comprehensive Generic Math API, improving memory management across collections and strings,

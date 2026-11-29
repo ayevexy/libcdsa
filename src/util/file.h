@@ -573,4 +573,14 @@ int (path_depth)(PathView path);
 
 Path (path_resolve)(PathView path, PathView other);
 
+/**
+ * @brief Compares two paths lexicographically.
+ */
+#define path_compare string_compare
+
+/**
+ * @brief Checks whether two paths are lexicographically equals.
+ */
+#define path_equals string_equals
+
 #endif

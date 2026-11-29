@@ -8,7 +8,7 @@
 #ifdef __linux__
 
 #include <errno.h>
-#include "sys/random.h"
+#include <sys/random.h>
 
 static bool random_bytes(byte* buffer, bytes size) {
     bytes offset = 0;

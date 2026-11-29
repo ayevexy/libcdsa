@@ -361,6 +361,23 @@ static void test_path_is_root(void) {
     path_destroy_all(&root, &non_root);
 }
 
+static void test_path_has_extension(void) {
+    // given
+    Path text = path_ref("test_file.txt");
+    Path zip = path_ref("zip_file.zip");
+    Path dir = path_ref("test");
+    Path empty = path_ref("");
+    // then
+    TEST_ASSERT_TRUE(path_has_extension(text, "txt"));
+    TEST_ASSERT_TRUE(path_has_extension(zip, "zip"));
+    TEST_ASSERT_FALSE(path_has_extension(text, "zip"));
+    TEST_ASSERT_FALSE(path_has_extension(zip, "txt"));
+    TEST_ASSERT_FALSE(path_has_extension(dir, "txt"));
+    TEST_ASSERT_FALSE(path_has_extension(empty, "txt"));
+    // clean up
+    path_destroy_all(&text, &zip, &dir, &empty);
+}
+
 static void test_path_resolve(void) {
     // given
     Path path_a = path_ref("test");
@@ -418,6 +435,7 @@ int main(void) {
     RUN_TEST(test_path_is_absolute);
     RUN_TEST(test_path_is_relative);
     RUN_TEST(test_path_is_root);
+    RUN_TEST(test_path_has_extension);
     RUN_TEST(test_path_resolve);
     return UNITY_END();
 }

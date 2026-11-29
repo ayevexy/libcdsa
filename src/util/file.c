@@ -587,6 +587,18 @@ bool (path_is_root)(PathView path) {
     return path.data[0] == PATH_SEPARATOR && path.length == 1;
 }
 
+bool (path_has_extension)(PathView path, StringView extension) {
+    if (require_non_null(path.data)) return false;
+    if (path.length == 0) return false;
+
+    const char* file_name = strrchr(path.data, PATH_SEPARATOR);
+    const char* file_extension = strrchr(file_name ? file_name + 1 : path.data, '.');
+
+    if (!file_extension) return false;
+
+    return strcmp(file_extension + 1, extension.data) == 0;
+}
+
 Path (path_resolve)(PathView path, PathView other) {
     if (require_non_null(path.data)) return nullptr;
     if (require_non_null(other.data)) return nullptr;

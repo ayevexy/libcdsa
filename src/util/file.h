@@ -598,6 +598,20 @@ bool (path_is_relative)(PathView path);
 bool (path_is_root)(PathView path);
 
 /**
+ * @brief Checks whether the specified path has the given file extension.
+ *
+ * @param path the path
+ * @param extension the file extension
+ *
+ * @return true if the path has the file extension, false otherwise
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ */
+#define path_has_extension(path, extension) path_has_extension(path_view(path), string_view(extension))
+
+bool (path_has_extension)(PathView path, StringView extension);
+
+/**
  * @brief Resolves the specified path against another path.
  *
  * @param path the base path

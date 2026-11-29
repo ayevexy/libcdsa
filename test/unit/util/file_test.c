@@ -385,6 +385,41 @@ static void test_path_normalize(void) {
     );
 }
 
+static void test_path_relativize(void) {
+    // when
+    Path relative_a = path_relativize("/root/test", "/root/test_file.txt");
+    Path relative_b = path_relativize("/root/test/test_file.txt", "/root/test/test_image.txt");
+    Path relative_c = path_relativize("/root/test", "/root/test/subdirectory");
+    Path relative_d = path_relativize("/root/test/subdirectory", "/root/test");
+    Path relative_e = path_relativize("/root/test", "/root/test");
+    Path relative_f = path_relativize("/root/test/subdirectory", "/root/test_file.txt/subdirectory");
+    Path relative_g = path_relativize("root/test", "root/test_file.txt");
+    Path relative_h = path_relativize("root/test/subdirectory", "root/test_file.txt");
+    Path relative_i = path_relativize("../../root/test", "../../root/test_file.txt");
+    Path relative_j = path_relativize("/root/test", "root/test_file.txt");
+    Path relative_k = path_relativize("root/test", "/root/test_file.txt");
+    Path relative_l = path_relativize("", "/root/test_file.txt");
+    // then
+    TEST_ASSERT_EQUAL_STRING("../test_file.txt", string_data(relative_a));
+    TEST_ASSERT_EQUAL_STRING("../test_image.txt", string_data(relative_b));
+    TEST_ASSERT_EQUAL_STRING("subdirectory", string_data(relative_c));
+    TEST_ASSERT_EQUAL_STRING("..", string_data(relative_d));
+    TEST_ASSERT_EQUAL_STRING("", string_data(relative_e));
+    TEST_ASSERT_EQUAL_STRING("../../test_file.txt/subdirectory", string_data(relative_f));
+    TEST_ASSERT_EQUAL_STRING("../test_file.txt", string_data(relative_g));
+    TEST_ASSERT_EQUAL_STRING("../../test_file.txt", string_data(relative_h));
+    TEST_ASSERT_EQUAL_STRING("../test_file.txt", string_data(relative_i));
+    TEST_ASSERT_NULL(relative_j);
+    TEST_ASSERT_NULL(relative_k);
+    TEST_ASSERT_NULL(relative_l);
+    // clean up
+    path_destroy_all(
+        &relative_a, &relative_b, &relative_c, &relative_d,
+        &relative_e, &relative_f, &relative_g, &relative_h,
+        &relative_i
+    );
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_file_create);
@@ -418,5 +453,6 @@ int main(void) {
     RUN_TEST(test_path_has_extension);
     RUN_TEST(test_path_resolve);
     RUN_TEST(test_path_normalize);
+    RUN_TEST(test_path_relativize);
     return UNITY_END();
 }

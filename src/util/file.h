@@ -641,6 +641,21 @@ Path (path_resolve)(PathView path, PathView other);
 Path (path_normalize)(PathView path);
 
 /**
+ * @brief Computes the relative path from the specified path to another path.
+ *
+ * @param path the source path
+ * @param other the target path
+ *
+ * @return a new relative path, or null if the paths have incompatible roots
+ *
+ * @exception NULL_POINTER_ERROR if either path is null
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ */
+#define path_relativize(path, other) path_relativize(path_view(path), path_view(other))
+
+Path (path_relativize)(PathView path, PathView other);
+
+/**
  * @brief Compares two paths lexicographically.
  */
 #define path_compare string_compare

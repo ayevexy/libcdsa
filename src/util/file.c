@@ -701,3 +701,76 @@ Path (path_normalize)(PathView path) {
 
     return string_builder_build(builder);
 }
+
+Path (path_relativize)(PathView path, PathView other) {
+    if (require_non_null(path.data)) return nullptr;
+    if (require_non_null(other.data)) return nullptr;
+
+    const bool absolute = path.data[0] == PATH_SEPARATOR;
+
+    if (absolute != (other.data[0] == PATH_SEPARATOR)) return nullptr;
+
+    int i = absolute ? 1 : 0;
+    int j = absolute ? 1 : 0;
+
+    while (i < path.length && j < other.length) {
+        while (i < path.length && path.data[i] == PATH_SEPARATOR) i++;
+        while (j < other.length && other.data[j] == PATH_SEPARATOR) j++;
+
+        const int start_i = i;
+        const int start_j = j;
+
+        while (i < path.length && path.data[i] != PATH_SEPARATOR) i++;
+        while (j < other.length && other.data[j] != PATH_SEPARATOR) j++;
+
+        const int length_i = i - start_i;
+        const int length_j = j - start_j;
+
+        if (length_i != length_j || memcmp(path.data + start_i, other.data + start_j, length_i) != 0) {
+            i = start_i;
+            j = start_j;
+            break;
+        }
+    }
+
+    int count = 0;
+    while (i < path.length) {
+        while (i < path.length && path.data[i] == PATH_SEPARATOR) i++;
+        if (i >= path.length) break;
+
+        count++;
+        while (i < path.length && path.data[i] != PATH_SEPARATOR) i++;
+    }
+
+    StringBuilder* builder; Error error = attempt(builder = string_builder_new(path.length + other.length));
+
+    if (error != NO_ERROR) {
+        set_error(error, error_description());
+        return nullptr;
+    }
+
+    while (count-- > 0) {
+        if (string_builder_length(builder) > 0) {
+            string_builder_append_char(builder, PATH_SEPARATOR);
+        }
+        string_builder_append(builder, "..");
+    }
+
+    while (j < other.length) {
+        while (j < other.length && other.data[j] == PATH_SEPARATOR) j++;
+        if (j >= other.length) break;
+
+        const int start = j;
+
+        while (j < other.length && other.data[j] != PATH_SEPARATOR) j++;
+
+        if (string_builder_length(builder) > 0) {
+            string_builder_append_char(builder, PATH_SEPARATOR);
+        }
+        string_builder_append(builder, ((StringView) {
+            .data = other.data + start,
+            .length = j - start
+        }));
+    }
+    return string_builder_build(builder);
+}

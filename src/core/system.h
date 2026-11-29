@@ -261,6 +261,11 @@ const char* system_platform_architecture(void);
 #ifdef __linux__
 
 /**
+ * @brief Represents a process identifier.
+ */
+typedef intmax ProcessId;
+
+/**
  * @brief Process error constants.
  */
 extern const Error PROCESS_CREATION_ERROR;
@@ -286,7 +291,7 @@ extern const Error PROCESS_INTERRUPTED_ERROR;
  */
 #define system_process_create(...) system_process_create(count_args(__VA_ARGS__) __VA_OPT__(,) __VA_ARGS__)
 
-intptr (system_process_create)(int count, ...);
+ProcessId (system_process_create)(int count, ...);
 
 /**
  * @brief Waits until a process finishes its execution.
@@ -300,7 +305,7 @@ intptr (system_process_create)(int count, ...);
  * @exception PROCESS_NOT_FOUND_ERROR if the process is not a child process
  * @exception PROCESS_INTERRUPTED_ERROR if waiting is interrupted by a signal
  */
-int system_process_wait(intptr process_id);
+int system_process_wait(ProcessId process_id);
 
 /**
  * @brief Waits for a process to finish its execution until a timeout expires.
@@ -315,21 +320,21 @@ int system_process_wait(intptr process_id);
  *
  * @exception PROCESS_NOT_FOUND_ERROR if the process is not a child process
  */
-int system_process_wait_timeout(intptr process_id, uint64 timeout, bool* timed_out);
+int system_process_wait_timeout(ProcessId process_id, uint64 timeout, bool* timed_out);
 
 /**
  * @brief Returns the current process id.
  *
  * @return the current process id
  */
-intptr system_process_current(void);
+ProcessId system_process_current(void);
 
 /**
  * @brief Returns the parent process id of the current process.
  *
  * @return the parent process id
  */
-intptr system_process_parent(void);
+ProcessId system_process_parent(void);
 
 /**
  * @brief Checks whether a process exists.
@@ -338,7 +343,7 @@ intptr system_process_parent(void);
  *
  * @return true if the process exists, false otherwise
  */
-bool system_process_is_alive(intptr process_id);
+bool system_process_is_alive(ProcessId process_id);
 
 /**
  * @brief Sends a signal to a process.
@@ -350,7 +355,7 @@ bool system_process_is_alive(intptr process_id);
  * @exception PROCESS_ACCESS_DENIED_ERROR if permission to signal the process is denied
  * @exception ILLEGAL_ARGUMENT_ERROR if the signal number is invalid
  */
-void system_process_signal(intptr process_id, int signum);
+void system_process_signal(ProcessId process_id, int signum);
 
 /**
  * @brief Suspends the execution of a process.
@@ -360,7 +365,7 @@ void system_process_signal(intptr process_id, int signum);
  * @exception PROCESS_NOT_FOUND_ERROR if the process does not exist
  * @exception PROCESS_ACCESS_DENIED_ERROR if permission to signal the process is denied
  */
-void system_process_suspend(intptr process_id);
+void system_process_suspend(ProcessId process_id);
 
 /**
  * @brief Resumes the execution of a process.
@@ -370,7 +375,7 @@ void system_process_suspend(intptr process_id);
  * @exception PROCESS_NOT_FOUND_ERROR if the process does not exist
  * @exception PROCESS_ACCESS_DENIED_ERROR if permission to signal the process is denied
  */
-void system_process_resume(intptr process_id);
+void system_process_resume(ProcessId process_id);
 
 /**
  * @brief Requests the termination of a process.
@@ -380,7 +385,7 @@ void system_process_resume(intptr process_id);
  * @exception PROCESS_NOT_FOUND_ERROR if the process does not exist
  * @exception PROCESS_ACCESS_DENIED_ERROR if permission to signal the process is denied
  */
-void system_process_terminate(intptr process_id);
+void system_process_terminate(ProcessId process_id);
 
 /**
  * @brief Forcibly terminates a process.
@@ -390,7 +395,12 @@ void system_process_terminate(intptr process_id);
  * @exception PROCESS_NOT_FOUND_ERROR if the process does not exist
  * @exception PROCESS_ACCESS_DENIED_ERROR if permission to signal the process is denied
  */
-void system_process_kill(intptr process_id);
+void system_process_kill(ProcessId process_id);
+
+/**
+ * @brief Represents a thread identifier.
+ */
+typedef intmax ThreadId;
 
 /**
  * @brief Thread error constants.
@@ -415,7 +425,7 @@ extern const Error THREAD_DEADLOCK_ERROR;
 
 #define system_thread_create_(function, argument, ...) system_thread_create(function, argument)
 
-intptr (system_thread_create)(void* (*routine)(void*), void* argument);
+ThreadId (system_thread_create)(void* (*routine)(void*), void* argument);
 
 /**
  * @brief Waits for a thread to terminate.
@@ -428,7 +438,7 @@ intptr (system_thread_create)(void* (*routine)(void*), void* argument);
  * @exception THREAD_ILLEGAL_STATE_ERROR if the thread is not joinable or is already being joined
  * @exception THREAD_DEADLOCK_ERROR if joining the thread would cause a deadlock
  */
-void* system_thread_join(intptr thread_id);
+void* system_thread_join(ThreadId thread_id);
 
 /**
  * @brief Detaches a thread.
@@ -438,7 +448,7 @@ void* system_thread_join(intptr thread_id);
  * @exception THREAD_NOT_FOUND_ERROR if the thread does not exist
  * @exception THREAD_ILLEGAL_STATE_ERROR if the thread is not joinable
  */
-void system_thread_detach(intptr thread_id);
+void system_thread_detach(ThreadId thread_id);
 
 /**
  * @brief Requests cancellation of a thread.
@@ -447,7 +457,7 @@ void system_thread_detach(intptr thread_id);
  *
  * @exception THREAD_NOT_FOUND_ERROR if the thread does not exist
  */
-void system_thread_interrupt(intptr thread_id);
+void system_thread_interrupt(ThreadId thread_id);
 
 /**
  * @brief Yields the execution of the current thread.
@@ -459,7 +469,7 @@ void system_thread_yield(void);
  *
  * @return the current thread id
  */
-intptr system_thread_current(void);
+ThreadId system_thread_current(void);
 
 /**
  * @brief Terminates the current thread.

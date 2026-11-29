@@ -135,7 +135,7 @@ static void test_system_platform_info(void) {
 
 static void test_system_process_creation(void) {
     // when
-    intptr process_id = system_process_create("echo", "I'm a child process!");
+    ProcessId process_id = system_process_create("echo", "I'm a child process!");
     // and
     int exit_code = system_process_wait(process_id);
     // then
@@ -145,7 +145,7 @@ static void test_system_process_creation(void) {
 
 static void test_system_process_is_alive(void) {
     // when
-    intptr process_id = system_process_create("sleep", "3");
+    ProcessId process_id = system_process_create("sleep", "3");
     // then
     TEST_ASSERT_TRUE(system_process_is_alive(process_id));
     // and
@@ -156,7 +156,7 @@ static void test_system_process_is_alive(void) {
 
 static void test_system_process_wait_timeout(void) {
     // when
-    intptr process_id = system_process_create("sleep", "3");
+    ProcessId process_id = system_process_create("sleep", "3");
     bool timed_out = false;
     int exit_code = system_process_wait_timeout(process_id, 10, &timed_out);
     // then
@@ -169,7 +169,7 @@ static void test_system_process_wait_timeout(void) {
 
 static void test_system_process_wait_timeout_completed(void) {
     // when
-    intptr process_id = system_process_create("true");
+    ProcessId process_id = system_process_create("true");
     bool timed_out = false;
     int exit_code = system_process_wait_timeout(process_id, 1000, &timed_out);
     // then
@@ -179,7 +179,7 @@ static void test_system_process_wait_timeout_completed(void) {
 
 static void test_system_process_exit_code(void) {
     // when
-    intptr process_id = system_process_create("sh", "-c", "exit 42");
+    ProcessId process_id = system_process_create("sh", "-c", "exit 42");
     // and
     int exit_code = system_process_wait(process_id);
     // then
@@ -188,7 +188,7 @@ static void test_system_process_exit_code(void) {
 
 static void test_system_process_suspend_resume(void) {
     // when
-    intptr process_id = system_process_create("sleep", "3");
+    ProcessId process_id = system_process_create("sleep", "3");
     // and
     system_process_suspend(process_id);
     // then
@@ -204,7 +204,7 @@ static void test_system_process_suspend_resume(void) {
 
 static void test_system_process_terminate(void) {
     // when
-    intptr process_id = system_process_create("sleep", "3");
+    ProcessId process_id = system_process_create("sleep", "3");
     // and
     system_process_terminate(process_id);
     // and
@@ -215,7 +215,7 @@ static void test_system_process_terminate(void) {
 
 static void test_system_process_kill(void) {
     // when
-    intptr process_id = system_process_create("sleep", "3");
+    ProcessId process_id = system_process_create("sleep", "3");
     // and
     system_process_kill(process_id);
     // and
@@ -236,7 +236,7 @@ static void test_system_thread_creation(void) {
     // given
     int counter = 0;
     // when
-    intptr thread_id = system_thread_create(count_to_ten, &counter);
+    ThreadId thread_id = system_thread_create(count_to_ten, &counter);
     // and
     int* result = system_thread_join(thread_id);
     // then
@@ -257,9 +257,9 @@ static void test_system_thread_creation_multiple(void) {
     // given
     atomic_int counter = 0;
     // when
-    intptr thread_id_1 = system_thread_create(increment, &counter);
-    intptr thread_id_2 = system_thread_create(increment, &counter);
-    intptr thread_id_3 = system_thread_create(increment, &counter);
+    ThreadId thread_id_1 = system_thread_create(increment, &counter);
+    ThreadId thread_id_2 = system_thread_create(increment, &counter);
+    ThreadId thread_id_3 = system_thread_create(increment, &counter);
     // and
     system_thread_join(thread_id_1);
     system_thread_join(thread_id_2);
@@ -281,7 +281,7 @@ static void test_system_thread_interrupt(void) {
     // given
     int counter = 0;
     // when
-    intptr thread_id = system_thread_create(count_to_ten_seconds, &counter);
+    ThreadId thread_id = system_thread_create(count_to_ten_seconds, &counter);
     system_thread_sleep(100);
     // and
     system_thread_interrupt(thread_id);

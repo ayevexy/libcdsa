@@ -653,12 +653,12 @@ int main(void) {
     string_destroy(&response);
 
     // process management
-    const intptr process_id = system_process_create("echo", "I'm a child process!");
+    const ProcessId process_id = system_process_create("echo", "I'm a child process!");
 
     system_process_wait(process_id);
 
     // multithreading
-    const intptr thread_id = system_thread_create(hello_thread);
+    const ThreadId thread_id = system_thread_create(hello_thread);
 
     system_thread_join(thread_id);
 

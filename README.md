@@ -719,7 +719,7 @@ int main(void) {
     file_create("test_dir/file_1.txt");
     file_create("test_dir/file_2.txt");
 
-    Array(String) files = file_list_directory("test_dir");
+    Array(Path) files = file_list_directory("test_dir");
 
     for (int i = 0; i < array_length(files); i++) {
         system_write_line("%s", string_data(files[i]));
@@ -727,7 +727,7 @@ int main(void) {
 
     array_obliterate(&files, string_destroy);
 
-    // path operations
+    // more file operations
     bool exists = file_exists("test_dir/file_2.txt");
     system_write_line("file_2.txt exists: %s", exists ? "true" : "false");
 
@@ -747,6 +747,23 @@ int main(void) {
     file_delete("test_dir/file_1.txt");
     file_delete("test_dir");
 
+    // path operations
+
+    Path path = path_ref("test/test_file.txt");
+
+    Path file_name = path_file_name(path);
+    Path parent = path_parent(path);
+    String extension = path_extension(path);
+    bool absolute = path_is_absolute(path);
+
+    system_write_line("Filename: %s", string_data(file_name));
+    system_write_line("Parent: %s", string_data(parent));
+    system_write_line("Extension: %s", string_data(extension));
+    system_write_line("Absolute: %s", absolute ? "true" : "false");
+
+    path_destroy_all(&path, &file_name, &parent);
+    string_destroy(&extension);
+    
     return 0;
 }
 ```

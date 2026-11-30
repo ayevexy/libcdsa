@@ -565,7 +565,7 @@ String (string_to_lowercase)(StringView string) {
 #define DEFINE_STRING_VALUE_OF(T, suffix, format)                                   \
     String string_value_of_##suffix(T value) {                                      \
         const int length = snprintf(nullptr, 0, format, value) + NULL_TERMINATOR;   \
-        char data[length];                                                          \
+        char data[64];                                                              \
         snprintf(data, length, format, value);                                      \
         return string_new(data);                                                    \
     }
@@ -849,7 +849,7 @@ void string_builder_append_string(StringBuilder* builder, StringView string) {
 #define DEFINE_STRING_BUILDER_APPEND(T, suffix, format)                             \
     void string_builder_append_##suffix(StringBuilder* builder, T value) {          \
         const int length = snprintf(nullptr, 0, format, value) + NULL_TERMINATOR;   \
-        char data[length];                                                          \
+        char data[64];                                                              \
         snprintf(data, length, format, value);                                      \
         string_builder_append(builder, data);                                       \
     }
@@ -906,7 +906,7 @@ void string_builder_insert_string(StringBuilder* builder, int index, StringView 
 #define DEFINE_STRING_BUILDER_INSERT(T, suffix, format)                                 \
     void string_builder_insert_##suffix(StringBuilder* builder, int index, T value) {   \
         const int length = snprintf(nullptr, 0, format, value) + NULL_TERMINATOR;       \
-        char data[length];                                                              \
+        char data[64];                                                                  \
         snprintf(data, length, format, value);                                          \
         string_builder_insert(builder, index, data);                                    \
     }

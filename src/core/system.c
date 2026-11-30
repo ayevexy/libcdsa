@@ -262,7 +262,7 @@ ProcessId (system_process_create)(int count, ...) {
         va_list parameters = {};
         va_start(parameters, count);
 
-        char* arguments[count + 1];
+        char* arguments[11];
         for (int i = 0; i < count; i++) {
             arguments[i] = va_arg(parameters, char*);
         }

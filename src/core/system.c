@@ -200,106 +200,130 @@ const char* system_platform_architecture(void) {
 #include <sys/wait.h>
 #include <fcntl.h>
 
-const Error PROCESS_CREATION_ERROR      = ERROR("PROCESS_CREATION_ERROR", "a process could not be created");
-const Error PROCESS_EXECUTION_ERROR     = ERROR("PROCESS_EXECUTION_ERROR", "a process could not be executed");
-const Error PROCESS_NOT_FOUND_ERROR     = ERROR("PROCESS_NOT_FOUND_ERROR", "the specified process does not exist");
-const Error PROCESS_ACCESS_DENIED_ERROR = ERROR("PROCESS_ACCESS_DENIED_ERROR", "access to the specified process or process executable was denied");
-const Error PROCESS_INTERRUPTED_ERROR   = ERROR("PROCESS_INTERRUPTED_ERROR", "the running process was interrupted");
+static void process_execute(const ProcessOptions* options, int error_pipe[2]) {
+    close(error_pipe[0]);
 
-static void system_process_set_creation_error(int error) {
-    switch (error) {
-        case EAGAIN:  set_error(PROCESS_CREATION_ERROR, "unable to create process due to limited resources");          break;
-        case ENOMEM:  set_error(PROCESS_CREATION_ERROR, "unable to create process due to limited resources");          break;
-        case ENOSYS:  set_error(PROCESS_CREATION_ERROR, "process creation is not supported by the operating system");  break;
-        default:      set_error(PROCESS_CREATION_ERROR, "%s", strerror(error));
+    if (options->directory && chdir(options->directory) == -1) {
+        goto failure;
     }
-}
+    if (options->inherit_environment && options->environment) {
+        for (int i = 0; options->environment[i]; i++) {
+            const char* entry = options->environment[i];
+            const char* separator = strchr(entry, '=');
 
-static void system_process_set_execution_error(int error) {
-    switch (error) {
-        case EACCES:   set_error(PROCESS_ACCESS_DENIED_ERROR, "permission denied");              break;
-        case ENOENT:   set_error(PROCESS_EXECUTION_ERROR, "executable not found");               break;
-        case ENOTDIR:  set_error(PROCESS_EXECUTION_ERROR, "path component is not a directory");  break;
-        case ELOOP:    set_error(PROCESS_EXECUTION_ERROR, "too many symbolic links");            break;
-        case ENOEXEC:  set_error(PROCESS_EXECUTION_ERROR, "invalid executable format");          break;
-        case ENOMEM:   set_error(PROCESS_EXECUTION_ERROR, "insufficient memory");                break;
-        case ETXTBSY:  set_error(PROCESS_EXECUTION_ERROR, "executable is being used");           break;
-        default:       set_error(PROCESS_EXECUTION_ERROR, "%s", strerror(error));
-    }
-}
+            if (!separator) {
+                continue;
+            }
+            const bytes length = (separator - entry);
+            char* name = strndup(entry, length);
 
-ProcessId (system_process_create)(int count, ...) {
-    if (count == 0) {
-        const pid_t process_id = fork();
-
-        if (process_id == -1) {
-            system_process_set_creation_error(errno);
-            return -1;
+            if (!name) {
+                goto failure;
+            }
+            if (setenv(name, separator + 1, 1) == -1) {
+                free(name);
+                goto failure;
+            }
+            free(name);
         }
-        return process_id;
+    }
+    if (options->input && dup2(fileno(options->input->self), STDIN_FILENO) == -1) {
+        goto failure;
+    }
+    if (options->output && dup2(fileno(options->output->self), STDOUT_FILENO) == -1) {
+        goto failure;
+    }
+    if (options->error && dup2(fileno(options->error->self), STDERR_FILENO) == -1) {
+        goto failure;
     }
 
-    int error_pipe[2];
-
-    if (pipe(error_pipe) == -1) {
-        set_error(PROCESS_CREATION_ERROR, "pipe creation for process failed");
-        return -1;
+    if (options->inherit_environment) {
+        execvp(options->command[0], (void*) options->command);
+    } else {
+        execve(options->command[0], (void*) options->command, (void*) options->environment);
     }
-    fcntl(error_pipe[1], F_SETFD, FD_CLOEXEC);
 
-    const pid_t process_id = fork();
-
-    if (process_id == -1) {
-        const int error = errno;
-        close(error_pipe[0]);
-        close(error_pipe[1]);
-        system_process_set_creation_error(error);
-        return -1;
-    }
-    if (process_id == 0) {
-        close(error_pipe[0]);
-
-        va_list parameters = {};
-        va_start(parameters, count);
-
-        char* arguments[11];
-        for (int i = 0; i < count; i++) {
-            arguments[i] = va_arg(parameters, char*);
-        }
-        arguments[count] = nullptr;
-        va_end(parameters);
-
-        execvp(arguments[0], arguments);
-
+    failure:
         const int error = errno;
         const isize n = write(error_pipe[1], &error, sizeof(error));
 
         close(error_pipe[1]);
         _exit(n == sizeof(error) ? 127 : 126);
+}
+
+ProcessId (system_process_create)(const ProcessOptions* options) {
+    int error_pipe[2] = { -1, -1 }, error = 0;
+
+    if (pipe(error_pipe) == -1) {
+        goto failure;
+    }
+    if (fcntl(error_pipe[1], F_SETFD, FD_CLOEXEC) == -1) {
+        goto failure;
+    }
+
+    const ProcessId process_id = fork();
+
+    if (process_id == -1) {
+        goto failure;
+    }
+    if (process_id == 0) {
+        process_execute(options, error_pipe);
     }
     close(error_pipe[1]);
 
-    int error;
-    const isize n = read(error_pipe[0], &error, sizeof(error));
-
-    if (n == sizeof(error)) {
-        system_process_set_execution_error(error);
-    } else if (n == -1) {
-        const int read_error = errno;
-        set_error(PROCESS_CREATION_ERROR, "%s", strerror(read_error));
+    if (read(error_pipe[0], &error, sizeof(error) != 0)) {
+        goto failure;
     }
 
     close(error_pipe[0]);
     return process_id;
+
+    failure:
+        if (error == 0) error = EIO;
+        if (error_pipe[0] != -1) close(error_pipe[0]);
+        if (error_pipe[1] != -1) close(error_pipe[1]);
+
+        const char* message;
+        switch (error) {
+            case EAGAIN:
+            case ENOMEM:   message = "unable to create process due to limited resources";                   break;
+            case ENOSYS:   message = "process creation is not supported by the operating system";           break;
+            case EACCES:   message = "permission to access the executable was denied";                      break;
+            case ENOENT:   message = "executable not found";                                                break;
+            case ENOTDIR:  message = "path component of the executable is not a directory";                 break;
+            case ELOOP:    message = "too many symbolic links encountered while resolving the executable";  break;
+            case ENOEXEC:  message = "invalid executable format";                                           break;
+            case ETXTBSY:  message = "executable is being used by another process";                         break;
+            default:       message = "process creation failed due to some undocumented obscure reason";     break;
+        }
+        set_error(INPUT_OUTPUT_ERROR, message);
+        return -1;
+}
+
+ProcessId (system_process_start)(int count, ...) {
+    va_list parameters = {};
+    va_start(parameters, count);
+
+    char* arguments[11];
+    for (int i = 0; i < count; i++) {
+        arguments[i] = va_arg(parameters, char*);
+    }
+    arguments[count] = nullptr;
+    va_end(parameters);
+
+    return system_process_create(&(ProcessOptions) {
+        .command = (const char* const*) arguments,
+        .inherit_environment = true
+    });
 }
 
 int system_process_wait(ProcessId process_id) {
     int status;
     if (waitpid(process_id, &status, 0) == -1) {
         switch (errno) {
-            case ECHILD:  set_error(PROCESS_NOT_FOUND_ERROR, "no child process");                 break;
-            case EINTR:   set_error(PROCESS_INTERRUPTED_ERROR, "process operation interrupted");  break;
-            default:      unreachable();
+            case ECHILD: set_error(ILLEGAL_ARGUMENT_ERROR, "process does not exist or is not a child of the main process"); break;
+            case EINTR: set_error(INTERRUPTED_ERROR, "waiting for process completion was interrupted");  break;
+            default: unreachable();
         }
         return -1;
     }
@@ -313,8 +337,7 @@ int system_process_wait(ProcessId process_id) {
 }
 
 int system_process_wait_timeout(ProcessId process_id, uint64 timeout, bool* timed_out) {
-    int status;
-    uint64 elapsed = 0;
+    int status; uint64 elapsed = 0;
 
     if (timed_out) {
         *timed_out = false;
@@ -336,7 +359,7 @@ int system_process_wait_timeout(ProcessId process_id, uint64 timeout, bool* time
                 continue;
             }
             if (errno == ECHILD) {
-                set_error(PROCESS_NOT_FOUND_ERROR, "no child process");
+                set_error(ILLEGAL_ARGUMENT_ERROR, "process does not exist or is not a child of the main process");
             }
             return -1;
         }
@@ -381,39 +404,19 @@ bool system_process_is_alive(ProcessId process_id) {
     return true;
 }
 
-void system_process_signal(ProcessId process_id, int signum) {
-    if (kill(process_id, signum) == -1) {
-        switch (errno) {
-            case EINVAL:  set_error(ILLEGAL_ARGUMENT_ERROR, "invalid signal number");           break;
-            case ESRCH:   set_error(PROCESS_NOT_FOUND_ERROR, "no process with that id found");  break;
-            case EPERM:   set_error(PROCESS_ACCESS_DENIED_ERROR, "permission denied");          break;
-            default:      unreachable();
-        }
+void system_process_terminate(ProcessId process_id) {
+    if (kill(process_id, SIGTERM) == -1) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "no child process exists with the specified id");
     }
 }
 
-void system_process_suspend(ProcessId process_id) {
-    system_process_signal(process_id, SIGSTOP);
-}
-
-void system_process_resume(ProcessId process_id) {
-    system_process_signal(process_id, SIGCONT);
-}
-
-void system_process_terminate(ProcessId process_id) {
-    system_process_signal(process_id, SIGTERM);
-}
-
 void system_process_kill(ProcessId process_id) {
-    system_process_signal(process_id, SIGKILL);
+    if (kill(process_id, SIGKILL) == -1) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "no child process exists with the specified id");
+    }
 }
 
 #include <pthread.h>
-
-const Error THREAD_CREATION_ERROR      = ERROR("THREAD_CREATION_ERROR", "a thread could not be created");
-const Error THREAD_NOT_FOUND_ERROR     = ERROR("THREAD_NOT_FOUND_ERROR", "the specified thread does not exist");
-const Error THREAD_ILLEGAL_STATE_ERROR = ERROR("THREAD_ILLEGAL_STATE_ERROR", "the thread is in an invalid state for the requested operation");
-const Error THREAD_DEADLOCK_ERROR      = ERROR("THREAD_DEADLOCK_ERROR", "the requested operation would result in a deadlock");
 
 ThreadId (system_thread_create)(void* (*routine)(void*), void* argument) {
     if (require_non_null(routine)) return -1;
@@ -422,10 +425,7 @@ ThreadId (system_thread_create)(void* (*routine)(void*), void* argument) {
     const int status = pthread_create(&thread_id, nullptr, routine, argument);
 
     if (status != 0) {
-        switch (status) {
-            case EAGAIN: set_error(THREAD_CREATION_ERROR, "unable to create thread due to limited resources"); break;
-            default: set_error(THREAD_CREATION_ERROR, "%s", strerror(status)); break;
-        }
+        set_error(MEMORY_ALLOCATION_ERROR, "unable to create thread due to limited resources");
         return -1;
     }
     return thread_id;
@@ -436,9 +436,9 @@ void* system_thread_join(ThreadId thread_id) {
     const int status = pthread_join(thread_id, &result);
     if (status != 0) {
         switch (status) {
-            case ESRCH: set_error(THREAD_NOT_FOUND_ERROR, "no thread with that id found"); break;
-            case EINVAL: set_error(THREAD_ILLEGAL_STATE_ERROR, "thread is not joinable or is already being joined"); break;
-            case EDEADLK: set_error(THREAD_DEADLOCK_ERROR, "thread cannot be joined without causing deadlock"); break;
+            case ESRCH: set_error(ILLEGAL_ARGUMENT_ERROR, "no thread with that id found"); break;
+            case EINVAL: set_error(ILLEGAL_STATE_ERROR, "thread is not joinable or is already being joined"); break;
+            case EDEADLK: set_error(ILLEGAL_STATE_ERROR, "thread cannot be joined without causing deadlock"); break;
             default: unreachable();
         }
     }
@@ -449,20 +449,16 @@ void system_thread_detach(ThreadId thread_id) {
     const int status = pthread_detach(thread_id);
     if (status != 0) {
         switch (status) {
-            case ESRCH: set_error(THREAD_NOT_FOUND_ERROR, "no thread with that id found"); break;
-            case EINVAL: set_error(THREAD_ILLEGAL_STATE_ERROR, "thread is not joinable"); break;
+            case ESRCH: set_error(ILLEGAL_ARGUMENT_ERROR, "no thread with that id found"); break;
+            case EINVAL: set_error(ILLEGAL_STATE_ERROR, "thread is not joinable"); break;
             default: unreachable();
         }
     }
 }
 
 void system_thread_interrupt(ThreadId thread_id) {
-    const int status = pthread_cancel(thread_id);
-    if (status != 0) {
-        switch (status) {
-            case ESRCH: set_error(THREAD_NOT_FOUND_ERROR, "no thread with that id found"); break;
-            default: unreachable();
-        }
+    if (pthread_cancel(thread_id) != 0) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "no thread with that id found");
     }
 }
 
@@ -493,7 +489,7 @@ int (system_execute)(StringView command) {
 
     const int status = system(command.data);
     if (status == -1) {
-        set_error(PROCESS_EXECUTION_ERROR, "%s", strerror(errno));
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
         return -1;
     }
 #ifdef __linux__
@@ -503,7 +499,7 @@ int (system_execute)(StringView command) {
     if (WIFSIGNALED(status)) {
         return -WTERMSIG(status);
     }
-    set_error(PROCESS_EXECUTION_ERROR, "unknown process termination status");
+    set_error(INPUT_OUTPUT_ERROR, "unknown process termination status");
     return -1;
 #else
     return status;

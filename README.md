@@ -653,7 +653,7 @@ int main(void) {
     string_destroy(&response);
 
     // process management
-    const ProcessId process_id = system_process_create("echo", "I'm a child process!");
+    const ProcessId process_id = system_process_start("echo", "I'm a child process!");
 
     system_process_wait(process_id);
 

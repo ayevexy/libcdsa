@@ -135,17 +135,31 @@ static void test_system_platform_info(void) {
 
 static void test_system_process_creation(void) {
     // when
-    ProcessId process_id = system_process_create("echo", "I'm a child process!");
+    ProcessId process_id = system_process_create(&(ProcessOptions) {
+        .command = (const char*[]) { "sh", "-c", "echo \"PWD=$PWD MY_VAR=$MY_VAR\"", nullptr },
+        .directory = "/tmp",
+        .environment = (const char*[]) { "MY_VAR=1",  nullptr },
+        .inherit_environment = true,
+        .input = system_input(),
+        .output = system_output(),
+        .error = system_error()
+    });
     // and
     int exit_code = system_process_wait(process_id);
     // then
     TEST_ASSERT_NOT_EQUAL(process_id, -1);
     TEST_ASSERT_EQUAL(0, exit_code);
+    // and
+    file_rewind(output);
+    String string = file_read_line(output);
+    // and
+    TEST_ASSERT_EQUAL_STRING("PWD=/tmp MY_VAR=1\n", string_data(string));
+    string_destroy(&string);
 }
 
 static void test_system_process_is_alive(void) {
     // when
-    ProcessId process_id = system_process_create("sleep", "3");
+    ProcessId process_id = system_process_start("sleep", "3");
     // then
     TEST_ASSERT_TRUE(system_process_is_alive(process_id));
     // and
@@ -156,7 +170,7 @@ static void test_system_process_is_alive(void) {
 
 static void test_system_process_wait_timeout(void) {
     // when
-    ProcessId process_id = system_process_create("sleep", "3");
+    ProcessId process_id = system_process_start("sleep", "3");
     bool timed_out = false;
     int exit_code = system_process_wait_timeout(process_id, 10, &timed_out);
     // then
@@ -169,7 +183,7 @@ static void test_system_process_wait_timeout(void) {
 
 static void test_system_process_wait_timeout_completed(void) {
     // when
-    ProcessId process_id = system_process_create("true");
+    ProcessId process_id = system_process_start("true");
     bool timed_out = false;
     int exit_code = system_process_wait_timeout(process_id, 1000, &timed_out);
     // then
@@ -179,32 +193,16 @@ static void test_system_process_wait_timeout_completed(void) {
 
 static void test_system_process_exit_code(void) {
     // when
-    ProcessId process_id = system_process_create("sh", "-c", "exit 42");
+    ProcessId process_id = system_process_start("sh", "-c", "exit 42");
     // and
     int exit_code = system_process_wait(process_id);
     // then
     TEST_ASSERT_EQUAL(42, exit_code);
 }
 
-static void test_system_process_suspend_resume(void) {
-    // when
-    ProcessId process_id = system_process_create("sleep", "3");
-    // and
-    system_process_suspend(process_id);
-    // then
-    TEST_ASSERT_TRUE(system_process_is_alive(process_id));
-    // when
-    system_process_resume(process_id);
-    // then
-    TEST_ASSERT_TRUE(system_process_is_alive(process_id));
-    // cleanup
-    system_process_kill(process_id);
-    system_process_wait(process_id);
-}
-
 static void test_system_process_terminate(void) {
     // when
-    ProcessId process_id = system_process_create("sleep", "3");
+    ProcessId process_id = system_process_start("sleep", "3");
     // and
     system_process_terminate(process_id);
     // and
@@ -215,7 +213,7 @@ static void test_system_process_terminate(void) {
 
 static void test_system_process_kill(void) {
     // when
-    ProcessId process_id = system_process_create("sleep", "3");
+    ProcessId process_id = system_process_start("sleep", "3");
     // and
     system_process_kill(process_id);
     // and
@@ -317,7 +315,6 @@ int main(void) {
     RUN_TEST(test_system_process_wait_timeout);
     RUN_TEST(test_system_process_wait_timeout_completed);
     RUN_TEST(test_system_process_exit_code);
-    RUN_TEST(test_system_process_suspend_resume);
     RUN_TEST(test_system_process_terminate);
     RUN_TEST(test_system_process_kill);
     RUN_TEST(test_system_thread_creation);

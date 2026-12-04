@@ -266,32 +266,41 @@ const char* system_platform_architecture(void);
 typedef intmax ProcessId;
 
 /**
- * @brief Process error constants.
+ * @brief Process configuration structure.
  */
-extern const Error PROCESS_CREATION_ERROR;
-extern const Error PROCESS_EXECUTION_ERROR;
-extern const Error PROCESS_NOT_FOUND_ERROR;
-extern const Error PROCESS_ACCESS_DENIED_ERROR;
-extern const Error PROCESS_INTERRUPTED_ERROR;
+typedef struct {
+    const char* const* command;
+    const char* directory;
+    const char* const* environment;
+    bool inherit_environment;
+    File* input;
+    File* output;
+    File* error;
+} ProcessOptions;
 
 /**
  * @brief Creates an operating system process.
  *
- * If no arguments are provided, the function behaves like fork().
- * Otherwise, the first argument is treated as the executable and the
- * remaining arguments as its parameters.
+ * @param options the process options
  *
- * @param ... the executable followed by its parameters (optional)
+ * @return the process id or -1 if the operation fails
  *
- * @return the process id, 0 in the child process, or -1 if the operation fails
- *
- * @exception PROCESS_CREATION_ERROR if the process cannot be created
- * @exception PROCESS_EXECUTION_ERROR if the executable cannot be executed
- * @exception PROCESS_ACCESS_DENIED_ERROR if permission to execute the executable is denied
+ * @exception INPUT_OUTPUT_ERROR if the process cannot be created
  */
-#define system_process_create(...) system_process_create(count_args(__VA_ARGS__) __VA_OPT__(,) __VA_ARGS__)
+ProcessId system_process_create(const ProcessOptions* options);
 
-ProcessId (system_process_create)(int count, ...);
+/**
+ * @brief Starts an operating system process.
+ *
+ * @param ... the executable followed by its parameters
+ *
+ * @return the process id or -1 if the operation fails
+ *
+ * @exception INPUT_OUTPUT_ERROR if the process cannot be started
+ */
+#define system_process_start(...) system_process_start(count_args(__VA_ARGS__), __VA_ARGS__)
+
+ProcessId (system_process_start)(int count, ...);
 
 /**
  * @brief Waits until a process finishes its execution.
@@ -302,8 +311,8 @@ ProcessId (system_process_create)(int count, ...);
  *         -1 if waiting fails
  *         -N if the process is terminated by signal N
  *
- * @exception PROCESS_NOT_FOUND_ERROR if the process is not a child process
- * @exception PROCESS_INTERRUPTED_ERROR if waiting is interrupted by a signal
+ * @exception ILLEGAL_ARGUMENT_ERROR if the specified process is not a child process
+ * @exception INTERRUPTED_ERROR if waiting is interrupted by a signal
  */
 int system_process_wait(ProcessId process_id);
 
@@ -318,7 +327,7 @@ int system_process_wait(ProcessId process_id);
  *         -1 if waiting fails or the timeout expires
  *         -N if the process is terminated by signal N
  *
- * @exception PROCESS_NOT_FOUND_ERROR if the process is not a child process
+ * @exception ILLEGAL_ARGUMENT_ERROR if the specified process is not a child process
  */
 int system_process_wait_timeout(ProcessId process_id, uint64 timeout, bool* timed_out);
 
@@ -346,44 +355,11 @@ ProcessId system_process_parent(void);
 bool system_process_is_alive(ProcessId process_id);
 
 /**
- * @brief Sends a signal to a process.
- *
- * @param process_id the process id
- * @param signum the signal number
- *
- * @exception PROCESS_NOT_FOUND_ERROR if the process does not exist
- * @exception PROCESS_ACCESS_DENIED_ERROR if permission to signal the process is denied
- * @exception ILLEGAL_ARGUMENT_ERROR if the signal number is invalid
- */
-void system_process_signal(ProcessId process_id, int signum);
-
-/**
- * @brief Suspends the execution of a process.
- *
- * @param process_id the process id
- *
- * @exception PROCESS_NOT_FOUND_ERROR if the process does not exist
- * @exception PROCESS_ACCESS_DENIED_ERROR if permission to signal the process is denied
- */
-void system_process_suspend(ProcessId process_id);
-
-/**
- * @brief Resumes the execution of a process.
- *
- * @param process_id the process id
- *
- * @exception PROCESS_NOT_FOUND_ERROR if the process does not exist
- * @exception PROCESS_ACCESS_DENIED_ERROR if permission to signal the process is denied
- */
-void system_process_resume(ProcessId process_id);
-
-/**
  * @brief Requests the termination of a process.
  *
  * @param process_id the process id
  *
- * @exception PROCESS_NOT_FOUND_ERROR if the process does not exist
- * @exception PROCESS_ACCESS_DENIED_ERROR if permission to signal the process is denied
+ * @exception ILLEGAL_ARGUMENT_ERROR if the specified process does not exist
  */
 void system_process_terminate(ProcessId process_id);
 
@@ -392,8 +368,7 @@ void system_process_terminate(ProcessId process_id);
  *
  * @param process_id the process id
  *
- * @exception PROCESS_NOT_FOUND_ERROR if the process does not exist
- * @exception PROCESS_ACCESS_DENIED_ERROR if permission to signal the process is denied
+ * @exception ILLEGAL_ARGUMENT_ERROR if the specified process does not exist
  */
 void system_process_kill(ProcessId process_id);
 
@@ -401,14 +376,6 @@ void system_process_kill(ProcessId process_id);
  * @brief Represents a thread identifier.
  */
 typedef intmax ThreadId;
-
-/**
- * @brief Thread error constants.
- */
-extern const Error THREAD_CREATION_ERROR;
-extern const Error THREAD_NOT_FOUND_ERROR;
-extern const Error THREAD_ILLEGAL_STATE_ERROR;
-extern const Error THREAD_DEADLOCK_ERROR;
 
 /**
  * @brief Creates a thread.
@@ -419,7 +386,7 @@ extern const Error THREAD_DEADLOCK_ERROR;
  * @return the thread id, or -1 if creation fails
  *
  * @exception NULL_POINTER_ERROR if routine is null
- * @exception THREAD_CREATION_ERROR if the thread cannot be created
+ * @exception MEMORY_ALLOCATION_ERROR if the thread cannot be created due to limited resources
  */
 #define system_thread_create(function, ...) system_thread_create_(function, __VA_OPT__(__VA_ARGS__,) nullptr)
 
@@ -434,9 +401,9 @@ ThreadId (system_thread_create)(void* (*routine)(void*), void* argument);
  *
  * @return the thread result, or nullptr if the operation fails
  *
- * @exception THREAD_NOT_FOUND_ERROR if the thread does not exist
- * @exception THREAD_ILLEGAL_STATE_ERROR if the thread is not joinable or is already being joined
- * @exception THREAD_DEADLOCK_ERROR if joining the thread would cause a deadlock
+ * @exception ILLEGAL_ARGUMENT_ERROR if the specified thread does not exist
+ * @exception ILLEGAL_STATE_ERROR if the specified thread is not joinable or is already being joined
+ *                                or joining the thread would cause a deadlock
  */
 void* system_thread_join(ThreadId thread_id);
 
@@ -445,8 +412,8 @@ void* system_thread_join(ThreadId thread_id);
  *
  * @param thread_id the thread id
  *
- * @exception THREAD_NOT_FOUND_ERROR if the thread does not exist
- * @exception THREAD_ILLEGAL_STATE_ERROR if the thread is not joinable
+ * @exception ILLEGAL_ARGUMENT_ERROR if the specified thread does not exist
+ * @exception ILLEGAL_STATE_ERROR if the specified thread is not joinable
  */
 void system_thread_detach(ThreadId thread_id);
 
@@ -455,7 +422,7 @@ void system_thread_detach(ThreadId thread_id);
  *
  * @param thread_id the thread id
  *
- * @exception THREAD_NOT_FOUND_ERROR if the thread does not exist
+ * @exception ILLEGAL_ARGUMENT_ERROR if the specified thread does not exist
  */
 void system_thread_interrupt(ThreadId thread_id);
 
@@ -498,7 +465,7 @@ void system_thread_sleep(uint64 milliseconds);
  *         -N if the process is terminated by signal N
  *
  * @exception NULL_POINTER_ERROR if command is null
- * @exception PROCESS_EXECUTION_ERROR if the process cannot be executed
+ * @exception INPUT_OUTPUT_ERROR if the shell process cannot be created
  *
  * @note On Linux, the return value is POSIX-specific; on other platforms,
  *       the underlying system() status is returned.

@@ -1,6 +1,6 @@
 #define _GNU_SOURCE
-
 #include "util/file.h"
+
 #include "core/errors.h"
 #include "core/constraints.h"
 #include "core/memory.h"
@@ -8,54 +8,12 @@
 #include "core/string.h"
 
 #include <stdio.h>
-#include <stdarg.h>
 #include <errno.h>
 #include <string.h>
 
-const Error FILE_SYSTEM_ERROR              = ERROR("FILE_SYSTEM_ERROR", "an error occurred in the file system");
-const Error FILE_INPUT_OUTPUT_ERROR        = ERROR("FILE_INPUT_OUTPUT_ERROR", "a file input or output operation failed");
-const Error FILE_NOT_FOUND_ERROR           = ERROR("FILE_NOT_FOUND_ERROR", "the requested file or directory does not exist");
-const Error FILE_ALREADY_EXISTS_ERROR      = ERROR("FILE_ALREADY_EXISTS_ERROR", "the specified file or directory already exists");
-const Error FILE_ACCESS_DENIED_ERROR       = ERROR("FILE_ACCESS_DENIED_ERROR", "access to the specified file or directory was denied");
-const Error FILE_DIRECTORY_NOT_EMPTY_ERROR = ERROR("FILE_DIRECTORY_NOT_EMPTY_ERROR", "the specified directory is not empty");
-
-static void file_set_error(int error) {
-    switch (error) {
-        #ifdef ENOENT
-            case ENOENT:     set_error(FILE_NOT_FOUND_ERROR, "no such file or directory");            break;
-        #endif
-
-        #ifdef ENOTDIR
-            case ENOTDIR:    set_error(FILE_NOT_FOUND_ERROR, "a path component is not a directory");  break;
-        #endif
-
-        #ifdef EEXIST
-            case EEXIST:     set_error(FILE_ALREADY_EXISTS_ERROR, "file already exists");             break;
-        #endif
-
-        #ifdef EACCES
-            case EACCES:     set_error(FILE_ACCESS_DENIED_ERROR, "permission denied");                break;
-        #endif
-
-        #ifdef EPERM
-            case EPERM:      set_error(FILE_ACCESS_DENIED_ERROR, "operation not permitted");          break;
-        #endif
-
-        #ifdef ENOTEMPTY
-            case ENOTEMPTY:  set_error(FILE_DIRECTORY_NOT_EMPTY_ERROR, "directory is not empty");     break;
-        #endif
-
-        #ifdef EIO
-            case EIO:        set_error(FILE_INPUT_OUTPUT_ERROR, "input/output error");                break;
-        #endif
-
-        #ifdef EISDIR
-            case EISDIR:     set_error(FILE_SYSTEM_ERROR, "path refers to a directory");              break;
-        #endif
-
-        default:             set_error(FILE_SYSTEM_ERROR, "%s", strerror(error));                     break;
-    }
-}
+const Error FILE_NOT_FOUND_ERROR       = ERROR("FILE_NOT_FOUND_ERROR", "the requested file or directory does not exist");
+const Error FILE_ALREADY_EXISTS_ERROR  = ERROR("FILE_ALREADY_EXISTS_ERROR", "the specified file or directory already exists");
+const Error DIRECTORY_NOT_EMPTY_ERROR  = ERROR("DIRECTORY_NOT_EMPTY_ERROR", "the specified directory is not empty");
 
 void (file_create)(PathView path) {
     if (require_non_null(path.data)) return;
@@ -66,7 +24,10 @@ void (file_create)(PathView path) {
     }
     FILE* file = fopen(path.data, "w");
     if (!file) {
-        file_set_error(errno);
+        switch (errno) {
+            case EEXIST: set_error(FILE_ALREADY_EXISTS_ERROR, "file already exists"); break;
+            default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
+        }
         return;
     }
     fclose(file);
@@ -81,7 +42,10 @@ void (file_create_directory)(PathView path) {
     if (require_non_null(path.data)) return;
 
     if (mkdir(path.data, 0755) == -1) {
-        file_set_error(errno);
+        switch (errno) {
+            case EEXIST: set_error(FILE_ALREADY_EXISTS_ERROR, "directory path already exists as a file"); break;
+            default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
+        }
     }
 }
 
@@ -90,7 +54,7 @@ Array(Path) (file_list_directory)(PathView path) {
 
     DIR* directory = opendir(path.data);
     if (!directory) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
         return nullptr;
     }
 
@@ -107,7 +71,7 @@ Array(Path) (file_list_directory)(PathView path) {
     if (errno != 0) {
         const int error = errno;
         closedir(directory);
-        file_set_error(error);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(error));
         return nullptr;
     }
     rewinddir(directory);
@@ -131,7 +95,7 @@ Array(Path) (file_list_directory)(PathView path) {
         const int error = errno;
         array_destroy(&entries);
         closedir(directory);
-        file_set_error(error);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(error));
         return nullptr;
     }
     closedir(directory);
@@ -147,12 +111,10 @@ bool (file_exists)(PathView path) {
     FILE* file = fopen(path.data, "r");
 
     if (!file) {
-#ifdef ENOENT
         if (errno == ENOENT) {
             return false;
         }
-#endif
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
         return false;
     }
     fclose(file);
@@ -172,7 +134,10 @@ FileInfo (file_info)(PathView path) {
     if (statx(AT_FDCWD, path.data, 0,
         STATX_TYPE | STATX_SIZE | STATX_BTIME | STATX_MTIME | STATX_ATIME, &info) == -1)
     {
-        file_set_error(errno);
+        switch (errno) {
+            case ENOENT: set_error(FILE_NOT_FOUND_ERROR, "no such file or directory"); break;
+            default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
+        }
         return (FileInfo) {};
     }
 
@@ -224,7 +189,11 @@ void (file_copy)(PathView source, PathView destination) {
         const int error = errno;
         if (input) fclose(input);
         if (output) fclose(output);
-        if (error) file_set_error(error);
+        switch (error) {
+            case 0: break;
+            case ENOENT: set_error(FILE_NOT_FOUND_ERROR, "no such file or directory"); break;
+            default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
+        }
 }
 
 void (file_move)(PathView old_path, PathView new_path) {
@@ -232,7 +201,12 @@ void (file_move)(PathView old_path, PathView new_path) {
     if (require_non_null(new_path.data)) return;
 
     if (rename(old_path.data, new_path.data) == -1) {
-        file_set_error(errno);
+        switch (errno) {
+            case ENOENT:     set_error(FILE_NOT_FOUND_ERROR, "no such file or directory");  break;
+            case EEXIST:     set_error(FILE_ALREADY_EXISTS_ERROR, "file already exists");   break;
+            case ENOTEMPTY:  set_error(DIRECTORY_NOT_EMPTY_ERROR, "directory not empty");   break;
+            default:         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));          break;
+        }
     }
 }
 
@@ -240,7 +214,11 @@ void (file_delete)(PathView path) {
     if (require_non_null(path.data)) return;
 
     if (remove(path.data) == -1) {
-        file_set_error(errno);
+        switch (errno) {
+            case ENOENT:     set_error(FILE_NOT_FOUND_ERROR, "no such file or directory");  break;
+            case ENOTEMPTY:  set_error(DIRECTORY_NOT_EMPTY_ERROR, "directory not empty");   break;
+            default:         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));          break;
+        }
     }
 }
 
@@ -250,13 +228,11 @@ bool (file_delete_if_exists)(PathView path) {
     if (remove(path.data) == 0) {
         return true;
     }
-    #ifdef ENOENT
-    if (errno == ENOENT) {
-        return false;
+    switch (errno) {
+        case ENOENT:     return false;
+        case ENOTEMPTY:  set_error(DIRECTORY_NOT_EMPTY_ERROR, "directory not empty"); return false;
+        default:         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); return false;
     }
-    #endif
-    file_set_error(errno);
-    return false;
 }
 
 struct FileStream {
@@ -287,44 +263,66 @@ static const char* file_open_modes(int modes) {
     if (read && write && append) {
         return "a+";
     }
-    set_error(ILLEGAL_ARGUMENT_ERROR, "unknown file open modes");
     return nullptr;
-}
-
-static FileStream* file_new(FILE* handle) {
-    if (!handle) {
-        file_set_error(errno);
-        return nullptr;
-    }
-    FileStream* file = memory_try_alloc(sizeof(FileStream));
-    if (!file) {
-        fclose(handle);
-        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory to create the file object");
-        return nullptr;
-    }
-    file->self = handle;
-    return file;
 }
 
 FileStream* (file_open)(PathView path, FileOpenOption modes) {
     if (require_non_null(path.data)) return nullptr;
-    const char* raw_modes = file_open_modes(modes);
 
+    const char* raw_modes = file_open_modes(modes);
     if (!raw_modes) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "unknown file open modes");
         return nullptr;
     }
-    return file_new(fopen(path.data, raw_modes));
+
+    FILE* stream = fopen(path.data, raw_modes);
+    if (!stream) {
+        goto failure;
+    }
+
+    FileStream* file = memory_try_alloc(sizeof(FileStream));
+    if (!file) {
+        goto failure;
+    }
+
+    file->self = stream;
+    return file;
+
+    failure:
+        if (stream) fclose(stream);
+        switch (errno) {
+            case EEXIST: set_error(FILE_ALREADY_EXISTS_ERROR, "file already exists"); break;
+            default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
+        }
+        return nullptr;
 }
 
 FileStream* file_open_temporary(void) {
-    return file_new(tmpfile());
+    FILE* stream = tmpfile();
+
+    if (!stream) {
+        goto failure;
+    }
+    FileStream* file = memory_try_alloc(sizeof(FileStream));
+
+    if (!file) {
+        goto failure;
+    }
+    file->self = stream;
+
+    return file;
+
+    failure:
+        if (stream) fclose(stream);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        return nullptr;
 }
 
 void file_close(FileStream* file) {
     if (require_non_null(file)) return;
 
     if (fclose(file->self) == EOF) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
         return;
     }
     memory_dealloc(file);
@@ -337,7 +335,7 @@ bytes file_read(FileStream* file, void* buffer, bytes size) {
     const bytes read = fread(buffer, 1, size, file->self);
 
     if (read < size && ferror(file->self)) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
     return read;
 }
@@ -348,7 +346,7 @@ int file_read_char(FileStream* file) {
     const int c = fgetc(file->self);
 
     if (c == EOF && ferror(file->self)) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
     return c;
 }
@@ -359,7 +357,7 @@ String (file_read_line)(FileStream* file, char* buffer, bytes size) {
 
     const char* line = fgets(buffer, (int) size, file->self);
     if (!line && ferror(file->self)) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
         return nullptr;
     }
     return line ? string_new(line) : nullptr;
@@ -372,7 +370,7 @@ bytes file_write(FileStream* file, const void* buffer, bytes size) {
     const bytes written = fwrite(buffer, 1, size, file->self);
 
     if (written < size && ferror(file->self)) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
     return written;
 }
@@ -383,7 +381,7 @@ int file_write_char(FileStream* file, int character) {
     const int c = fputc(character, file->self);
 
     if (c < 0) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
     return c;
 }
@@ -399,7 +397,7 @@ int (file_write_string)(FileStream* file, StringView string, ...) {
     va_end(parameters);
 
     if (bytes < 0) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
     return bytes;
 }
@@ -410,7 +408,7 @@ int (file_write_string_variadic)(FileStream* file, StringView string, va_list pa
 
     const int bytes = vfprintf(file->self, string.data, parameters);
     if (bytes < 0) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
     return bytes;
 }
@@ -419,7 +417,7 @@ void file_seek(FileStream* file, long offset, FileSeekOrigin origin) {
     if (require_non_null(file)) return;
 
     if (fseek(file->self, offset, origin) != 0) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
 }
 
@@ -429,7 +427,7 @@ long file_position(FileStream* file) {
     const long position = ftell(file->self);
 
     if (position == -1L) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
     return position;
 }
@@ -438,7 +436,7 @@ void file_rewind(FileStream* file) {
     if (require_non_null(file)) return;
 
     if (fseek(file->self, 0L, SEEK_SET) != 0) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
 }
 
@@ -452,7 +450,7 @@ void file_flush(FileStream* file) {
     if (require_non_null(file)) return;
 
     if (fflush(file->self) == EOF) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
 }
 
@@ -464,7 +462,7 @@ void file_truncate(FileStream* file, bytes size) {
     if (require_non_null(file)) return;
 
     if (ftruncate(fileno(file->self), (off_t) size) == -1) {
-        file_set_error(errno);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
 }
 
@@ -475,25 +473,25 @@ bytes file_size(FileStream* file) {
 
     const long position = ftell(file->self);
     if (position == -1L) {
-        file_set_error(errno);
-        return -1;
+        goto failure;
     }
     if (fseek(file->self, 0, SEEK_END) != 0) {
-        file_set_error(errno);
-        return -1;
+        goto failure;
     }
 
     const long size = ftell(file->self);
     if (size == -1L) {
-        file_set_error(errno);
         fseek(file->self, position, SEEK_SET);
-        return -1;
+        goto failure;
     }
     if (fseek(file->self, position, SEEK_SET) != 0) {
-        file_set_error(errno);
-        return -1;
+        goto failure;
     }
     return size;
+
+    failure:
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        return 0;
 }
 
 Path (path_file_name)(PathView path) {

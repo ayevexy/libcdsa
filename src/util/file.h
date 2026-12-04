@@ -18,12 +18,9 @@ typedef struct StringView StringView;
 /**
  * @brief File system error constants.
  */
-extern const Error FILE_SYSTEM_ERROR;
-extern const Error FILE_INPUT_OUTPUT_ERROR;
 extern const Error FILE_NOT_FOUND_ERROR;
 extern const Error FILE_ALREADY_EXISTS_ERROR;
-extern const Error FILE_ACCESS_DENIED_ERROR;
-extern const Error FILE_DIRECTORY_NOT_EMPTY_ERROR;
+extern const Error DIRECTORY_NOT_EMPTY_ERROR;
 
 /**
  * @brief The path separator character.
@@ -46,10 +43,8 @@ typedef StringView PathView;
  * @param path the file path
  *
  * @exception NULL_POINTER_ERROR if path is null
- * @exception FILE_NOT_FOUND_ERROR if a path component does not exist
- * @exception FILE_ACCESS_DENIED_ERROR if access to the path is denied
  * @exception FILE_ALREADY_EXISTS_ERROR if the file already exists
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_create(path) file_create(path_view(path))
 
@@ -63,10 +58,8 @@ void (file_create)(PathView path);
  * @param path the directory path
  *
  * @exception NULL_POINTER_ERROR if path is null
- * @exception FILE_NOT_FOUND_ERROR if a path component does not exist
- * @exception FILE_ACCESS_DENIED_ERROR if access to the path is denied
- * @exception FILE_ALREADY_EXISTS_ERROR if the file already exists
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception FILE_ALREADY_EXISTS_ERROR if the directory path already exists as a file
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_create_directory(path) file_create_directory(path_view(path))
 
@@ -80,9 +73,8 @@ void (file_create_directory)(PathView path);
  * @return an array containing the names of each directory entry
  *
  * @exception NULL_POINTER_ERROR if path is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the path array fails
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_list_directory(path) file_list_directory(path_view(path))
 
@@ -98,8 +90,7 @@ Array(Path) (file_list_directory)(PathView path);
  * @return true if the file exists, false otherwise
  *
  * @exception NULL_POINTER_ERROR if path is null
- * @exception FILE_ACCESS_DENIED_ERROR if access to the file is denied
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_exists(path) file_exists(path_view(path))
 
@@ -129,9 +120,7 @@ typedef struct {
  *
  * @exception NULL_POINTER_ERROR if path is null
  * @exception FILE_NOT_FOUND_ERROR if the file does not exist
- * @exception FILE_ACCESS_DENIED_ERROR if access to the file is denied
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_info(path) file_info(path_view(path))
 
@@ -147,9 +136,7 @@ FileInfo (file_info)(PathView path);
  *
  * @exception NULL_POINTER_ERROR if source or destination is null
  * @exception FILE_NOT_FOUND_ERROR if source does not exist
- * @exception FILE_ACCESS_DENIED_ERROR if access to either files is denied
- * @exception FILE_INPUT_OUTPUT_ERROR if an I/O error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_copy(source, destination) file_copy(path_view(source), path_view(destination))
 
@@ -163,8 +150,9 @@ void (file_copy)(PathView source, PathView destination);
  *
  * @exception NULL_POINTER_ERROR if old_path or new_path is null
  * @exception FILE_NOT_FOUND_ERROR if the source file does not exist
- * @exception FILE_ACCESS_DENIED_ERROR if access to the file is denied
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception FILE_ALREADY_EXISTS_ERROR if the destination file already exists
+ * @exception DIRECTORY_NOT_EMPTY_ERROR if the destination is a directory and is not empty
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_move(old_path, new_path) file_move(path_view(old_path), path_view(new_path))
 
@@ -177,9 +165,8 @@ void (file_move)(PathView old_path, PathView new_path);
  *
  * @exception NULL_POINTER_ERROR if path is null
  * @exception FILE_NOT_FOUND_ERROR if the file does not exist
- * @exception FILE_ACCESS_DENIED_ERROR if access to the file is denied
- * @exception FILE_DIRECTORY_NOT_EMPTY_ERROR if the directory is not empty
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception DIRECTORY_NOT_EMPTY_ERROR if the directory is not empty
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_delete(path) file_delete(path_view(path))
 
@@ -193,9 +180,8 @@ void (file_delete)(PathView path);
  * @return true if the file was successfully deleted, false if it does not exist
  *
  * @exception NULL_POINTER_ERROR if path is null
- * @exception FILE_ACCESS_DENIED_ERROR if access to the file is denied
- * @exception FILE_DIRECTORY_NOT_EMPTY_ERROR if the directory is not empty
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception DIRECTORY_NOT_EMPTY_ERROR if the directory is not empty
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_delete_if_exists(path) file_delete_if_exists(path_view(path))
 
@@ -227,9 +213,7 @@ typedef struct FileStream FileStream;
  * @exception NULL_POINTER_ERROR if path or modes is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the file open modes is unknown
  * @exception FILE_NOT_FOUND_ERROR if the file does not exist
- * @exception FILE_ACCESS_DENIED_ERROR if access to the file is denied
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the file object fails
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_open(path, modes) file_open(path_view(path), modes)
 
@@ -240,9 +224,7 @@ FileStream* (file_open)(PathView path, FileOpenOption modes);
  *
  * @return the created temporary file, or nullptr if the operation fails
  *
- * @exception FILE_ACCESS_DENIED_ERROR if access to the temporary file is denied
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the file object fails
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 FileStream* file_open_temporary(void);
 
@@ -252,8 +234,7 @@ FileStream* file_open_temporary(void);
  * @param file the file to close
  *
  * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 void file_close(FileStream* file);
 
@@ -267,8 +248,7 @@ void file_close(FileStream* file);
  * @return the number of bytes read
  *
  * @exception NULL_POINTER_ERROR if file or buffer is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 bytes file_read(FileStream* file, void* buffer, bytes size);
 
@@ -280,8 +260,7 @@ bytes file_read(FileStream* file, void* buffer, bytes size);
  * @return the character read, or EOF if the operation fails
  *
  * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 int file_read_char(FileStream* file);
 
@@ -294,9 +273,8 @@ int file_read_char(FileStream* file);
  * @return the line as a string, or nullptr on EOF or failure
  *
  * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the string fails
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_read_line(file, ...) file_read_line_(file, __VA_OPT__(__VA_ARGS__,) 256, __VA_ARGS__)
 
@@ -314,8 +292,7 @@ String (file_read_line)(FileStream* file, char* buffer, bytes size);
  * @return the number of bytes written
  *
  * @exception NULL_POINTER_ERROR if file or buffer is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 bytes file_write(FileStream* file, const void* buffer, bytes size);
 
@@ -328,8 +305,7 @@ bytes file_write(FileStream* file, const void* buffer, bytes size);
  * @return the character written, or EOF if the operation fails
  *
  * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 int file_write_char(FileStream* file, int character);
 
@@ -343,8 +319,7 @@ int file_write_char(FileStream* file, int character);
  * @return the number of characters written, or a negative value if the operation fails
  *
  * @exception NULL_POINTER_ERROR if file or string.data is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_write_string(file, string, ...) file_write_string(file, string_view(string) __VA_OPT__(,) __VA_ARGS__)
 
@@ -360,8 +335,7 @@ int (file_write_string)(FileStream* file, StringView string, ...);
  * @return the number of characters written, or a negative value if the operation fails
  *
  * @exception NULL_POINTER_ERROR if file or string.data is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_write_string_variadic(file, string, parameters) file_write_string_variadic(file, string_view(string), parameters)
 
@@ -384,8 +358,7 @@ typedef enum {
  * @param origin the position from which the offset is calculated
  *
  * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 void file_seek(FileStream* file, long offset, FileSeekOrigin origin);
 
@@ -397,8 +370,7 @@ void file_seek(FileStream* file, long offset, FileSeekOrigin origin);
  * @return the current file position, or -1 if the operation fails
  *
  * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 long file_position(FileStream* file);
 
@@ -408,8 +380,7 @@ long file_position(FileStream* file);
  * @param file the file to rewind
  *
  * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 void file_rewind(FileStream* file);
 
@@ -430,8 +401,7 @@ bool file_at_end(FileStream* file);
  * @param file the file to flush
  *
  * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 void file_flush(FileStream* file);
 
@@ -444,8 +414,7 @@ void file_flush(FileStream* file);
  * @param size the new file size in bytes
  *
  * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 void file_truncate(FileStream* file, bytes size);
 
@@ -459,8 +428,7 @@ void file_truncate(FileStream* file, bytes size);
  * @return the size in bytes, or -1 if the operation fails
  *
  * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 bytes file_size(FileStream* file);
 

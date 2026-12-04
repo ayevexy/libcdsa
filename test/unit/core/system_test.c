@@ -5,11 +5,11 @@
 
 #include "unity.h"
 
-static File* standard_output;
+static FileStream* standard_output;
 
-static File* input;
-static File* output;
-static File* error;
+static FileStream* input;
+static FileStream* output;
+static FileStream* error;
 
 void setUp(void) {
     if (!standard_output) standard_output = system_output();

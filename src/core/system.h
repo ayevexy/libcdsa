@@ -10,7 +10,7 @@
 #include "core/macros.h"
 #include <stdarg.h>
 
-typedef struct File File;
+typedef struct FileStream FileStream;
 typedef struct Error* Error;
 typedef struct String* String;
 typedef struct StringView StringView;
@@ -20,7 +20,7 @@ typedef struct StringView StringView;
  *
  * @return the file input stream
  */
-File* system_input(void);
+FileStream* system_input(void);
 
 /**
  * @brief Replaces the system input stream.
@@ -29,14 +29,14 @@ File* system_input(void);
  *
  * @exception NULL_POINTER_ERROR if input is null
  */
-void system_change_input(File* input);
+void system_change_input(FileStream* input);
 
 /**
  * @brief Returns the system output stream (defaults to stdout).
  *
  * @return the file output stream
  */
-File* system_output(void);
+FileStream* system_output(void);
 
 /**
  * @brief Replaces the system output stream.
@@ -45,14 +45,14 @@ File* system_output(void);
  *
  * @exception NULL_POINTER_ERROR if output is null
  */
-void system_change_output(File* output);
+void system_change_output(FileStream* output);
 
 /**
  * @brief Returns the system error stream (defaults to stderr).
  *
  * @return the file error stream
  */
-File* system_error(void);
+FileStream* system_error(void);
 
 /**
  * @brief Replaces the system error stream.
@@ -61,7 +61,7 @@ File* system_error(void);
  *
  * @exception NULL_POINTER_ERROR if error is null
  */
-void system_change_error(File* error);
+void system_change_error(FileStream* error);
 
 /**
  * @brief Reads a single character from the system input stream.
@@ -273,9 +273,9 @@ typedef struct {
     const char* directory;
     const char* const* environment;
     bool inherit_environment;
-    File* input;
-    File* output;
-    File* error;
+    FileStream* input;
+    FileStream* output;
+    FileStream* error;
 } ProcessOptions;
 
 /**

@@ -12,10 +12,6 @@
 #include <errno.h>
 #include <string.h>
 
-struct File {
-    FILE* self;
-};
-
 const Error FILE_SYSTEM_ERROR              = ERROR("FILE_SYSTEM_ERROR", "an error occurred in the file system");
 const Error FILE_INPUT_OUTPUT_ERROR        = ERROR("FILE_INPUT_OUTPUT_ERROR", "a file input or output operation failed");
 const Error FILE_NOT_FOUND_ERROR           = ERROR("FILE_NOT_FOUND_ERROR", "the requested file or directory does not exist");
@@ -145,255 +141,22 @@ Array(Path) (file_list_directory)(PathView path) {
 
 #endif
 
-static const char* file_open_modes(int modes) {
-    const bool read = modes & FILE_READ;
-    const bool write = modes & FILE_WRITE;
-    const bool append = modes & FILE_APPEND;
-    const bool truncate = modes & FILE_TRUNCATE;
-
-    if (read && !write && !append) {
-        return "r";
-    }
-    if (!read && write && !append) {
-        return "w";
-    }
-    if (!read && write && append) {
-        return "a";
-    }
-    if (read && write && !append && !truncate) {
-        return "r+";
-    }
-    if (read && write && !append && truncate) {
-        return "w+";
-    }
-    if (read && write && append) {
-        return "a+";
-    }
-    set_error(ILLEGAL_ARGUMENT_ERROR, "unknown file open modes");
-    return nullptr;
-}
-
-static File* file_new(FILE* handle) {
-    if (!handle) {
-        file_set_error(errno);
-        return nullptr;
-    }
-    File* file = memory_try_alloc(sizeof(File));
-    if (!file) {
-        fclose(handle);
-        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory to create the file object");
-        return nullptr;
-    }
-    file->self = handle;
-    return file;
-}
-
-File* (file_open)(PathView path, FileOpenOption modes) {
-    if (require_non_null(path.data)) return nullptr;
-    const char* raw_modes = file_open_modes(modes);
-
-    if (!raw_modes) {
-        return nullptr;
-    }
-    return file_new(fopen(path.data, raw_modes));
-}
-
-File* file_open_temporary(void) {
-    return file_new(tmpfile());
-}
-
-void file_close(File* file) {
-    if (require_non_null(file)) return;
-
-    if (fclose(file->self) == EOF) {
-        file_set_error(errno);
-        return;
-    }
-    memory_dealloc(file);
-}
-
-bytes file_read(File* file, void* buffer, bytes size) {
-    if (require_non_null(file)) return 0;
-    if (require_non_null(buffer)) return 0;
-
-    const bytes read = fread(buffer, 1, size, file->self);
-
-    if (read < size && ferror(file->self)) {
-        file_set_error(errno);
-    }
-    return read;
-}
-
-int file_read_char(File* file) {
-    if (require_non_null(file)) return -1;
-
-    const int c = fgetc(file->self);
-
-    if (c == EOF && ferror(file->self)) {
-        file_set_error(errno);
-    }
-    return c;
-}
-
-String (file_read_line)(File* file, char* buffer, bytes size) {
-    if (require_non_null(file)) return nullptr;
-    if (require_non_null(buffer)) return nullptr;
-
-    const char* line = fgets(buffer, (int) size, file->self);
-    if (!line && ferror(file->self)) {
-        file_set_error(errno);
-        return nullptr;
-    }
-    return line ? string_new(line) : nullptr;
-}
-
-bytes file_write(File* file, const void* buffer, bytes size) {
-    if (require_non_null(file)) return -1;
-    if (require_non_null(buffer)) return -1;
-
-    const bytes written = fwrite(buffer, 1, size, file->self);
-
-    if (written < size && ferror(file->self)) {
-        file_set_error(errno);
-    }
-    return written;
-}
-
-int file_write_char(File* file, int character) {
-    if (require_non_null(file)) return -1;
-
-    const int c = fputc(character, file->self);
-
-    if (c < 0) {
-        file_set_error(errno);
-    }
-    return c;
-}
-
-int (file_write_string)(File* file, StringView string, ...) {
-    if (require_non_null(file)) return -1;
-    if (require_non_null(string.data)) return -1;
-
-    va_list parameters = {};
-    va_start(parameters, string);
-
-    const int bytes = vfprintf(file->self, string.data, parameters);
-    va_end(parameters);
-
-    if (bytes < 0) {
-        file_set_error(errno);
-    }
-    return bytes;
-}
-
-int (file_write_string_variadic)(File* file, StringView string, va_list parameters) {
-    if (require_non_null(file)) return -1;
-    if (require_non_null(string.data)) return -1;
-
-    const int bytes = vfprintf(file->self, string.data, parameters);
-    if (bytes < 0) {
-        file_set_error(errno);
-    }
-    return bytes;
-}
-
-void file_seek(File* file, long offset, FileSeekOrigin origin) {
-    if (require_non_null(file)) return;
-
-    if (fseek(file->self, offset, origin) != 0) {
-        file_set_error(errno);
-    }
-}
-
-long file_position(File* file) {
-    if (require_non_null(file)) return -1;
-
-    const long position = ftell(file->self);
-
-    if (position == -1L) {
-        file_set_error(errno);
-    }
-    return position;
-}
-
-void file_rewind(File* file) {
-    if (require_non_null(file)) return;
-
-    if (fseek(file->self, 0L, SEEK_SET) != 0) {
-        file_set_error(errno);
-    }
-}
-
-bool file_at_end(File* file) {
-    if (require_non_null(file)) return false;
-
-    return feof(file->self);
-}
-
-void file_flush(File* file) {
-    if (require_non_null(file)) return;
-
-    if (fflush(file->self) == EOF) {
-        file_set_error(errno);
-    }
-}
-
-#ifdef __linux__
-
-#include <unistd.h>
-
-void file_truncate(File* file, bytes size) {
-    if (require_non_null(file)) return;
-
-    if (ftruncate(fileno(file->self), (off_t) size) == -1) {
-        file_set_error(errno);
-    }
-}
-
-#endif
-
 bool (file_exists)(PathView path) {
     if (require_non_null(path.data)) return false;
 
     FILE* file = fopen(path.data, "r");
 
     if (!file) {
-        #ifdef ENOENT
+#ifdef ENOENT
         if (errno == ENOENT) {
             return false;
         }
-        #endif
+#endif
         file_set_error(errno);
         return false;
     }
     fclose(file);
     return true;
-}
-
-bytes file_size(File* file) {
-    if (require_non_null(file)) return -1;
-
-    const long position = ftell(file->self);
-    if (position == -1L) {
-        file_set_error(errno);
-        return -1;
-    }
-    if (fseek(file->self, 0, SEEK_END) != 0) {
-        file_set_error(errno);
-        return -1;
-    }
-
-    const long size = ftell(file->self);
-    if (size == -1L) {
-        file_set_error(errno);
-        fseek(file->self, position, SEEK_SET);
-        return -1;
-    }
-    if (fseek(file->self, position, SEEK_SET) != 0) {
-        file_set_error(errno);
-        return -1;
-    }
-    return size;
 }
 
 #ifdef __linux__
@@ -494,6 +257,243 @@ bool (file_delete_if_exists)(PathView path) {
     #endif
     file_set_error(errno);
     return false;
+}
+
+struct FileStream {
+    FILE* self;
+};
+
+static const char* file_open_modes(int modes) {
+    const bool read = modes & FILE_READ;
+    const bool write = modes & FILE_WRITE;
+    const bool append = modes & FILE_APPEND;
+    const bool truncate = modes & FILE_TRUNCATE;
+
+    if (read && !write && !append) {
+        return "r";
+    }
+    if (!read && write && !append) {
+        return "w";
+    }
+    if (!read && write && append) {
+        return "a";
+    }
+    if (read && write && !append && !truncate) {
+        return "r+";
+    }
+    if (read && write && !append && truncate) {
+        return "w+";
+    }
+    if (read && write && append) {
+        return "a+";
+    }
+    set_error(ILLEGAL_ARGUMENT_ERROR, "unknown file open modes");
+    return nullptr;
+}
+
+static FileStream* file_new(FILE* handle) {
+    if (!handle) {
+        file_set_error(errno);
+        return nullptr;
+    }
+    FileStream* file = memory_try_alloc(sizeof(FileStream));
+    if (!file) {
+        fclose(handle);
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory to create the file object");
+        return nullptr;
+    }
+    file->self = handle;
+    return file;
+}
+
+FileStream* (file_open)(PathView path, FileOpenOption modes) {
+    if (require_non_null(path.data)) return nullptr;
+    const char* raw_modes = file_open_modes(modes);
+
+    if (!raw_modes) {
+        return nullptr;
+    }
+    return file_new(fopen(path.data, raw_modes));
+}
+
+FileStream* file_open_temporary(void) {
+    return file_new(tmpfile());
+}
+
+void file_close(FileStream* file) {
+    if (require_non_null(file)) return;
+
+    if (fclose(file->self) == EOF) {
+        file_set_error(errno);
+        return;
+    }
+    memory_dealloc(file);
+}
+
+bytes file_read(FileStream* file, void* buffer, bytes size) {
+    if (require_non_null(file)) return 0;
+    if (require_non_null(buffer)) return 0;
+
+    const bytes read = fread(buffer, 1, size, file->self);
+
+    if (read < size && ferror(file->self)) {
+        file_set_error(errno);
+    }
+    return read;
+}
+
+int file_read_char(FileStream* file) {
+    if (require_non_null(file)) return -1;
+
+    const int c = fgetc(file->self);
+
+    if (c == EOF && ferror(file->self)) {
+        file_set_error(errno);
+    }
+    return c;
+}
+
+String (file_read_line)(FileStream* file, char* buffer, bytes size) {
+    if (require_non_null(file)) return nullptr;
+    if (require_non_null(buffer)) return nullptr;
+
+    const char* line = fgets(buffer, (int) size, file->self);
+    if (!line && ferror(file->self)) {
+        file_set_error(errno);
+        return nullptr;
+    }
+    return line ? string_new(line) : nullptr;
+}
+
+bytes file_write(FileStream* file, const void* buffer, bytes size) {
+    if (require_non_null(file)) return -1;
+    if (require_non_null(buffer)) return -1;
+
+    const bytes written = fwrite(buffer, 1, size, file->self);
+
+    if (written < size && ferror(file->self)) {
+        file_set_error(errno);
+    }
+    return written;
+}
+
+int file_write_char(FileStream* file, int character) {
+    if (require_non_null(file)) return -1;
+
+    const int c = fputc(character, file->self);
+
+    if (c < 0) {
+        file_set_error(errno);
+    }
+    return c;
+}
+
+int (file_write_string)(FileStream* file, StringView string, ...) {
+    if (require_non_null(file)) return -1;
+    if (require_non_null(string.data)) return -1;
+
+    va_list parameters = {};
+    va_start(parameters, string);
+
+    const int bytes = vfprintf(file->self, string.data, parameters);
+    va_end(parameters);
+
+    if (bytes < 0) {
+        file_set_error(errno);
+    }
+    return bytes;
+}
+
+int (file_write_string_variadic)(FileStream* file, StringView string, va_list parameters) {
+    if (require_non_null(file)) return -1;
+    if (require_non_null(string.data)) return -1;
+
+    const int bytes = vfprintf(file->self, string.data, parameters);
+    if (bytes < 0) {
+        file_set_error(errno);
+    }
+    return bytes;
+}
+
+void file_seek(FileStream* file, long offset, FileSeekOrigin origin) {
+    if (require_non_null(file)) return;
+
+    if (fseek(file->self, offset, origin) != 0) {
+        file_set_error(errno);
+    }
+}
+
+long file_position(FileStream* file) {
+    if (require_non_null(file)) return -1;
+
+    const long position = ftell(file->self);
+
+    if (position == -1L) {
+        file_set_error(errno);
+    }
+    return position;
+}
+
+void file_rewind(FileStream* file) {
+    if (require_non_null(file)) return;
+
+    if (fseek(file->self, 0L, SEEK_SET) != 0) {
+        file_set_error(errno);
+    }
+}
+
+bool file_at_end(FileStream* file) {
+    if (require_non_null(file)) return false;
+
+    return feof(file->self);
+}
+
+void file_flush(FileStream* file) {
+    if (require_non_null(file)) return;
+
+    if (fflush(file->self) == EOF) {
+        file_set_error(errno);
+    }
+}
+
+#ifdef __linux__
+
+#include <unistd.h>
+
+void file_truncate(FileStream* file, bytes size) {
+    if (require_non_null(file)) return;
+
+    if (ftruncate(fileno(file->self), (off_t) size) == -1) {
+        file_set_error(errno);
+    }
+}
+
+#endif
+
+bytes file_size(FileStream* file) {
+    if (require_non_null(file)) return -1;
+
+    const long position = ftell(file->self);
+    if (position == -1L) {
+        file_set_error(errno);
+        return -1;
+    }
+    if (fseek(file->self, 0, SEEK_END) != 0) {
+        file_set_error(errno);
+        return -1;
+    }
+
+    const long size = ftell(file->self);
+    if (size == -1L) {
+        file_set_error(errno);
+        fseek(file->self, position, SEEK_SET);
+        return -1;
+    }
+    if (fseek(file->self, position, SEEK_SET) != 0) {
+        file_set_error(errno);
+        return -1;
+    }
+    return size;
 }
 
 Path (path_file_name)(PathView path) {

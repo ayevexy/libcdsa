@@ -56,82 +56,6 @@ static void test_file_list_directory(void) {
     file_delete("test_dir");
 }
 
-static void test_file_open_temporary(void) {
-    // when
-    File* file = file_open_temporary();
-    // then
-    TEST_ASSERT_NOT_NULL(file);
-    // clean up
-    file_close(file);
-}
-
-static void test_file_read_and_write_data(void) {
-    // given
-    File* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
-    uint8 input[] = { 1, 2, 3, 4, 5 };
-    uint8 output[] = { 0, 0, 0, 0, 0 };
-    // when
-    file_write(file, input, 5);
-    file_rewind(file);
-    file_read(file, output, 5);
-    // then
-    TEST_ASSERT_EQUAL_UINT8_ARRAY(input, output, 5);
-    // clean up
-    file_close(file);
-    file_delete(file_name);
-}
-
-static void test_file_read_and_write_char(void) {
-    // given
-    File* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
-    char self = file_write_char(file, 'a');
-    file_rewind(file);
-    // when
-    char c = file_read_char(file);
-    // then
-    TEST_ASSERT_EQUAL('a', c);
-    TEST_ASSERT_EQUAL('a', self);
-    // clean up
-    file_close(file);
-    file_delete(file_name);
-}
-
-static void test_file_read_line_and_write_string(void) {
-    // given
-    File* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
-    int chars = file_write_string(file, "Hello World!\n");
-    file_rewind(file);
-    // when
-    String string = file_read_line(file);
-    String end_of_file = file_read_line(file);
-    // then
-    TEST_ASSERT_EQUAL_STRING("Hello World!\n", string_data(string));
-    TEST_ASSERT_EQUAL(chars, 13);
-    TEST_ASSERT_NULL(end_of_file);
-    // clean up
-    string_destroy(&string);
-    file_close(file);
-    file_delete(file_name);
-}
-
-#ifdef __linux__
-
-static void test_file_truncate(void) {
-    // given
-    File* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
-    file_write_string(file, "Hello World!\n");
-    file_rewind(file);
-    // when
-    file_truncate(file, 0);
-    // then
-    TEST_ASSERT_EQUAL(0, file_size(file));
-    // clean up
-    file_close(file);
-    file_delete(file_name);
-}
-
-#endif
-
 static void test_file_exists(void) {
     // given
     file_create(file_name);
@@ -142,24 +66,11 @@ static void test_file_exists(void) {
     file_delete(file_name);
 }
 
-static void test_file_size(void) {
-    // given
-    File* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
-    file_write_string(file, "Hello World!\n");
-    // when
-    bytes size = file_size(file);
-    // then
-    TEST_ASSERT_EQUAL(13, size);
-    // clean up
-    file_close(file);
-    file_delete(file_name);
-}
-
 #ifdef __linux__
 
 static void test_file_info(void) {
     // given
-    File* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    FileStream* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
     file_write_string(file, "Hello World!\n");
     file_close(file);
     // when
@@ -175,13 +86,13 @@ static void test_file_info(void) {
 
 static void test_file_copy(void) {
     // given
-    File* source = file_open("source.txt", FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    FileStream* source = file_open("source.txt", FILE_READ | FILE_WRITE | FILE_TRUNCATE);
     file_write_string(source, "Hello World!\n");
     file_close(source);
     // when
     file_copy("source.txt", "destination.txt");
     // then
-    File* destination = file_open("destination.txt", FILE_READ);
+    FileStream* destination = file_open("destination.txt", FILE_READ);
     String string = file_read_line(destination);
     TEST_ASSERT_EQUAL_STRING("Hello World!\n", string_data(string));
     // clean up
@@ -220,6 +131,95 @@ static void test_file_delete_if_exists(void) {
     // then
     TEST_ASSERT_TRUE(file_delete_if_exists(file_name));
     TEST_ASSERT_FALSE(file_delete_if_exists("nonexistent.txt"));
+}
+
+static void test_file_open_temporary(void) {
+    // when
+    FileStream* file = file_open_temporary();
+    // then
+    TEST_ASSERT_NOT_NULL(file);
+    // clean up
+    file_close(file);
+}
+
+static void test_file_read_and_write_data(void) {
+    // given
+    FileStream* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    uint8 input[] = { 1, 2, 3, 4, 5 };
+    uint8 output[] = { 0, 0, 0, 0, 0 };
+    // when
+    file_write(file, input, 5);
+    file_rewind(file);
+    file_read(file, output, 5);
+    // then
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(input, output, 5);
+    // clean up
+    file_close(file);
+    file_delete(file_name);
+}
+
+static void test_file_read_and_write_char(void) {
+    // given
+    FileStream* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    char self = file_write_char(file, 'a');
+    file_rewind(file);
+    // when
+    char c = file_read_char(file);
+    // then
+    TEST_ASSERT_EQUAL('a', c);
+    TEST_ASSERT_EQUAL('a', self);
+    // clean up
+    file_close(file);
+    file_delete(file_name);
+}
+
+static void test_file_read_line_and_write_string(void) {
+    // given
+    FileStream* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    int chars = file_write_string(file, "Hello World!\n");
+    file_rewind(file);
+    // when
+    String string = file_read_line(file);
+    String end_of_file = file_read_line(file);
+    // then
+    TEST_ASSERT_EQUAL_STRING("Hello World!\n", string_data(string));
+    TEST_ASSERT_EQUAL(chars, 13);
+    TEST_ASSERT_NULL(end_of_file);
+    // clean up
+    string_destroy(&string);
+    file_close(file);
+    file_delete(file_name);
+}
+
+#ifdef __linux__
+
+static void test_file_truncate(void) {
+    // given
+    FileStream* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    file_write_string(file, "Hello World!\n");
+    file_rewind(file);
+    // when
+    file_truncate(file, 0);
+    // then
+    TEST_ASSERT_EQUAL(0, file_size(file));
+    // clean up
+    file_close(file);
+    file_delete(file_name);
+}
+
+#endif
+
+static void test_file_size(void) {
+    // given
+    FileStream* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    file_write_string(file, "Hello World!\n");
+    // when
+    bytes size = file_size(file);
+    // then
+    TEST_ASSERT_EQUAL(13, size);
+    // clean up
+    file_close(file);
+    file_delete(file_name);
 }
 
 static void test_path_file_name(void) {
@@ -451,15 +451,7 @@ int main(void) {
     RUN_TEST(test_file_create);
     RUN_TEST(test_file_create_directory);
     RUN_TEST(test_file_list_directory);
-    RUN_TEST(test_file_open_temporary);
-    RUN_TEST(test_file_read_and_write_data);
-    RUN_TEST(test_file_read_and_write_char);
-    RUN_TEST(test_file_read_line_and_write_string);
-#ifdef __linux__
-    RUN_TEST(test_file_truncate);
-#endif
     RUN_TEST(test_file_exists);
-    RUN_TEST(test_file_size);
 #ifdef __linux__
     RUN_TEST(test_file_info);
 #endif
@@ -467,6 +459,15 @@ int main(void) {
     RUN_TEST(test_file_move);
     RUN_TEST(test_file_delete);
     RUN_TEST(test_file_delete_if_exists);
+
+    RUN_TEST(test_file_open_temporary);
+    RUN_TEST(test_file_read_and_write_data);
+    RUN_TEST(test_file_read_and_write_char);
+    RUN_TEST(test_file_read_line_and_write_string);
+#ifdef __linux__
+    RUN_TEST(test_file_truncate);
+#endif
+    RUN_TEST(test_file_size);
 
     RUN_TEST(test_path_file_name);
     RUN_TEST(test_path_extension);

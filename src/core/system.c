@@ -12,18 +12,18 @@
 #include <string.h>
 #include <time.h>
 
-struct File {
+struct FileStream {
     FILE* self;
 };
 
-static File* system_input_stream;
+static FileStream* system_input_stream;
 
-static File* system_output_stream;
+static FileStream* system_output_stream;
 
-static File* system_error_stream;
+static FileStream* system_error_stream;
 
-File* system_input(void) {
-    static File system_standard_input_stream;
+FileStream* system_input(void) {
+    static FileStream system_standard_input_stream;
 
     if (!system_input_stream) {
         system_standard_input_stream.self = stdin;
@@ -32,13 +32,13 @@ File* system_input(void) {
     return system_input_stream;
 }
 
-void system_change_input(File* input) {
+void system_change_input(FileStream* input) {
     if (require_non_null(input)) return;
     system_input_stream = input;
 }
 
-File* system_output(void) {
-    static File system_standard_output_stream;
+FileStream* system_output(void) {
+    static FileStream system_standard_output_stream;
 
     if (!system_output_stream) {
         system_standard_output_stream.self = stdout;
@@ -47,13 +47,13 @@ File* system_output(void) {
     return system_output_stream;
 }
 
-void system_change_output(File* output) {
+void system_change_output(FileStream* output) {
     if (require_non_null(output)) return;
     system_output_stream = output;
 }
 
-File* system_error(void) {
-    static File system_standard_error_stream;
+FileStream* system_error(void) {
+    static FileStream system_standard_error_stream;
 
     if (!system_error_stream) {
         system_standard_error_stream.self = stderr;
@@ -62,7 +62,7 @@ File* system_error(void) {
     return system_error_stream;
 }
 
-void system_change_error(File* error) {
+void system_change_error(FileStream* error) {
     if (require_non_null(error)) return;
     system_error_stream = error;
 }

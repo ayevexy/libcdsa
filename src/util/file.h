@@ -16,11 +16,6 @@ typedef struct StringView StringView;
 #define Array(T) T*
 
 /**
- * @brief Represents a file.
- */
-typedef struct File File;
-
-/**
  * @brief File system error constants.
  */
 extern const Error FILE_SYSTEM_ERROR;
@@ -96,251 +91,6 @@ Array(Path) (file_list_directory)(PathView path);
 #endif
 
 /**
- * @brief A bitmask enum representing the file opening modes.
- */
-typedef enum {
-    FILE_READ         = 1 << 0,
-    FILE_WRITE        = 1 << 1,
-    FILE_APPEND       = 1 << 2,
-    FILE_TRUNCATE     = 1 << 3
-} FileOpenOption;
-
-/**
- * @brief Opens a file.
- *
- * @param path the file path
- * @param modes the file opening modes
- *
- * @return the opened file, or nullptr if the operation fails
- *
- * @exception NULL_POINTER_ERROR if path or modes is null
- * @exception ILLEGAL_ARGUMENT_ERROR if the file open modes is unknown
- * @exception FILE_NOT_FOUND_ERROR if the file does not exist
- * @exception FILE_ACCESS_DENIED_ERROR if access to the file is denied
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the file object fails
- */
-#define file_open(path, modes) file_open(path_view(path), modes)
-
-File* (file_open)(PathView path, FileOpenOption modes);
-
-/**
- * @brief Creates and opens a temporary file.
- *
- * @return the created temporary file, or nullptr if the operation fails
- *
- * @exception FILE_ACCESS_DENIED_ERROR if access to the temporary file is denied
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the file object fails
- */
-File* file_open_temporary(void);
-
-/**
- * @brief Closes a file.
- *
- * @param file the file to close
- *
- * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- */
-void file_close(File* file);
-
-/**
- * @brief Reads data from a file.
- *
- * @param file the file to read from
- * @param buffer the buffer to store the data
- * @param size the number of bytes to read
- *
- * @return the number of bytes read
- *
- * @exception NULL_POINTER_ERROR if file or buffer is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- */
-bytes file_read(File* file, void* buffer, bytes size);
-
-/**
- * @brief Reads a character from a file.
- *
- * @param file the file to read from
- *
- * @return the character read, or EOF if the operation fails
- *
- * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- */
-int file_read_char(File* file);
-
-/**
- * @brief Reads a string line from a file.
- *
- * @param file the file to read from
- * @param ... optional buffer size
- *
- * @return the line as a string, or nullptr on EOF or failure
- *
- * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the string fails
- */
-#define file_read_line(file, ...) file_read_line_(file, __VA_OPT__(__VA_ARGS__,) 256, __VA_ARGS__)
-
-#define file_read_line_(file, size, ...) file_read_line(file, (char[size]){}, size)
-
-String (file_read_line)(File* file, char* buffer, bytes size);
-
-/**
- * @brief Writes data to a file.
- *
- * @param file the file to write to
- * @param buffer the data to write
- * @param size the number of bytes to write
- *
- * @return the number of bytes written
- *
- * @exception NULL_POINTER_ERROR if file or buffer is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- */
-bytes file_write(File* file, const void* buffer, bytes size);
-
-/**
- * @brief Writes a character to a file.
- *
- * @param file the file to write to
- * @param character the character to write
- *
- * @return the character written, or EOF if the operation fails
- *
- * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- */
-int file_write_char(File* file, int character);
-
-/**
- * @brief Writes a formatted string to a file.
- *
- * @param file the file to write to
- * @param string the string format
- * @param ... optional arguments
- *
- * @return the number of characters written, or a negative value if the operation fails
- *
- * @exception NULL_POINTER_ERROR if file or string.data is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- */
-#define file_write_string(file, string, ...) file_write_string(file, string_view(string) __VA_OPT__(,) __VA_ARGS__)
-
-int (file_write_string)(File* file, StringView string, ...);
-
-/**
- * @brief Writes a formatted string to a file.
- *
- * @param file the file to write to
- * @param string the string format
- * @param parameters optional arguments
- *
- * @return the number of characters written, or a negative value if the operation fails
- *
- * @exception NULL_POINTER_ERROR if file or string.data is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- */
-#define file_write_string_variadic(file, string, parameters) file_write_string_variadic(file, string_view(string), parameters)
-
-int (file_write_string_variadic)(File* file, StringView string, va_list parameters);
-
-/**
- * @brief Enumeration of file seek origins.
- */
-typedef enum {
-    FILE_SEEK_BEGIN,
-    FILE_SEEK_CURRENT,
-    FILE_SEEK_END
-} FileSeekOrigin;
-
-/**
- * @brief Changes the file position.
- *
- * @param file the file whose position to change
- * @param offset the offset from the origin
- * @param origin the position from which the offset is calculated
- *
- * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- */
-void file_seek(File* file, long offset, FileSeekOrigin origin);
-
-/**
- * @brief Gets the current file position.
- *
- * @param file the file whose position to get
- *
- * @return the current file position, or -1 if the operation fails
- *
- * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- */
-long file_position(File* file);
-
-/**
- * @brief Resets the file position to the beginning.
- *
- * @param file the file to rewind
- *
- * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- */
-void file_rewind(File* file);
-
-/**
- * @brief Checks whether the end of the file has been reached.
- *
- * @param file the file to check
- *
- * @return true if the end of the file has been reached, false otherwise
- *
- * @exception NULL_POINTER_ERROR if file is null
- */
-bool file_at_end(File* file);
-
-/**
- * @brief Flushes the file.
- *
- * @param file the file to flush
- *
- * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- */
-void file_flush(File* file);
-
-#ifdef __linux__
-
-/**
- * @brief Changes the size of a file.
- *
- * @param file the file to truncate
- * @param size the new file size in bytes
- *
- * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- */
-void file_truncate(File* file, bytes size);
-
-#endif
-
-/**
  * @brief Checks whether a file exists.
  *
  * @param path the file path
@@ -354,19 +104,6 @@ void file_truncate(File* file, bytes size);
 #define file_exists(path) file_exists(path_view(path))
 
 bool (file_exists)(PathView path);
-
-/**
- * @brief Retrieves the size of a file.
- *
- * @param file the file
- *
- * @return the size in bytes, or -1 if the operation fails
- *
- * @exception NULL_POINTER_ERROR if file is null
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
- */
-bytes file_size(File* file);
 
 #ifdef __linux__
 
@@ -463,6 +200,269 @@ void (file_delete)(PathView path);
 #define file_delete_if_exists(path) file_delete_if_exists(path_view(path))
 
 bool (file_delete_if_exists)(PathView path);
+
+/**
+ * @brief A bitmask enum representing the file opening modes.
+ */
+typedef enum {
+    FILE_READ         = 1 << 0,
+    FILE_WRITE        = 1 << 1,
+    FILE_APPEND       = 1 << 2,
+    FILE_TRUNCATE     = 1 << 3
+} FileOpenOption;
+
+/**
+ * @brief Represents a file stream.
+ */
+typedef struct FileStream FileStream;
+
+/**
+ * @brief Opens a file.
+ *
+ * @param path the file path
+ * @param modes the file opening modes
+ *
+ * @return the opened file, or nullptr if the operation fails
+ *
+ * @exception NULL_POINTER_ERROR if path or modes is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if the file open modes is unknown
+ * @exception FILE_NOT_FOUND_ERROR if the file does not exist
+ * @exception FILE_ACCESS_DENIED_ERROR if access to the file is denied
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the file object fails
+ */
+#define file_open(path, modes) file_open(path_view(path), modes)
+
+FileStream* (file_open)(PathView path, FileOpenOption modes);
+
+/**
+ * @brief Creates and opens a temporary file.
+ *
+ * @return the created temporary file, or nullptr if the operation fails
+ *
+ * @exception FILE_ACCESS_DENIED_ERROR if access to the temporary file is denied
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the file object fails
+ */
+FileStream* file_open_temporary(void);
+
+/**
+ * @brief Closes a file.
+ *
+ * @param file the file to close
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ */
+void file_close(FileStream* file);
+
+/**
+ * @brief Reads data from a file.
+ *
+ * @param file the file to read from
+ * @param buffer the buffer to store the data
+ * @param size the number of bytes to read
+ *
+ * @return the number of bytes read
+ *
+ * @exception NULL_POINTER_ERROR if file or buffer is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ */
+bytes file_read(FileStream* file, void* buffer, bytes size);
+
+/**
+ * @brief Reads a character from a file.
+ *
+ * @param file the file to read from
+ *
+ * @return the character read, or EOF if the operation fails
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ */
+int file_read_char(FileStream* file);
+
+/**
+ * @brief Reads a string line from a file.
+ *
+ * @param file the file to read from
+ * @param ... optional buffer size
+ *
+ * @return the line as a string, or nullptr on EOF or failure
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the string fails
+ */
+#define file_read_line(file, ...) file_read_line_(file, __VA_OPT__(__VA_ARGS__,) 256, __VA_ARGS__)
+
+#define file_read_line_(file, size, ...) file_read_line(file, (char[size]){}, size)
+
+String (file_read_line)(FileStream* file, char* buffer, bytes size);
+
+/**
+ * @brief Writes data to a file.
+ *
+ * @param file the file to write to
+ * @param buffer the data to write
+ * @param size the number of bytes to write
+ *
+ * @return the number of bytes written
+ *
+ * @exception NULL_POINTER_ERROR if file or buffer is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ */
+bytes file_write(FileStream* file, const void* buffer, bytes size);
+
+/**
+ * @brief Writes a character to a file.
+ *
+ * @param file the file to write to
+ * @param character the character to write
+ *
+ * @return the character written, or EOF if the operation fails
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ */
+int file_write_char(FileStream* file, int character);
+
+/**
+ * @brief Writes a formatted string to a file.
+ *
+ * @param file the file to write to
+ * @param string the string format
+ * @param ... optional arguments
+ *
+ * @return the number of characters written, or a negative value if the operation fails
+ *
+ * @exception NULL_POINTER_ERROR if file or string.data is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ */
+#define file_write_string(file, string, ...) file_write_string(file, string_view(string) __VA_OPT__(,) __VA_ARGS__)
+
+int (file_write_string)(FileStream* file, StringView string, ...);
+
+/**
+ * @brief Writes a formatted string to a file.
+ *
+ * @param file the file to write to
+ * @param string the string format
+ * @param parameters optional arguments
+ *
+ * @return the number of characters written, or a negative value if the operation fails
+ *
+ * @exception NULL_POINTER_ERROR if file or string.data is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ */
+#define file_write_string_variadic(file, string, parameters) file_write_string_variadic(file, string_view(string), parameters)
+
+int (file_write_string_variadic)(FileStream* file, StringView string, va_list parameters);
+
+/**
+ * @brief Enumeration of file seek origins.
+ */
+typedef enum {
+    FILE_SEEK_BEGIN,
+    FILE_SEEK_CURRENT,
+    FILE_SEEK_END
+} FileSeekOrigin;
+
+/**
+ * @brief Changes the file position.
+ *
+ * @param file the file whose position to change
+ * @param offset the offset from the origin
+ * @param origin the position from which the offset is calculated
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ */
+void file_seek(FileStream* file, long offset, FileSeekOrigin origin);
+
+/**
+ * @brief Gets the current file position.
+ *
+ * @param file the file whose position to get
+ *
+ * @return the current file position, or -1 if the operation fails
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ */
+long file_position(FileStream* file);
+
+/**
+ * @brief Resets the file position to the beginning.
+ *
+ * @param file the file to rewind
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ */
+void file_rewind(FileStream* file);
+
+/**
+ * @brief Checks whether the end of the file has been reached.
+ *
+ * @param file the file to check
+ *
+ * @return true if the end of the file has been reached, false otherwise
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ */
+bool file_at_end(FileStream* file);
+
+/**
+ * @brief Flushes the file.
+ *
+ * @param file the file to flush
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ */
+void file_flush(FileStream* file);
+
+#ifdef __linux__
+
+/**
+ * @brief Changes the size of a file.
+ *
+ * @param file the file to truncate
+ * @param size the new file size in bytes
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ */
+void file_truncate(FileStream* file, bytes size);
+
+#endif
+
+/**
+ * @brief Retrieves the size of a file.
+ *
+ * @param file the file
+ *
+ * @return the size in bytes, or -1 if the operation fails
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
+ * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ */
+bytes file_size(FileStream* file);
 
 /**
  * @brief Creates a path by copying the specified string.

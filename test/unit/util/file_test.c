@@ -5,10 +5,8 @@
 
 #include "unity.h"
 
-static const char* file_name = "test_file.txt";
-
 void setUp(void) {
-    file_delete_if_exists(file_name);
+    file_delete_if_exists("test_file.txt");
     file_delete_if_exists("test_dir/file_1.txt");
     file_delete_if_exists("test_dir/file_2.txt");
     file_delete_if_exists("test_dir");
@@ -22,23 +20,17 @@ void tearDown(void) {
 
 static void test_file_create(void) {
     // when
-    file_create(file_name);
-    // then
-    TEST_ASSERT_TRUE(file_exists(file_name));
-    // clean up
-    file_delete(file_name);
-}
-
-static void test_file_create_directory(void) {
-    // when
+    file_create("test_file.txt");
     file_create("test_dir/");
     // then
+    TEST_ASSERT_TRUE(file_exists("test_file.txt"));
     TEST_ASSERT_TRUE(file_exists("test_dir"));
     // clean up
+    file_delete("test_file.txt");
     file_delete("test_dir");
 }
 
-static void test_file_list_directory(void) {
+static void test_file_list(void) {
     // given
     file_create("test_dir/");
     file_create("test_dir/file_1.txt");
@@ -58,23 +50,23 @@ static void test_file_list_directory(void) {
 
 static void test_file_exists(void) {
     // given
-    file_create(file_name);
+    file_create("test_file.txt");
     // then
-    TEST_ASSERT_TRUE(file_exists(file_name));
+    TEST_ASSERT_TRUE(file_exists("test_file.txt"));
     TEST_ASSERT_FALSE(file_exists("nonexistent.txt"));
     // clean up
-    file_delete(file_name);
+    file_delete("test_file.txt");
 }
 
 #ifdef __linux__
 
 static void test_file_info(void) {
     // given
-    FileStream* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    FileStream* file = file_open("test_file.txt", FILE_READ | FILE_WRITE | FILE_TRUNCATE);
     file_write_string(file, "Hello World!\n");
     file_close(file);
     // when
-    FileInfo file_metadata = file_info(file_name);
+    FileInfo file_metadata = file_info("test_file.txt");
     // then
     TEST_ASSERT_EQUAL(13, file_metadata.size);
     TEST_ASSERT_TRUE(file_metadata.is_regular);
@@ -104,32 +96,30 @@ static void test_file_copy(void) {
 
 static void test_file_move(void) {
     // given
-    const char* new_file_name = "new_file.txt";
-    // and
-    file_create(file_name);
+    file_create("test_file.txt");
     // when
-    file_move(file_name, new_file_name);
+    file_move("test_file.txt", "new_test_file.txt");
     // then
-    TEST_ASSERT_FALSE(file_exists(file_name));
-    TEST_ASSERT_TRUE(file_exists(new_file_name));
+    TEST_ASSERT_FALSE(file_exists("test_file.txt"));
+    TEST_ASSERT_TRUE(file_exists("new_test_file.txt"));
     // clean up
-    file_delete(new_file_name);
+    file_delete("new_test_file.txt");
 }
 
 static void test_file_delete(void) {
     // given
-    file_create(file_name);
+    file_create("test_file.txt");
     // when
-    file_delete(file_name);
+    file_delete("test_file.txt");
     // then
-    TEST_ASSERT_FALSE(file_exists(file_name));
+    TEST_ASSERT_FALSE(file_exists("test_file.txt"));
 }
 
 static void test_file_delete_if_exists(void) {
     // given
-    file_create(file_name);
+    file_create("test_file.txt");
     // then
-    TEST_ASSERT_TRUE(file_delete_if_exists(file_name));
+    TEST_ASSERT_TRUE(file_delete_if_exists("test_file.txt"));
     TEST_ASSERT_FALSE(file_delete_if_exists("nonexistent.txt"));
 }
 
@@ -144,7 +134,7 @@ static void test_file_open_temporary(void) {
 
 static void test_file_read_and_write_data(void) {
     // given
-    FileStream* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    FileStream* file = file_open("test_file.txt", FILE_READ | FILE_WRITE | FILE_TRUNCATE);
     uint8 input[] = { 1, 2, 3, 4, 5 };
     uint8 output[] = { 0, 0, 0, 0, 0 };
     // when
@@ -155,12 +145,12 @@ static void test_file_read_and_write_data(void) {
     TEST_ASSERT_EQUAL_UINT8_ARRAY(input, output, 5);
     // clean up
     file_close(file);
-    file_delete(file_name);
+    file_delete("test_file.txt");
 }
 
 static void test_file_read_and_write_char(void) {
     // given
-    FileStream* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    FileStream* file = file_open("test_file.txt", FILE_READ | FILE_WRITE | FILE_TRUNCATE);
     char self = file_write_char(file, 'a');
     file_rewind(file);
     // when
@@ -170,12 +160,12 @@ static void test_file_read_and_write_char(void) {
     TEST_ASSERT_EQUAL('a', self);
     // clean up
     file_close(file);
-    file_delete(file_name);
+    file_delete("test_file.txt");
 }
 
 static void test_file_read_line_and_write_string(void) {
     // given
-    FileStream* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    FileStream* file = file_open("test_file.txt", FILE_READ | FILE_WRITE | FILE_TRUNCATE);
     int chars = file_write_string(file, "Hello World!\n");
     file_rewind(file);
     // when
@@ -188,14 +178,14 @@ static void test_file_read_line_and_write_string(void) {
     // clean up
     string_destroy(&string);
     file_close(file);
-    file_delete(file_name);
+    file_delete("test_file.txt");
 }
 
 #ifdef __linux__
 
 static void test_file_truncate(void) {
     // given
-    FileStream* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    FileStream* file = file_open("test_file.txt", FILE_READ | FILE_WRITE | FILE_TRUNCATE);
     file_write_string(file, "Hello World!\n");
     file_rewind(file);
     // when
@@ -204,14 +194,14 @@ static void test_file_truncate(void) {
     TEST_ASSERT_EQUAL(0, file_size(file));
     // clean up
     file_close(file);
-    file_delete(file_name);
+    file_delete("test_file.txt");
 }
 
 #endif
 
 static void test_file_size(void) {
     // given
-    FileStream* file = file_open(file_name, FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    FileStream* file = file_open("test_file.txt", FILE_READ | FILE_WRITE | FILE_TRUNCATE);
     file_write_string(file, "Hello World!\n");
     // when
     bytes size = file_size(file);
@@ -219,7 +209,7 @@ static void test_file_size(void) {
     TEST_ASSERT_EQUAL(13, size);
     // clean up
     file_close(file);
-    file_delete(file_name);
+    file_delete("test_file.txt");
 }
 
 static void test_path_file_name(void) {
@@ -449,8 +439,7 @@ static void test_path_relativize(void) {
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_file_create);
-    RUN_TEST(test_file_create_directory);
-    RUN_TEST(test_file_list_directory);
+    RUN_TEST(test_file_list);
     RUN_TEST(test_file_exists);
 #ifdef __linux__
     RUN_TEST(test_file_info);

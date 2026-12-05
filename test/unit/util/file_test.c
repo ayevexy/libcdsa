@@ -31,7 +31,7 @@ static void test_file_create(void) {
 
 static void test_file_create_directory(void) {
     // when
-    file_create_directory("test_dir");
+    file_create("test_dir/");
     // then
     TEST_ASSERT_TRUE(file_exists("test_dir"));
     // clean up
@@ -40,11 +40,11 @@ static void test_file_create_directory(void) {
 
 static void test_file_list_directory(void) {
     // given
-    file_create_directory("test_dir");
+    file_create("test_dir/");
     file_create("test_dir/file_1.txt");
     file_create("test_dir/file_2.txt");
     // when
-    Array(String) files = file_list_directory("test_dir");
+    Array(String) files = file_list("test_dir");
     // then
     TEST_ASSERT_EQUAL(2, array_length(files));
     TEST_ASSERT_EQUAL_STRING("file_2.txt", string_data(files[0]));

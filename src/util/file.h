@@ -38,32 +38,23 @@ typedef String Path;
 typedef StringView PathView;
 
 /**
- * @brief Creates a file.
+ * @brief Creates a file or directory.
  *
- * @param path the file path
+ * The path should end with PATH_SEPARATOR to be considered a directory.
+ *
+ * @param path the file/directory path
  *
  * @exception NULL_POINTER_ERROR if path is null
  * @exception FILE_ALREADY_EXISTS_ERROR if the file already exists
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @note Directory creation is only supported on Linux.
  */
 #define file_create(path) file_create(path_view(path))
 
 void (file_create)(PathView path);
 
 #ifdef __linux__
-
-/**
- * @brief Creates a directory.
- *
- * @param path the directory path
- *
- * @exception NULL_POINTER_ERROR if path is null
- * @exception FILE_ALREADY_EXISTS_ERROR if the directory path already exists as a file
- * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
- */
-#define file_create_directory(path) file_create_directory(path_view(path))
-
-void (file_create_directory)(PathView path);
 
 /**
  * @brief Lists the contents of a directory.
@@ -76,9 +67,9 @@ void (file_create_directory)(PathView path);
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the path array fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
-#define file_list_directory(path) file_list_directory(path_view(path))
+#define file_list(path) file_list(path_view(path))
 
-Array(Path) (file_list_directory)(PathView path);
+Array(Path) (file_list)(PathView path);
 
 #endif
 

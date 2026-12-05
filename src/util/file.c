@@ -11,6 +11,15 @@
 #include <errno.h>
 #include <string.h>
 
+#ifdef __linux__
+
+#include <sys/stat.h>
+#include <dirent.h>
+#include <fcntl.h>
+#include <unistd.h>
+
+#endif
+
 const Error FILE_NOT_FOUND_ERROR       = ERROR("FILE_NOT_FOUND_ERROR", "the requested file or directory does not exist");
 const Error FILE_ALREADY_EXISTS_ERROR  = ERROR("FILE_ALREADY_EXISTS_ERROR", "the specified file or directory already exists");
 const Error DIRECTORY_NOT_EMPTY_ERROR  = ERROR("DIRECTORY_NOT_EMPTY_ERROR", "the specified directory is not empty");
@@ -22,12 +31,22 @@ void (file_create)(PathView path) {
         set_error(FILE_ALREADY_EXISTS_ERROR, "file already exists");
         return;
     }
+
+#ifdef __linux__
+    if (path.data[path.length - 1] == PATH_SEPARATOR) {
+        if (mkdir(path.data, 0755) == -1) {
+            switch (errno) {
+                case EEXIST: set_error(FILE_ALREADY_EXISTS_ERROR, "directory path already exists as a file"); break;
+                default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
+            }
+        }
+        return;
+    }
+#endif
+
     FILE* file = fopen(path.data, "w");
     if (!file) {
-        switch (errno) {
-            case EEXIST: set_error(FILE_ALREADY_EXISTS_ERROR, "file already exists"); break;
-            default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
-        }
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
         return;
     }
     fclose(file);
@@ -35,21 +54,7 @@ void (file_create)(PathView path) {
 
 #ifdef __linux__
 
-#include <sys/stat.h>
-#include <dirent.h>
-
-void (file_create_directory)(PathView path) {
-    if (require_non_null(path.data)) return;
-
-    if (mkdir(path.data, 0755) == -1) {
-        switch (errno) {
-            case EEXIST: set_error(FILE_ALREADY_EXISTS_ERROR, "directory path already exists as a file"); break;
-            default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
-        }
-    }
-}
-
-Array(Path) (file_list_directory)(PathView path) {
+Array(Path) (file_list)(PathView path) {
     if (require_non_null(path.data)) return nullptr;
 
     DIR* directory = opendir(path.data);
@@ -122,9 +127,6 @@ bool (file_exists)(PathView path) {
 }
 
 #ifdef __linux__
-
-#include <fcntl.h>
-#include <sys/stat.h>
 
 FileInfo (file_info)(PathView path) {
     if (require_non_null(path.data)) return (FileInfo) {};
@@ -455,8 +457,6 @@ void file_flush(FileStream* file) {
 }
 
 #ifdef __linux__
-
-#include <unistd.h>
 
 void file_truncate(FileStream* file, bytes size) {
     if (require_non_null(file)) return;

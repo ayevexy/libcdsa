@@ -82,13 +82,13 @@ Fundamental abstractions and functionality used throughout the library:
 - [String](src/core/string.h): Built-in custom string implementation.
 - [Functions](src/core/functions.h): Generic function pointer typedefs.
 - [Optional](src/core/optional.h): A container type which may or may not contain a value.
+- [File](src/core/file.h): File handling abstractions.
 - [System](src/core/system.h): Runtime system abstraction.
 
 #### Util
 
 Additional functionality for common programming tasks:
 
-- [File](src/util/file.h): File handling abstractions.
 - [Sync](src/util/sync.h): Thread synchronization abstractions.
 - [Allocators](src/util/allocators.h): Custom memory allocators.
 - [Logging](src/util/logging.h): Simple logging utility.
@@ -632,66 +632,10 @@ int main(void) {
 }
 ```
 
-**System**
-
-```c++
-#include "core/system.h"
-#include "core/string.h"
-
-static void* hello_thread(void*) {
-    system_write_line("I'm a thread!");
-    return nullptr;
-}
-
-int main(void) {
-    // input/output operations
-    system_write_line("What's up?");
-
-    String response = system_read_line();
-    system_write_line(response);
-
-    string_destroy(&response);
-
-    // process management
-    const ProcessId process_id = system_process_start("echo", "I'm a child process!");
-
-    system_process_wait(process_id);
-
-    // multithreading
-    const ThreadId thread_id = system_thread_create(hello_thread);
-
-    system_thread_join(thread_id);
-
-    // environment variables
-    system_set_environment_variable("LIBCDSA_TEST_ENV", "0");
-
-    const char* env = system_get_environment_variable("LIBCDSA_TEST_ENV");
-    system_write_line("LIBCDSA_TEST_ENV: %s", env);
-
-    system_remove_environment_variable("LIBCDSA_TEST_ENV");
-
-    // platform information
-    system_write_line(system_platform_name());
-    system_write_line(system_platform_version());
-    system_write_line(system_platform_architecture());
-
-    // time measurement
-    uint64 milliseconds = system_current_time(); // milliseconds elapsed since the Unix epoch.
-    uint64 nanoseconds = system_elapsed_time(); // nanoseconds suitable for measuring elapsed time.
-
-    system_write_line("%lu", milliseconds); // e.g.: 1795653695275
-    system_write_line("%lu", nanoseconds); // e.g.: 11270299636942
-
-    return 0;
-}
-```
-
-#### Util
-
 **File Operations**
 
 ```c++
-#include "util/file.h"
+#include "core/file.h"
 #include "core/array.h"
 #include "core/string.h"
 #include "core/system.h"
@@ -767,6 +711,62 @@ int main(void) {
     return 0;
 }
 ```
+
+**System**
+
+```c++
+#include "core/system.h"
+#include "core/string.h"
+
+static void* hello_thread(void*) {
+    system_write_line("I'm a thread!");
+    return nullptr;
+}
+
+int main(void) {
+    // input/output operations
+    system_write_line("What's up?");
+
+    String response = system_read_line();
+    system_write_line(response);
+
+    string_destroy(&response);
+
+    // process management
+    const ProcessId process_id = system_process_start("echo", "I'm a child process!");
+
+    system_process_wait(process_id);
+
+    // multithreading
+    const ThreadId thread_id = system_thread_create(hello_thread);
+
+    system_thread_join(thread_id);
+
+    // environment variables
+    system_set_environment_variable("LIBCDSA_TEST_ENV", "0");
+
+    const char* env = system_get_environment_variable("LIBCDSA_TEST_ENV");
+    system_write_line("LIBCDSA_TEST_ENV: %s", env);
+
+    system_remove_environment_variable("LIBCDSA_TEST_ENV");
+
+    // platform information
+    system_write_line(system_platform_name());
+    system_write_line(system_platform_version());
+    system_write_line(system_platform_architecture());
+
+    // time measurement
+    uint64 milliseconds = system_current_time(); // milliseconds elapsed since the Unix epoch.
+    uint64 nanoseconds = system_elapsed_time(); // nanoseconds suitable for measuring elapsed time.
+
+    system_write_line("%lu", milliseconds); // e.g.: 1795653695275
+    system_write_line("%lu", nanoseconds); // e.g.: 11270299636942
+
+    return 0;
+}
+```
+
+#### Util
 
 **Memory Allocators**
 

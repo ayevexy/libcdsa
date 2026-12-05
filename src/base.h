@@ -19,6 +19,7 @@
 #include "core/string.h"
 #include "core/functions.h"
 #include "core/optional.h"
+#include "core/file.h"
 #include "core/system.h"
 
 #endif

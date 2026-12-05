@@ -28,6 +28,7 @@ add_library(${PROJECT_NAME}
         src/core/array.c
         src/core/string.c
         src/core/optional.c
+        src/core/file.c
         src/core/system.c
 
         src/collections/iterator.c
@@ -43,7 +44,6 @@ add_library(${PROJECT_NAME}
         src/collections/deque.c
         src/collections/priority_queue.c
 
-        src/util/file.c
         src/util/sync.c
         src/util/allocators.c
         src/util/logging.c

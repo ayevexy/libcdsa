@@ -74,6 +74,9 @@
 /** @brief Optional value container */
 #include "core/optional.h"
 
+/** @brief Simple file handling abstraction */
+#include "core/file.h"
+
 /** @brief Runtime System abstraction */
 #include "core/system.h"
 
@@ -136,9 +139,6 @@
 
 /** @brief for-each iteration macro utility */
 #include "collections/for_each.h"
-
-/** @brief Simple file handling abstraction */
-#include "util/file.h"
 
 /** @brief Thread synchronization abstractions */
 #include "util/sync.h"

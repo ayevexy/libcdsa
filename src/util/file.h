@@ -87,8 +87,6 @@ Array(Path) (file_list)(PathView path);
 
 bool (file_exists)(PathView path);
 
-#ifdef __linux__
-
 /**
  * @brief Represents a file metadata.
  */
@@ -101,6 +99,8 @@ typedef struct {
     int64 modified_time;
     int64 access_time;
 } FileInfo;
+
+#ifdef __linux__
 
 /**
  * @brief Retrieves the metadata of a file.

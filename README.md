@@ -700,7 +700,7 @@ int main(void) {
     // file operations
     file_create("test_file.txt");
 
-    File* file = file_open("test_file.txt", FILE_READ | FILE_WRITE);
+    FileStream* file = file_open("test_file.txt", FILE_READ | FILE_WRITE);
 
     file_write_string(file, "Hello, World!\n");
     file_rewind(file);
@@ -714,18 +714,18 @@ int main(void) {
     string_destroy(&line);
 
     // directory operations
-    file_create_directory("test_dir");
+    file_create("test_dir/");
 
     file_create("test_dir/file_1.txt");
     file_create("test_dir/file_2.txt");
 
-    Array(Path) files = file_list_directory("test_dir");
+    Array(Path) files = file_list("test_dir");
 
     for (int i = 0; i < array_length(files); i++) {
         system_write_line("%s", string_data(files[i]));
     }
 
-    array_obliterate(&files, string_destroy);
+    array_obliterate(&files, path_destroy);
 
     // more file operations
     bool exists = file_exists("test_dir/file_2.txt");

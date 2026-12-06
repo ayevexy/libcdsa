@@ -12,6 +12,16 @@
 #include <string.h>
 #include <time.h>
 
+#ifdef __linux__
+
+#include <sys/utsname.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <pthread.h>
+
+#endif
+
 struct FileStream {
     FILE* self;
 };
@@ -163,10 +173,6 @@ const char* system_platform_name(void) {
     #endif
 }
 
-#ifdef __linux__
-#include <sys/utsname.h>
-#endif
-
 const char* system_platform_version(void) {
     #ifdef __linux__
         static struct utsname info;
@@ -195,10 +201,6 @@ const char* system_platform_architecture(void) {
 }
 
 #ifdef __linux__
-
-#include <unistd.h>
-#include <sys/wait.h>
-#include <fcntl.h>
 
 static void process_execute(const ProcessOptions* options, int error_pipe[2]) {
     close(error_pipe[0]);
@@ -415,8 +417,6 @@ void system_process_kill(ProcessId process_id) {
         set_error(ILLEGAL_ARGUMENT_ERROR, "no child process exists with the specified id");
     }
 }
-
-#include <pthread.h>
 
 ThreadId (system_thread_create)(void* (*routine)(void*), void* argument) {
     if (require_non_null(routine)) return -1;

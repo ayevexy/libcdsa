@@ -26,55 +26,49 @@ struct FileStream {
     FILE* self;
 };
 
-static FileStream* system_input_stream;
+static FileStream* input_stream = &(FileStream) {};
 
-static FileStream* system_output_stream;
+static FileStream* output_stream = &(FileStream) {};
 
-static FileStream* system_error_stream;
+static FileStream* error_stream = &(FileStream) {};
 
 FileStream* system_input(void) {
-    static FileStream system_standard_input_stream;
-
-    if (!system_input_stream) {
-        system_standard_input_stream.self = stdin;
-        system_input_stream = &system_standard_input_stream;
+    if (!input_stream->self) {
+        input_stream->self = stdin;
     }
-    return system_input_stream;
+    return input_stream;
 }
 
 void system_change_input(FileStream* input) {
     if (require_non_null(input)) return;
-    system_input_stream = input;
+
+    input_stream = input;
 }
 
 FileStream* system_output(void) {
-    static FileStream system_standard_output_stream;
-
-    if (!system_output_stream) {
-        system_standard_output_stream.self = stdout;
-        system_output_stream = &system_standard_output_stream;
+    if (!output_stream->self) {
+        output_stream->self = stdout;
     }
-    return system_output_stream;
+    return output_stream;
 }
 
 void system_change_output(FileStream* output) {
     if (require_non_null(output)) return;
-    system_output_stream = output;
+
+    output_stream = output;
 }
 
 FileStream* system_error(void) {
-    static FileStream system_standard_error_stream;
-
-    if (!system_error_stream) {
-        system_standard_error_stream.self = stderr;
-        system_error_stream = &system_standard_error_stream;
+    if (!error_stream->self) {
+        error_stream->self = stderr;
     }
-    return system_error_stream;
+    return error_stream;
 }
 
 void system_change_error(FileStream* error) {
     if (require_non_null(error)) return;
-    system_error_stream = error;
+
+    error_stream = error;
 }
 
 char system_read(void) {

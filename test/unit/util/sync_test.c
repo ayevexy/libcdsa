@@ -38,8 +38,8 @@ static void* lock_synchronized_increment(void*) {
 
 static void test_simple_lock(void) {
     // given
-    intptr thread_id_1 = system_thread_create(lock_synchronized_increment);
-    intptr thread_id_2 = system_thread_create(lock_synchronized_increment);
+    ThreadId thread_id_1 = system_thread_create(lock_synchronized_increment);
+    ThreadId thread_id_2 = system_thread_create(lock_synchronized_increment);
     // when
     system_thread_join(thread_id_1);
     system_thread_join(thread_id_2);
@@ -71,9 +71,9 @@ static void* writer(void*) {
 
 static void test_read_write_lock(void) {
     // given
-    intptr thread_id_1 = system_thread_create(reader);
-    intptr thread_id_2 = system_thread_create(reader);
-    intptr thread_id_3 = system_thread_create(writer);
+    ThreadId thread_id_1 = system_thread_create(reader);
+    ThreadId thread_id_2 = system_thread_create(reader);
+    ThreadId thread_id_3 = system_thread_create(writer);
     // when
     system_thread_join(thread_id_1);
     system_thread_join(thread_id_2);
@@ -94,8 +94,8 @@ static void* monitor_synchronized_increment(void*) {
 
 static void test_monitor_lock_unlock(void) {
     // given
-    intptr thread_id_1 = system_thread_create(monitor_synchronized_increment);
-    intptr thread_id_2 = system_thread_create(monitor_synchronized_increment);
+    ThreadId thread_id_1 = system_thread_create(monitor_synchronized_increment);
+    ThreadId thread_id_2 = system_thread_create(monitor_synchronized_increment);
     // when
     system_thread_join(thread_id_1);
     system_thread_join(thread_id_2);
@@ -127,8 +127,8 @@ static void* waiting_consumer(void*) {
 
 static void test_monitor_wait_notify(void) {
     // given
-    intptr thread_id_1 = system_thread_create(notifying_producer);
-    intptr thread_id_2 = system_thread_create(waiting_consumer);
+    ThreadId thread_id_1 = system_thread_create(notifying_producer);
+    ThreadId thread_id_2 = system_thread_create(waiting_consumer);
     // when
     system_thread_join(thread_id_1);
     system_thread_join(thread_id_2);
@@ -158,7 +158,7 @@ static void test_semaphore_permits(void) {
 
 static void test_semaphore_blocks_and_unblocks(void) {
     // given
-    intptr thread_id = system_thread_create(acquire_worker);
+    ThreadId thread_id = system_thread_create(acquire_worker);
     // when
     semaphore_release(semaphore);
     system_thread_join(thread_id);
@@ -174,8 +174,8 @@ static void* barrier_work(void*) {
 
 static void test_barrier(void) {
     // given
-    intptr thread_id_1 = system_thread_create(barrier_work);
-    intptr thread_id_2 = system_thread_create(barrier_work);
+    ThreadId thread_id_1 = system_thread_create(barrier_work);
+    ThreadId thread_id_2 = system_thread_create(barrier_work);
     // when
     barrier_wait(barrier);
     // and

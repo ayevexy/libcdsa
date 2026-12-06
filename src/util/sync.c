@@ -307,8 +307,37 @@ void barrier_wait(Barrier* barrier) {
     pthread_barrier_wait(&barrier->barrier);
 }
 
-void once_call(int* once, void (*callback)(void)) {
-    pthread_once(once, callback);
+struct Once {
+    pthread_once_t once;
+};
+
+Once* once_new(void) {
+    Once* once = memory_try_alloc(sizeof(Once));
+
+    if (!once) {
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for once");
+        return nullptr;
+    }
+    once->once = PTHREAD_ONCE_INIT;
+
+    return once;
+}
+
+void once_destroy(Once** once_pointer) {
+    if (require_non_null(once_pointer)) return;
+    if (require_non_null(*once_pointer)) return;
+
+    Once* once = *once_pointer;
+
+    memory_dealloc(once);
+    *once_pointer = nullptr;
+}
+
+void once_call(Once* once, void (*callback)(void)) {
+    if (require_non_null(once)) return;
+    if (require_non_null(callback)) return;
+
+    pthread_once(&once->once, callback);
 }
 
 #endif

@@ -278,19 +278,44 @@ void barrier_wait(Barrier* barrier);
  *
  * @param callback initialization callback associated with the state
  */
-#define DEFINE_ONCE(callback) static int once_##callback;
+#define DECLARE_ONCE(callback) static Once* once_##callback;
+
+typedef struct Once Once;
+
+/**
+ * @brief Initializes the state required for one-time initialization.
+ *
+ * @param callback initialization callback associated with the state
+ *
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the once state fails
+ */
+#define ONCE_INIT(callback) once_##callback = once_new();
+
+Once* once_new(void);
+
+/**
+ * @brief Destroys the state associated with one-time initialization.
+ *
+ * @param callback initialization callback associated with the state
+ *
+ * @exception NULL_POINTER_ERROR if the once state is null
+ */
+#define ONCE_DESTROY(callback) once_destroy(&once_##callback)
+
+void once_destroy(Once** once_pointer);
 
 /**
  * @brief Executes an initialization callback once.
  *
- * The callback is executed at most once for the state declared by
- * DEFINE_ONCE().
+ * The callback is executed at most once for the state declared by `DECLARE_ONCE()`.
  *
  * @param callback initialization callback to execute
+ *
+ * @exception NULL_POINTER_ERROR if the once state or callback is null
  */
-#define initialize_once(callback) once_call(&once_##callback, (callback))
+#define initialize_once(callback) once_call(once_##callback, (callback))
 
-void once_call(int* once, void (*callback)(void));
+void once_call(Once* once, void (*callback)(void));
 
 #endif
 

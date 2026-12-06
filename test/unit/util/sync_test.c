@@ -203,7 +203,7 @@ static void test_barrier(void) {
     thread_id_destroy(&thread_id_2);
 }
 
-DEFINE_ONCE(initializer)
+DECLARE_ONCE(initializer)
 
 static void initializer(void) {
     counter++;
@@ -211,13 +211,16 @@ static void initializer(void) {
 
 static void test_initialize_once(void) {
     // given
-    initialize_once(initializer);
+    ONCE_INIT(initializer);
     // when
+    initialize_once(initializer);
     initialize_once(initializer);
     initialize_once(initializer);
     initialize_once(initializer);
     // then
     TEST_ASSERT_EQUAL(1, counter);
+    // clean up
+    ONCE_DESTROY(initializer);
 }
 
 int main(void) {

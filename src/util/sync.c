@@ -113,29 +113,35 @@ struct Monitor {
 
 Monitor* monitor_new(void) {
     Monitor* monitor = memory_try_alloc(sizeof(Monitor));
+    int status = ENOMEM;
 
     if (!monitor) {
-        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for 'monitor'");
-        return nullptr;
+        goto failure;
     }
 
-    int status = pthread_mutex_init(&monitor->mutex, nullptr);
+    status = pthread_mutex_init(&monitor->mutex, nullptr);
 
     if (status != 0) {
-        memory_dealloc(monitor);
-        set_error(SYNCHRONIZATION_ERROR, "failed to initialize monitor");
-        return nullptr;
+        goto failure;
     }
 
     status = pthread_cond_init(&monitor->condition, nullptr);
 
     if (status != 0) {
         pthread_mutex_destroy(&monitor->mutex);
-        memory_dealloc(monitor);
-        set_error(SYNCHRONIZATION_ERROR, "failed to initialize monitor");
-        return nullptr;
+        goto failure;
     }
     return monitor;
+
+    failure:
+        if (monitor) memory_dealloc(&monitor);
+        switch (status) {
+            case ENOMEM: set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for monitor"); break;
+            case EAGAIN: set_error(RESOURCE_UNAVAILABLE_ERROR, "failed to initialize monitor due to limited resources"); break;
+            default: unreachable();
+        }
+        return nullptr;
+
 }
 
 void monitor_destroy(Monitor** monitor_pointer) {
@@ -144,13 +150,9 @@ void monitor_destroy(Monitor** monitor_pointer) {
 
     Monitor* monitor = *monitor_pointer;
 
-    const int condition_status = pthread_cond_destroy(&monitor->condition);
-    const int mutex_status = pthread_mutex_destroy(&monitor->mutex);
+    pthread_cond_destroy(&monitor->condition);
+    pthread_mutex_destroy(&monitor->mutex);
 
-    if (condition_status != 0 || mutex_status != 0) {
-        set_error(SYNCHRONIZATION_ERROR, "failed to destroy monitor");
-        return;
-    }
     memory_dealloc(monitor);
     *monitor_pointer = nullptr;
 }
@@ -158,11 +160,7 @@ void monitor_destroy(Monitor** monitor_pointer) {
 void monitor_lock(Monitor* monitor) {
     if (require_non_null(monitor)) return;
 
-    const int status = pthread_mutex_lock(&monitor->mutex);
-
-    if (status != 0) {
-        set_error(SYNCHRONIZATION_ERROR, "failed to lock monitor");
-    }
+    pthread_mutex_lock(&monitor->mutex);
 }
 
 bool monitor_try_lock(Monitor* monitor) {
@@ -176,48 +174,31 @@ bool monitor_try_lock(Monitor* monitor) {
     if (status == EBUSY) {
         return false;
     }
-    set_error(SYNCHRONIZATION_ERROR, "failed to try-lock monitor");
-    return false;
+    unreachable();
 }
 
 void monitor_unlock(Monitor* monitor) {
     if (require_non_null(monitor)) return;
 
-    const int status = pthread_mutex_unlock(&monitor->mutex);
-
-    if (status != 0) {
-        set_error(SYNCHRONIZATION_ERROR, "failed to unlock monitor");
-    }
+    pthread_mutex_unlock(&monitor->mutex);
 }
 
 void monitor_wait(Monitor* monitor) {
     if (require_non_null(monitor)) return;
 
-    const int status = pthread_cond_wait(&monitor->condition, &monitor->mutex);
-
-    if (status != 0) {
-        set_error(SYNCHRONIZATION_ERROR, "failed to wait on monitor");
-    }
+    pthread_cond_wait(&monitor->condition, &monitor->mutex);
 }
 
 void monitor_notify(Monitor* monitor) {
     if (require_non_null(monitor)) return;
 
-    const int status = pthread_cond_signal(&monitor->condition);
-
-    if (status != 0) {
-        set_error(SYNCHRONIZATION_ERROR, "failed to notify monitor");
-    }
+    pthread_cond_signal(&monitor->condition);
 }
 
 void monitor_notify_all(Monitor* monitor) {
     if (require_non_null(monitor)) return;
 
-    const int status = pthread_cond_broadcast(&monitor->condition);
-
-    if (status != 0) {
-        set_error(SYNCHRONIZATION_ERROR, "failed to notify all threads waiting on monitor");
-    }
+    pthread_cond_broadcast(&monitor->condition);
 }
 
 struct Semaphore {

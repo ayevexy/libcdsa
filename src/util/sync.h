@@ -105,10 +105,10 @@ typedef struct Monitor Monitor;
 /**
  * @brief Creates a new monitor.
  *
- * @return A pointer to the newly created monitor, or nullptr on failure
+ * @return a pointer to the newly created monitor
  *
- * @exception MEMORY_ALLOCATION_ERROR If failed to allocate memory
- * @exception SYNCHRONIZATION_ERROR If failed to initialize the monitor
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ * @exception RESOURCE_UNAVAILABLE_ERROR if monitor initialization fails due to limited resources
  */
 Monitor* monitor_new(void);
 
@@ -118,7 +118,6 @@ Monitor* monitor_new(void);
  * @param monitor_pointer pointer to a monitor pointer
  *
  * @exception NULL_POINTER_ERROR if monitor_pointer or *monitor_pointer is null
- * @exception SYNCHRONIZATION_ERROR If failed to destroy the monitor
  *
  * @post *monitor_pointer == nullptr
  */
@@ -129,8 +128,7 @@ void monitor_destroy(Monitor** monitor_pointer);
  *
  * @param monitor the monitor
  *
- * @exception NULL_POINTER_ERROR If monitor is null
- * @exception SYNCHRONIZATION_ERROR If the monitor could not be locked
+ * @exception NULL_POINTER_ERROR if monitor is null
  */
 void monitor_lock(Monitor* monitor);
 
@@ -141,8 +139,7 @@ void monitor_lock(Monitor* monitor);
  *
  * @return true if the monitor was successfully locked, false otherwise
  *
- * @exception NULL_POINTER_ERROR If monitor is null
- * @exception SYNCHRONIZATION_ERROR If an error occurs
+ * @exception NULL_POINTER_ERROR if monitor is null
  */
 bool monitor_try_lock(Monitor* monitor);
 
@@ -151,8 +148,7 @@ bool monitor_try_lock(Monitor* monitor);
  *
  * @param monitor the monitor
  *
- * @exception NULL_POINTER_ERROR If monitor is null
- * @exception SYNCHRONIZATION_ERROR If the monitor could not be unlocked
+ * @exception NULL_POINTER_ERROR if monitor is null
  */
 void monitor_unlock(Monitor* monitor);
 
@@ -161,8 +157,7 @@ void monitor_unlock(Monitor* monitor);
  *
  * @param monitor the monitor
  *
- * @exception NULL_POINTER_ERROR If monitor is null
- * @exception SYNCHRONIZATION_ERROR If the thread could not wait on the monitor
+ * @exception NULL_POINTER_ERROR if monitor is null
  */
 void monitor_wait(Monitor* monitor);
 
@@ -171,8 +166,7 @@ void monitor_wait(Monitor* monitor);
  *
  * @param monitor the monitor
  *
- * @exception NULL_POINTER_ERROR If monitor is null
- * @exception SYNCHRONIZATION_ERROR If the notification could not be sent
+ * @exception NULL_POINTER_ERROR if monitor is null
  */
 void monitor_notify(Monitor* monitor);
 
@@ -181,8 +175,7 @@ void monitor_notify(Monitor* monitor);
  *
  * @param monitor the monitor
  *
- * @exception NULL_POINTER_ERROR If monitor is null
- * @exception SYNCHRONIZATION_ERROR If the notification could not be sent
+ * @exception NULL_POINTER_ERROR if monitor is null
  */
 void monitor_notify_all(Monitor* monitor);
 

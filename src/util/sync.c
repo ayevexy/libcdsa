@@ -207,10 +207,11 @@ struct Semaphore {
 
 Semaphore* semaphore_new(int permits) {
     if (require_non_negative(permits)) return nullptr;
+
     Semaphore* semaphore = memory_try_alloc(sizeof(Semaphore));
 
     if (!semaphore) {
-        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for 'semaphore'");
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for semaphore");
         return nullptr;
     }
 
@@ -218,7 +219,7 @@ Semaphore* semaphore_new(int permits) {
 
     if (status != 0) {
         memory_dealloc(semaphore);
-        set_error(SYNCHRONIZATION_ERROR, "failed to initialize semaphore");
+        set_error(RESOURCE_UNAVAILABLE_ERROR, "failed to initialize semaphore due to limited resources");
         return nullptr;
     }
     return semaphore;
@@ -230,11 +231,8 @@ void semaphore_destroy(Semaphore** semaphore_pointer) {
 
     Semaphore* semaphore = *semaphore_pointer;
 
-    const int status = sem_destroy(&semaphore->semaphore);
-    if (status != 0) {
-        set_error(SYNCHRONIZATION_ERROR, "failed to destroy semaphore");
-        return;
-    }
+    sem_destroy(&semaphore->semaphore);
+
     memory_dealloc(semaphore);
     *semaphore_pointer = nullptr;
 }
@@ -242,12 +240,7 @@ void semaphore_destroy(Semaphore** semaphore_pointer) {
 void semaphore_acquire(Semaphore* semaphore) {
     if (require_non_null(semaphore)) return;
 
-    while (sem_wait(&semaphore->semaphore) != 0) {
-        if (errno != EINTR) {
-            set_error(SYNCHRONIZATION_ERROR, "failed to acquire semaphore");
-            return;
-        }
-    }
+    while (sem_wait(&semaphore->semaphore) != 0);
 }
 
 bool semaphore_try_acquire(Semaphore* semaphore) {
@@ -261,8 +254,7 @@ bool semaphore_try_acquire(Semaphore* semaphore) {
     if (errno == EAGAIN) {
         return false;
     }
-    set_error(SYNCHRONIZATION_ERROR, "failed to try-acquire semaphore");
-    return false;
+    unreachable();
 }
 
 void semaphore_release(Semaphore* semaphore) {
@@ -271,7 +263,7 @@ void semaphore_release(Semaphore* semaphore) {
     const int status = sem_post(&semaphore->semaphore);
 
     if (status != 0) {
-        set_error(SYNCHRONIZATION_ERROR, "failed to release semaphore");
+        set_error(ILLEGAL_STATE_ERROR, "semaphore limit exceeded");
     }
 }
 

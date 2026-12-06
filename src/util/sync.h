@@ -189,11 +189,11 @@ typedef struct Semaphore Semaphore;
  *
  * @param permits initial number of available permits
  *
- * @return A pointer to the newly created semaphore, or nullptr on failure
+ * @return a pointer to the newly created semaphore
  *
- * @exception ILLEGAL_ARGUMENT_ERROR If permits is negative
- * @exception MEMORY_ALLOCATION_ERROR If memory allocation fails
- * @exception SYNCHRONIZATION_ERROR If the semaphore cannot be initialized
+ * @exception ILLEGAL_ARGUMENT_ERROR if permits is negative
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ * @exception RESOURCE_UNAVAILABLE_ERROR if semaphore initialization fails due to limited resources
  */
 Semaphore* semaphore_new(int permits);
 
@@ -203,7 +203,6 @@ Semaphore* semaphore_new(int permits);
  * @param semaphore_pointer pointer to a semaphore pointer
  *
  * @exception NULL_POINTER_ERROR if semaphore_pointer or *semaphore_pointer is null
- * @exception SYNCHRONIZATION_ERROR If failed to destroy the semaphore
  *
  * @post *semaphore_pointer == nullptr
  *
@@ -216,8 +215,7 @@ void semaphore_destroy(Semaphore** semaphore_pointer);
  *
  * @param semaphore the semaphore
  *
- * @exception NULL_POINTER_ERROR If semaphore is null
- * @exception SYNCHRONIZATION_ERROR If the semaphore cannot be acquired
+ * @exception NULL_POINTER_ERROR if semaphore is null
  */
 void semaphore_acquire(Semaphore* semaphore);
 
@@ -228,8 +226,7 @@ void semaphore_acquire(Semaphore* semaphore);
  *
  * @return true if a permit was acquired, or false if no permit is available
  *
- * @exception NULL_POINTER_ERROR If semaphore is null
- * @exception SYNCHRONIZATION_ERROR If the semaphore cannot be queried
+ * @exception NULL_POINTER_ERROR if semaphore is null
  */
 bool semaphore_try_acquire(Semaphore* semaphore);
 
@@ -238,8 +235,8 @@ bool semaphore_try_acquire(Semaphore* semaphore);
  *
  * @param semaphore the semaphore
  *
- * @exception NULL_POINTER_ERROR If semaphore is null
- * @exception SYNCHRONIZATION_ERROR If the semaphore cannot be released
+ * @exception NULL_POINTER_ERROR if semaphore is null
+ * @exception ILLEGAL_STATE_ERROR if the semaphore limit would be exceeded
  */
 void semaphore_release(Semaphore* semaphore);
 

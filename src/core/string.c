@@ -14,18 +14,6 @@
 
 thread_local Allocator* string_memory_allocator = &global_memory_allocator;
 
-static void* string_memory_try_alloc(bytes size) {
-    if (require_non_null(string_memory_allocator)) return nullptr;
-
-    return allocator_alloc(string_memory_allocator, size);
-}
-
-static void string_memory_dealloc(void* pointer) {
-    if (require_non_null(string_memory_allocator)) return;
-
-    allocator_dealloc(string_memory_allocator, pointer);
-}
-
 static constexpr int NULL_TERMINATOR = 1;
 
 struct String {
@@ -37,7 +25,7 @@ struct String {
 };
 
 static String string_create(int length) {
-    const String string = string_memory_try_alloc(sizeof(struct String) + length + NULL_TERMINATOR);
+    const String string = allocator_alloc(string_memory_allocator, sizeof(struct String) + length + NULL_TERMINATOR);
 
     if (!string) {
         set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for 'new string'");
@@ -110,7 +98,7 @@ void string_destroy(String* string_pointer) {
 
     String string = *string_pointer;
 
-    string_memory_dealloc(string);
+    allocator_dealloc(string_memory_allocator, string);
     *string_pointer = nullptr;
 }
 
@@ -304,7 +292,7 @@ bool (string_ends_with)(StringView string, StringView suffix) {
 String (string_trim)(StringView string) {
     String half = (string_trim_end)(string);
     String full = string_trim_start(half);
-    string_memory_dealloc(half);
+    string_destroy(&half);
     return full;
 }
 

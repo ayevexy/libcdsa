@@ -250,11 +250,11 @@ typedef struct Barrier Barrier;
  *
  * @param count number of threads that must reach the barrier before they are released
  *
- * @return A new barrier, or nullptr on failure
+ * @return a new barrier
  *
- * @exception ILLEGAL_ARGUMENT_ERROR If count is zero or negative
- * @exception MEMORY_ALLOCATION_ERROR If memory allocation fails
- * @exception SYNCHRONIZATION_ERROR If the barrier cannot be initialized
+ * @exception ILLEGAL_ARGUMENT_ERROR if count is zero or negative
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ * @exception RESOURCE_UNAVAILABLE_ERROR if barrier initialization fails due to limited resources
  */
 Barrier* barrier_new(int count);
 
@@ -264,7 +264,6 @@ Barrier* barrier_new(int count);
  * @param barrier_pointer pointer to a barrier pointer
  *
  * @exception NULL_POINTER_ERROR if barrier_pointer or *barrier_pointer is null
- * @exception SYNCHRONIZATION_ERROR If failed to destroy the barrier
  *
  * @post *barrier_pointer == nullptr
  */
@@ -277,8 +276,7 @@ void barrier_destroy(Barrier** barrier_pointer);
  *
  * @param barrier barrier to wait on
  *
- * @exception NULL_POINTER_ERROR If barrier is null
- * @exception SYNCHRONIZATION_ERROR If waiting on the barrier fails
+ * @exception NULL_POINTER_ERROR if barrier is null
  */
 void barrier_wait(Barrier* barrier);
 

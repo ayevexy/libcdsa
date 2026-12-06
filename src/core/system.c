@@ -125,14 +125,14 @@ void (system_write_error_line_variadic)(StringView string, va_list parameters) {
     file_write_char(system_error(), '\n');
 }
 
-const char* (system_get_environment_variable)(StringView name) {
+const char* (system_environment_get)(StringView name) {
     if (require_non_null(name.data)) return nullptr;
     return getenv(name.data);
 }
 
 #ifdef __linux__
 
-void (system_set_environment_variable)(StringView name, StringView value) {
+void (system_environment_set)(StringView name, StringView value) {
     if (require_non_null(name.data)) return;
     if (setenv(name.data, value.data, 1) == -1) {
         switch (errno) {
@@ -143,7 +143,7 @@ void (system_set_environment_variable)(StringView name, StringView value) {
     }
 }
 
-void (system_remove_environment_variable)(StringView name) {
+void (system_environment_remove)(StringView name) {
     if (require_non_null(name.data)) return;
     if (unsetenv(name.data) == 0) {
         return;

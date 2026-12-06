@@ -107,16 +107,16 @@ static void test_system_write_error_line(void) {
 
 #ifdef __linux__
 
-static void test_system_environment_variable(void) {
+static void test_system_environment(void) {
     // given
-    system_set_environment_variable("LIBCDSA_TEST_ENV", "0");
+    system_environment_set("LIBCDSA_TEST_ENV", "0");
     // when
-    const char* env = system_get_environment_variable("LIBCDSA_TEST_ENV");
+    const char* env = system_environment_get("LIBCDSA_TEST_ENV");
     // then
     TEST_ASSERT_EQUAL_STRING("0", env);
     // and
-    system_remove_environment_variable("LIBCDSA_TEST_ENV");
-    TEST_ASSERT_NULL(system_get_environment_variable("LIBCDSA_TEST_ENV"));
+    system_environment_remove("LIBCDSA_TEST_ENV");
+    TEST_ASSERT_NULL(system_environment_get("LIBCDSA_TEST_ENV"));
 }
 
 #endif
@@ -306,7 +306,7 @@ int main(void) {
     RUN_TEST(test_system_write_error);
     RUN_TEST(test_system_write_error_line);
 #ifdef __linux__
-    RUN_TEST(test_system_environment_variable);
+    RUN_TEST(test_system_environment);
 #endif
     RUN_TEST(test_system_platform_info);
 #ifdef __linux__

@@ -10,10 +10,10 @@
 #include "core/macros.h"
 #include <stdarg.h>
 
-typedef struct FileStream FileStream;
 typedef struct Error* Error;
 typedef struct String* String;
 typedef struct StringView StringView;
+typedef struct FileStream FileStream;
 
 /**
  * @brief Returns the system input stream (defaults to stdin).
@@ -203,9 +203,9 @@ void (system_write_error_line_variadic)(StringView string, va_list parameters);
  *
  * @xception NULL_POINTER_ERROR if name is null
  */
-#define system_get_environment_variable(name) system_get_environment_variable(string_view(name))
+#define system_environment_get(name) system_environment_get(string_view(name))
 
-const char* (system_get_environment_variable)(StringView name);
+const char* (system_environment_get)(StringView name);
 
 #ifdef __linux__
 
@@ -219,9 +219,9 @@ const char* (system_get_environment_variable)(StringView name);
  * @exception ILLEGAL_ARGUMENT_ERROR if name is empty or is the equal sign "="
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the new variable fails
  */
-#define system_set_environment_variable(name, value) system_set_environment_variable(string_view(name), string_view(value))
+#define system_environment_set(name, value) system_environment_set(string_view(name), string_view(value))
 
-void (system_set_environment_variable)(StringView name, StringView value);
+void (system_environment_set)(StringView name, StringView value);
 
 /**
  * @brief Removes an environment variable.
@@ -231,9 +231,9 @@ void (system_set_environment_variable)(StringView name, StringView value);
  * @exception NULL_POINTER_ERROR if name is null
  * @exception ILLEGAL_ARGUMENT_ERROR if name is empty or is the equal sign "="
  */
-#define system_remove_environment_variable(name) system_remove_environment_variable(string_view(name))
+#define system_environment_remove(name) system_environment_remove(string_view(name))
 
-void (system_remove_environment_variable)(StringView name);
+void (system_environment_remove)(StringView name);
 
 #endif
 

@@ -744,12 +744,12 @@ int main(void) {
     system_thread_join(thread_id);
 
     // environment variables
-    system_set_environment_variable("LIBCDSA_TEST_ENV", "0");
+    system_environment_set("LIBCDSA_TEST_ENV", "0");
 
-    const char* env = system_get_environment_variable("LIBCDSA_TEST_ENV");
+    const char* env = system_environment_get("LIBCDSA_TEST_ENV");
     system_write_line("LIBCDSA_TEST_ENV: %s", env);
 
-    system_remove_environment_variable("LIBCDSA_TEST_ENV");
+    system_environment_remove("LIBCDSA_TEST_ENV");
 
     // platform information
     system_write_line(system_platform_name());

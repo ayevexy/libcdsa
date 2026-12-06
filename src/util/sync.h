@@ -23,10 +23,10 @@ typedef struct Lock Lock;
 /**
  * @brief Creates a new lock.
  *
- * @return A pointer to the newly created lock or nullptr on failure
+ * @return a pointer to the newly created lock
  *
- * @exception MEMORY_ALLOCATION_ERROR If failed to allocate memory
- * @exception SYNCHRONIZATION_ERROR If failed to initialize the lock
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ * @exception RESOURCE_UNAVAILABLE_ERROR if lock initialization fails due to limited resources
  */
 Lock* lock_new(void);
 
@@ -36,7 +36,6 @@ Lock* lock_new(void);
  * @param lock_pointer pointer to a lock pointer
  *
  * @exception NULL_POINTER_ERROR if lock_pointer or *lock_pointer is null
- * @exception SYNCHRONIZATION_ERROR If failed to destroy the lock
  *
  * @post *lock_pointer == nullptr
  */
@@ -57,9 +56,8 @@ typedef enum {
  * @param lock the lock
  * @param mode the lock mode (SIMPLE_LOCK by default)
  *
- * @exception NULL_POINTER_ERROR If lock is null
- * @exception ILLEGAL_ARGUMENT_ERROR If an invalid lock mode is provided
- * @exception SYNCHRONIZATION_ERROR If the lock could not be acquired
+ * @exception NULL_POINTER_ERROR if lock is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if an invalid lock mode is provided
  */
 #define lock_lock(lock, ...) lock_lock_(lock, __VA_OPT__(__VA_ARGS__,) SIMPLE_LOCK)
 
@@ -75,9 +73,8 @@ void (lock_lock)(Lock* lock, LockMode mode);
  *
  * @return true if the lock was successfully acquired, false otherwise
  *
- * @exception NULL_POINTER_ERROR If lock is null
- * @exception ILLEGAL_ARGUMENT_ERROR If an invalid lock mode is provided
- * @exception SYNCHRONIZATION_ERROR If an error occurs
+ * @exception NULL_POINTER_ERROR if lock is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if an invalid lock mode is provided
  */
 #define lock_try_lock(lock, ...) lock_try_lock_(lock, __VA_OPT__(__VA_ARGS__,) SIMPLE_LOCK)
 
@@ -91,9 +88,8 @@ bool (lock_try_lock)(Lock* lock, LockMode mode);
  * @param lock the lock
  * @param mode the lock mode (SIMPLE_LOCK by default)
  *
- * @exception NULL_POINTER_ERROR If lock is null
- * @exception ILLEGAL_ARGUMENT_ERROR If an invalid lock mode is provided
- * @exception SYNCHRONIZATION_ERROR If the lock could not be released
+ * @exception NULL_POINTER_ERROR if lock is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if an invalid lock mode is provided
  */
 #define lock_unlock(lock, ...) lock_unlock_(lock, __VA_OPT__(__VA_ARGS__,) SIMPLE_LOCK)
 

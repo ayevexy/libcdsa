@@ -19,29 +19,34 @@ struct Lock {
 
 Lock* lock_new(void) {
     Lock* lock = memory_try_alloc(sizeof(Lock));
+    int status = ENOMEM;
 
     if (!lock) {
-        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for 'lock'");
-        return nullptr;
+        goto failure;
     }
 
-    int status = pthread_mutex_init(&lock->mutex, nullptr);
+    status = pthread_mutex_init(&lock->mutex, nullptr);
 
     if (status != 0) {
-        memory_dealloc(&lock);
-        set_error(SYNCHRONIZATION_ERROR, "failed to initialize lock");
-        return nullptr;
+        goto failure;
     }
 
     status = pthread_rwlock_init(&lock->rwlock, nullptr);
 
     if (status != 0) {
         pthread_mutex_destroy(&lock->mutex);
-        memory_dealloc(&lock);
-        set_error(SYNCHRONIZATION_ERROR, "failed to initialize lock");
-        return nullptr;
+        goto failure;
     }
     return lock;
+
+    failure:
+        if (lock) memory_dealloc(&lock);
+        switch (status) {
+            case ENOMEM: set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for lock"); break;
+            case EAGAIN: set_error(RESOURCE_UNAVAILABLE_ERROR, "failed to initialize lock due to limited resources"); break;
+            default: unreachable();
+        }
+        return nullptr;
 }
 
 void lock_destroy(Lock** lock_pointer) {
@@ -50,30 +55,22 @@ void lock_destroy(Lock** lock_pointer) {
 
     Lock* lock = *lock_pointer;
 
-    const int mutex_status = pthread_mutex_destroy(&lock->mutex);
-    const int rwlock_status = pthread_rwlock_destroy(&lock->rwlock);
+    pthread_mutex_destroy(&lock->mutex);
+    pthread_rwlock_destroy(&lock->rwlock);
 
-    if (mutex_status != 0 || rwlock_status != 0) {
-        set_error(SYNCHRONIZATION_ERROR, "failed to destroy lock");
-        return;
-    }
     memory_dealloc(lock);
     *lock_pointer = nullptr;
 }
 
 void (lock_lock)(Lock* lock, LockMode mode) {
     if (require_non_null(lock)) return;
-    int status = 0;
 
     switch (mode) {
-        case SIMPLE_LOCK: status = pthread_mutex_lock(&lock->mutex); break;
-        case READ_LOCK: status = pthread_rwlock_rdlock(&lock->rwlock); break;
-        case WRITE_LOCK: status = pthread_rwlock_wrlock(&lock->rwlock); break;
+        case SIMPLE_LOCK:  pthread_mutex_lock(&lock->mutex);      break;
+        case READ_LOCK:    pthread_rwlock_rdlock(&lock->rwlock);  break;
+        case WRITE_LOCK:   pthread_rwlock_wrlock(&lock->rwlock);  break;
 
-        default: set_error(ILLEGAL_ARGUMENT_ERROR, "invalid lock mode"); return;
-    }
-    if (status != 0) {
-        set_error(SYNCHRONIZATION_ERROR, "failed to lock");
+        default: set_error(ILLEGAL_ARGUMENT_ERROR, "invalid lock mode");
     }
 }
 
@@ -82,9 +79,9 @@ bool (lock_try_lock)(Lock* lock, LockMode mode) {
     int status = 0;
 
     switch (mode) {
-        case SIMPLE_LOCK: status = pthread_mutex_trylock(&lock->mutex); break;
-        case READ_LOCK: status = pthread_rwlock_tryrdlock(&lock->rwlock); break;
-        case WRITE_LOCK: status = pthread_rwlock_trywrlock(&lock->rwlock); break;
+        case SIMPLE_LOCK:  status = pthread_mutex_trylock(&lock->mutex);      break;
+        case READ_LOCK:    status = pthread_rwlock_tryrdlock(&lock->rwlock);  break;
+        case WRITE_LOCK:   status = pthread_rwlock_trywrlock(&lock->rwlock);  break;
 
         default: set_error(ILLEGAL_ARGUMENT_ERROR, "invalid lock mode"); return false;
     }
@@ -94,23 +91,18 @@ bool (lock_try_lock)(Lock* lock, LockMode mode) {
     if (status == EBUSY) {
         return false;
     }
-    set_error(SYNCHRONIZATION_ERROR, "failed to try-lock");
-    return false;
+    unreachable();
 }
 
 void (lock_unlock)(Lock* lock, LockMode mode) {
     if (require_non_null(lock)) return;
-    int status = 0;
 
     switch (mode) {
-        case SIMPLE_LOCK: status = pthread_mutex_unlock(&lock->mutex); break;
+        case SIMPLE_LOCK: pthread_mutex_unlock(&lock->mutex); break;
         case READ_LOCK:
-        case WRITE_LOCK: status = pthread_rwlock_unlock(&lock->rwlock); break;
+        case WRITE_LOCK: pthread_rwlock_unlock(&lock->rwlock); break;
 
-        default: set_error(ILLEGAL_ARGUMENT_ERROR, "invalid lock mode"); return;
-    }
-    if (status != 0) {
-        set_error(SYNCHRONIZATION_ERROR, "failed to unlock");
+        default: set_error(ILLEGAL_ARGUMENT_ERROR, "invalid lock mode");
     }
 }
 

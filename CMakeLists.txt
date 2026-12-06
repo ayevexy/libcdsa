@@ -44,6 +44,7 @@ add_library(${PROJECT_NAME}
         src/collections/deque.c
         src/collections/priority_queue.c
 
+        src/util/ipc.c
         src/util/sync.c
         src/util/allocators.c
         src/util/logging.c

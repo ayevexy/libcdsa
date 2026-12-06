@@ -140,6 +140,9 @@
 /** @brief for-each iteration macro utility */
 #include "collections/for_each.h"
 
+/** @brief Inter-process communication abstractions */
+#include "util/ipc.h"
+
 /** @brief Thread synchronization abstractions */
 #include "util/sync.h"
 

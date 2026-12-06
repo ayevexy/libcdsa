@@ -89,6 +89,7 @@ Fundamental abstractions and functionality used throughout the library:
 
 Additional functionality for common programming tasks:
 
+- [IPC](src/util/ipc.h): Inter-process communication abstractions.
 - [Sync](src/util/sync.h): Thread synchronization abstractions.
 - [Allocators](src/util/allocators.h): Custom memory allocators.
 - [Logging](src/util/logging.h): Simple logging utility.

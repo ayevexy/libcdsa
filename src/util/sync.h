@@ -8,13 +8,6 @@
  * @brief Thread synchronization abstractions.
  */
 
-typedef struct Error* Error;
-
-/**
- * @brief Synchronization error constant.
- */
-extern const Error SYNCHRONIZATION_ERROR;
-
 /**
  * @brief Represents a lock.
  */

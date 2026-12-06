@@ -10,7 +10,6 @@
 #include "core/macros.h"
 #include <stdarg.h>
 
-typedef struct Error* Error;
 typedef struct String* String;
 typedef struct StringView StringView;
 typedef struct FileStream FileStream;

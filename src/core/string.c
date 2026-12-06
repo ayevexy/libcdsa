@@ -8,11 +8,9 @@
 
 #include <string.h>
 #include <ctype.h>
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <errno.h>
-#include <limits.h>
 
 thread_local Allocator* string_memory_allocator = &global_memory_allocator;
 

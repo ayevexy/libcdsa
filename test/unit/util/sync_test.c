@@ -203,6 +203,7 @@ static void test_initialize_once(void) {
 }
 
 int main(void) {
+    UNITY_BEGIN();
     RUN_TEST(test_simple_lock);
     RUN_TEST(test_read_write_lock);
     RUN_TEST(test_monitor_lock_unlock);
@@ -211,6 +212,7 @@ int main(void) {
     RUN_TEST(test_semaphore_blocks_and_unblocks);
     RUN_TEST(test_barrier);
     RUN_TEST(test_initialize_once);
+    return UNITY_END();
 }
 
 #endif

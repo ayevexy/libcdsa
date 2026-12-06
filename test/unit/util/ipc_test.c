@@ -19,7 +19,7 @@ static void test_pipe_unidirectional_communication(void) {
     // given
     Pipe output = pipe_create();
     // and
-    ProcessId pid = system_process_create(&(ProcessOptions) {
+    ProcessId* pid = system_process_create(&(ProcessOptions) {
        .command = (const char*[]) { "echo", "Hello from child!", nullptr },
        .inherit_environment = true,
        .output = output.write
@@ -33,6 +33,7 @@ static void test_pipe_unidirectional_communication(void) {
     pipe_close(&output);
     string_destroy(&string);
     system_process_wait(pid);
+    process_id_destroy(&pid);
 }
 
 static void test_pipe_bidirectional_communication(void) {
@@ -40,7 +41,7 @@ static void test_pipe_bidirectional_communication(void) {
     Pipe input = pipe_create();
     Pipe output = pipe_create();
     // and
-    ProcessId pid = system_process_create(&(ProcessOptions) {
+    ProcessId* pid = system_process_create(&(ProcessOptions) {
         .command = (const char*[]) { "cat", nullptr },
         .inherit_environment = true,
         .input = input.read,
@@ -61,6 +62,7 @@ static void test_pipe_bidirectional_communication(void) {
     // and
     string_destroy(&string);
     system_process_wait(pid);
+    process_id_destroy(&pid);
 }
 
 int main(void) {

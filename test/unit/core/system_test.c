@@ -135,7 +135,7 @@ static void test_system_platform_info(void) {
 
 static void test_system_process_creation(void) {
     // when
-    ProcessId process_id = system_process_create(&(ProcessOptions) {
+    ProcessId* process_id = system_process_create(&(ProcessOptions) {
         .command = (const char*[]) { "sh", "-c", "echo \"PWD=$PWD MY_VAR=$MY_VAR\"", nullptr },
         .directory = "/tmp",
         .environment = (const char*[]) { "MY_VAR=1",  nullptr },
@@ -147,79 +147,93 @@ static void test_system_process_creation(void) {
     // and
     int exit_code = system_process_wait(process_id);
     // then
-    TEST_ASSERT_NOT_EQUAL(process_id, -1);
+    TEST_ASSERT_NOT_NULL(process_id);
     TEST_ASSERT_EQUAL(0, exit_code);
     // and
     file_rewind(output);
     String string = file_read_line(output);
     // and
     TEST_ASSERT_EQUAL_STRING("PWD=/tmp MY_VAR=1\n", string_data(string));
+    // clean up
     string_destroy(&string);
+    process_id_destroy(&process_id);
 }
 
 static void test_system_process_is_alive(void) {
     // when
-    ProcessId process_id = system_process_start("sleep", "3");
+    ProcessId* process_id = system_process_start("sleep", "3");
     // then
     TEST_ASSERT_TRUE(system_process_is_alive(process_id));
     // and
     system_process_wait(process_id);
     // then
     TEST_ASSERT_FALSE(system_process_is_alive(process_id));
+    // clean up
+    process_id_destroy(&process_id);
 }
 
 static void test_system_process_wait_timeout(void) {
     // when
-    ProcessId process_id = system_process_start("sleep", "3");
+    ProcessId* process_id = system_process_start("sleep", "3");
     bool timed_out = false;
     int exit_code = system_process_wait_timeout(process_id, 10, &timed_out);
     // then
     TEST_ASSERT_EQUAL(-1, exit_code);
     TEST_ASSERT_TRUE(timed_out);
-    // cleanup
+    // and
     system_process_kill(process_id);
     system_process_wait(process_id);
+    // clean up
+    process_id_destroy(&process_id);
 }
 
 static void test_system_process_wait_timeout_completed(void) {
     // when
-    ProcessId process_id = system_process_start("true");
+    ProcessId* process_id = system_process_start("true");
     bool timed_out = false;
     int exit_code = system_process_wait_timeout(process_id, 1000, &timed_out);
     // then
     TEST_ASSERT_EQUAL(0, exit_code);
     TEST_ASSERT_FALSE(timed_out);
+    // clean up
+    process_id_destroy(&process_id);
 }
 
 static void test_system_process_exit_code(void) {
     // when
-    ProcessId process_id = system_process_start("sh", "-c", "exit 42");
+    ProcessId* process_id = system_process_start("sh", "-c", "exit 42");
     // and
     int exit_code = system_process_wait(process_id);
     // then
     TEST_ASSERT_EQUAL(42, exit_code);
+    // clean up
+    process_id_destroy(&process_id);
 }
 
 static void test_system_process_terminate(void) {
     // when
-    ProcessId process_id = system_process_start("sleep", "3");
+    ProcessId* process_id = system_process_start("sleep", "3");
     // and
     system_process_terminate(process_id);
     // and
     int exit_code = system_process_wait(process_id);
     // then
     TEST_ASSERT_EQUAL(-SIGTERM, exit_code);
+    // clean up
+    process_id_destroy(&process_id);
 }
 
 static void test_system_process_kill(void) {
     // when
-    ProcessId process_id = system_process_start("sleep", "3");
+    ProcessId* process_id = system_process_start("sleep", "3");
     // and
     system_process_kill(process_id);
     // and
     int exit_code = system_process_wait(process_id);
     // then
     TEST_ASSERT_EQUAL(-SIGKILL, exit_code);
+    // clean up
+    process_id_destroy(&process_id);
 }
 
 static void* count_to_ten(void* raw_counter) {
@@ -234,13 +248,15 @@ static void test_system_thread_creation(void) {
     // given
     int counter = 0;
     // when
-    ThreadId thread_id = system_thread_create(count_to_ten, &counter);
+    ThreadId* thread_id = system_thread_create(count_to_ten, &counter);
     // and
     int* result = system_thread_join(thread_id);
     // then
     TEST_ASSERT_EQUAL(10, counter);
     TEST_ASSERT_EQUAL(10, *result);
     TEST_ASSERT_EQUAL_PTR(result, &counter);
+    // clean up
+    thread_id_destroy(&thread_id);
 }
 
 #include <stdatomic.h>
@@ -255,15 +271,19 @@ static void test_system_thread_creation_multiple(void) {
     // given
     atomic_int counter = 0;
     // when
-    ThreadId thread_id_1 = system_thread_create(increment, &counter);
-    ThreadId thread_id_2 = system_thread_create(increment, &counter);
-    ThreadId thread_id_3 = system_thread_create(increment, &counter);
+    ThreadId* thread_id_1 = system_thread_create(increment, &counter);
+    ThreadId* thread_id_2 = system_thread_create(increment, &counter);
+    ThreadId* thread_id_3 = system_thread_create(increment, &counter);
     // and
     system_thread_join(thread_id_1);
     system_thread_join(thread_id_2);
     system_thread_join(thread_id_3);
     // then
     TEST_ASSERT_EQUAL(3, counter);
+    // clean up
+    thread_id_destroy(&thread_id_1);
+    thread_id_destroy(&thread_id_2);
+    thread_id_destroy(&thread_id_3);
 }
 
 static void* count_to_ten_seconds(void* raw_counter) {
@@ -279,13 +299,15 @@ static void test_system_thread_interrupt(void) {
     // given
     int counter = 0;
     // when
-    ThreadId thread_id = system_thread_create(count_to_ten_seconds, &counter);
+    ThreadId* thread_id = system_thread_create(count_to_ten_seconds, &counter);
     system_thread_sleep(100);
     // and
     system_thread_interrupt(thread_id);
     system_thread_join(thread_id);
     // then
     TEST_ASSERT_EQUAL(0, counter);
+    // clean up
+    thread_id_destroy(&thread_id);
 }
 
 #endif

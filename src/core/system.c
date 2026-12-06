@@ -3,6 +3,7 @@
 #include "core/file.h"
 #include "core/errors.h"
 #include "core/constraints.h"
+#include "core/memory.h"
 #include "core/string.h"
 
 #include <errno.h>
@@ -196,6 +197,10 @@ const char* system_platform_architecture(void) {
 
 #ifdef __linux__
 
+struct ProcessId {
+    pid_t self;
+};
+
 static void process_execute(const ProcessOptions* options, int error_pipe[2]) {
     close(error_pipe[0]);
 
@@ -247,7 +252,7 @@ static void process_execute(const ProcessOptions* options, int error_pipe[2]) {
         _exit(n == sizeof(error) ? 127 : 126);
 }
 
-ProcessId (system_process_create)(const ProcessOptions* options) {
+ProcessId* (system_process_create)(const ProcessOptions* options) {
     int error_pipe[2] = { -1, -1 }, error = 0;
 
     if (pipe(error_pipe) == -1) {
@@ -257,14 +262,23 @@ ProcessId (system_process_create)(const ProcessOptions* options) {
         goto failure;
     }
 
-    const ProcessId process_id = fork();
+    ProcessId* process_id = memory_try_alloc(sizeof(ProcessId));
 
-    if (process_id == -1) {
+    if (!process_id) {
+        errno = ENOMEM;
         goto failure;
     }
-    if (process_id == 0) {
+
+    const pid_t pid = fork();
+
+    if (pid == -1) {
+        goto failure;
+    }
+    if (pid == 0) {
         process_execute(options, error_pipe);
     }
+    process_id->self = pid;
+
     close(error_pipe[1]);
 
     if (read(error_pipe[0], &error, sizeof(error) != 0)) {
@@ -293,10 +307,10 @@ ProcessId (system_process_create)(const ProcessOptions* options) {
             default:       message = "process creation failed due to some undocumented obscure reason";     break;
         }
         set_error(INPUT_OUTPUT_ERROR, message);
-        return -1;
+        return nullptr;
 }
 
-ProcessId (system_process_start)(int count, ...) {
+ProcessId* (system_process_start)(int count, ...) {
     va_list parameters = {};
     va_start(parameters, count);
 
@@ -313,9 +327,11 @@ ProcessId (system_process_start)(int count, ...) {
     });
 }
 
-int system_process_wait(ProcessId process_id) {
+int system_process_wait(ProcessId* process_id) {
+    if (require_non_null(process_id)) return -1;
+
     int status;
-    if (waitpid(process_id, &status, 0) == -1) {
+    if (waitpid(process_id->self, &status, 0) == -1) {
         switch (errno) {
             case ECHILD: set_error(ILLEGAL_ARGUMENT_ERROR, "process does not exist or is not a child of the main process"); break;
             case EINTR: set_error(INTERRUPTED_ERROR, "waiting for process completion was interrupted");  break;
@@ -332,16 +348,18 @@ int system_process_wait(ProcessId process_id) {
     return -1;
 }
 
-int system_process_wait_timeout(ProcessId process_id, uint64 timeout, bool* timed_out) {
+int system_process_wait_timeout(ProcessId* process_id, uint64 timeout, bool* timed_out) {
+    if (require_non_null(process_id)) return -1;
+
     int status; uint64 elapsed = 0;
 
     if (timed_out) {
         *timed_out = false;
     }
     while (elapsed <= timeout) {
-        const pid_t result = waitpid(process_id, &status, WNOHANG);
+        const pid_t result = waitpid(process_id->self, &status, WNOHANG);
 
-        if (result == (pid_t) process_id) {
+        if (result == process_id->self) {
             if (WIFEXITED(status)) {
                 return WEXITSTATUS(status);
             }
@@ -381,16 +399,26 @@ int system_process_wait_timeout(ProcessId process_id, uint64 timeout, bool* time
     return -1;
 }
 
-ProcessId system_process_current(void) {
-    return getpid();
+ProcessId* system_process_current(void) {
+    static ProcessId current_process;
+
+    current_process.self = getpid();
+
+    return &current_process;
 }
 
-ProcessId system_process_parent(void) {
-    return getppid();
+ProcessId* system_process_parent(void) {
+    static ProcessId parent_process;
+
+    parent_process.self = getppid();
+
+    return &parent_process;
 }
 
-bool system_process_is_alive(ProcessId process_id) {
-    if (kill(process_id, 0) == -1) {
+bool system_process_is_alive(ProcessId* process_id) {
+    if (require_non_null(process_id)) return false;
+
+    if (kill(process_id->self, 0) == -1) {
         switch (errno) {
             case ESRCH: return false;
             case EPERM: return true;
@@ -400,34 +428,62 @@ bool system_process_is_alive(ProcessId process_id) {
     return true;
 }
 
-void system_process_terminate(ProcessId process_id) {
-    if (kill(process_id, SIGTERM) == -1) {
+void system_process_terminate(ProcessId* process_id) {
+    if (require_non_null(process_id)) return;
+
+    if (kill(process_id->self, SIGTERM) == -1) {
         set_error(ILLEGAL_ARGUMENT_ERROR, "no child process exists with the specified id");
     }
 }
 
-void system_process_kill(ProcessId process_id) {
-    if (kill(process_id, SIGKILL) == -1) {
+void system_process_kill(ProcessId* process_id) {
+    if (require_non_null(process_id)) return;
+
+    if (kill(process_id->self, SIGKILL) == -1) {
         set_error(ILLEGAL_ARGUMENT_ERROR, "no child process exists with the specified id");
     }
 }
 
-ThreadId (system_thread_create)(void* (*routine)(void*), void* argument) {
-    if (require_non_null(routine)) return -1;
+void process_id_destroy(ProcessId** process_id_pointer) {
+    if (require_non_null(process_id_pointer)) return;
+    if (require_non_null(*process_id_pointer)) return;
 
-    pthread_t thread_id;
-    const int status = pthread_create(&thread_id, nullptr, routine, argument);
+    ProcessId* process_id = *process_id_pointer;
+
+    memory_dealloc(process_id);
+    *process_id_pointer = nullptr;
+}
+
+struct ThreadId {
+    pthread_t self;
+};
+
+ThreadId* (system_thread_create)(void* (*routine)(void*), void* argument) {
+    if (require_non_null(routine)) return nullptr;
+
+    ThreadId* thread_id = memory_try_alloc(sizeof(ThreadId));
+
+    if (!thread_id) {
+        goto failure;
+    }
+    const int status = pthread_create(&thread_id->self, nullptr, routine, argument);
 
     if (status != 0) {
-        set_error(MEMORY_ALLOCATION_ERROR, "unable to create thread due to limited resources");
-        return -1;
+        goto failure;
     }
     return thread_id;
+
+    failure:
+        if (thread_id) memory_dealloc(thread_id);
+        set_error(MEMORY_ALLOCATION_ERROR, "unable to create thread due to limited resources");
+        return nullptr;
 }
 
-void* system_thread_join(ThreadId thread_id) {
+void* system_thread_join(ThreadId* thread_id) {
+    if (require_non_null(thread_id)) return nullptr;
     void* result = nullptr;
-    const int status = pthread_join(thread_id, &result);
+
+    const int status = pthread_join(thread_id->self, &result);
     if (status != 0) {
         switch (status) {
             case ESRCH: set_error(ILLEGAL_ARGUMENT_ERROR, "no thread with that id found"); break;
@@ -439,8 +495,10 @@ void* system_thread_join(ThreadId thread_id) {
     return result;
 }
 
-void system_thread_detach(ThreadId thread_id) {
-    const int status = pthread_detach(thread_id);
+void system_thread_detach(ThreadId* thread_id) {
+    if (require_non_null(thread_id)) return;
+    const int status = pthread_detach(thread_id->self);
+
     if (status != 0) {
         switch (status) {
             case ESRCH: set_error(ILLEGAL_ARGUMENT_ERROR, "no thread with that id found"); break;
@@ -450,8 +508,10 @@ void system_thread_detach(ThreadId thread_id) {
     }
 }
 
-void system_thread_interrupt(ThreadId thread_id) {
-    if (pthread_cancel(thread_id) != 0) {
+void system_thread_interrupt(ThreadId* thread_id) {
+    if (require_non_null(thread_id)) return;
+
+    if (pthread_cancel(thread_id->self) != 0) {
         set_error(ILLEGAL_ARGUMENT_ERROR, "no thread with that id found");
     }
 }
@@ -460,8 +520,12 @@ void system_thread_yield(void) {
     sched_yield();
 }
 
-ThreadId system_thread_current(void) {
-    return pthread_self();
+ThreadId* system_thread_current(void) {
+    static ThreadId current_thread;
+
+    current_thread.self = pthread_self();
+
+    return &current_thread;
 }
 
 void system_thread_exit(void* result) {
@@ -474,6 +538,16 @@ void system_thread_sleep(uint64 milliseconds) {
         .tv_nsec = (milliseconds % 1000) * 1000000
     };
     while (nanosleep(&remaining, &remaining) == -1 && errno == EINTR) {}
+}
+
+void thread_id_destroy(ThreadId** thread_id_pointer) {
+    if (require_non_null(thread_id_pointer)) return;
+    if (require_non_null(*thread_id_pointer)) return;
+
+    ThreadId* thread_id = *thread_id_pointer;
+
+    memory_dealloc(thread_id);
+    *thread_id_pointer = nullptr;
 }
 
 #endif

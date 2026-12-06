@@ -734,14 +734,18 @@ int main(void) {
     string_destroy(&response);
 
     // process management
-    const ProcessId process_id = system_process_start("echo", "I'm a child process!");
+    ProcessId* process_id = system_process_start("echo", "I'm a child process!");
 
     system_process_wait(process_id);
+    
+    process_id_destroy(&process_id);
 
     // multithreading
-    const ThreadId thread_id = system_thread_create(hello_thread);
+    ThreadId* thread_id = system_thread_create(hello_thread);
 
     system_thread_join(thread_id);
+    
+    thread_id_destroy(&thread_id);
 
     // environment variables
     system_environment_set("LIBCDSA_TEST_ENV", "0");

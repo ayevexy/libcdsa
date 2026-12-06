@@ -38,13 +38,16 @@ static void* lock_synchronized_increment(void*) {
 
 static void test_simple_lock(void) {
     // given
-    ThreadId thread_id_1 = system_thread_create(lock_synchronized_increment);
-    ThreadId thread_id_2 = system_thread_create(lock_synchronized_increment);
+    ThreadId* thread_id_1 = system_thread_create(lock_synchronized_increment);
+    ThreadId* thread_id_2 = system_thread_create(lock_synchronized_increment);
     // when
     system_thread_join(thread_id_1);
     system_thread_join(thread_id_2);
     // then
     TEST_ASSERT_EQUAL(2'000'000, counter);
+    // clean up
+    thread_id_destroy(&thread_id_1);
+    thread_id_destroy(&thread_id_2);
 }
 
 static int readers = 0;
@@ -71,9 +74,9 @@ static void* writer(void*) {
 
 static void test_read_write_lock(void) {
     // given
-    ThreadId thread_id_1 = system_thread_create(reader);
-    ThreadId thread_id_2 = system_thread_create(reader);
-    ThreadId thread_id_3 = system_thread_create(writer);
+    ThreadId* thread_id_1 = system_thread_create(reader);
+    ThreadId* thread_id_2 = system_thread_create(reader);
+    ThreadId* thread_id_3 = system_thread_create(writer);
     // when
     system_thread_join(thread_id_1);
     system_thread_join(thread_id_2);
@@ -81,6 +84,10 @@ static void test_read_write_lock(void) {
     // then
     TEST_ASSERT_EQUAL(2, readers);
     TEST_ASSERT_EQUAL(1'000'000, counter);
+    // clean up
+    thread_id_destroy(&thread_id_1);
+    thread_id_destroy(&thread_id_2);
+    thread_id_destroy(&thread_id_3);
 }
 
 static void* monitor_synchronized_increment(void*) {
@@ -94,13 +101,16 @@ static void* monitor_synchronized_increment(void*) {
 
 static void test_monitor_lock_unlock(void) {
     // given
-    ThreadId thread_id_1 = system_thread_create(monitor_synchronized_increment);
-    ThreadId thread_id_2 = system_thread_create(monitor_synchronized_increment);
+    ThreadId* thread_id_1 = system_thread_create(monitor_synchronized_increment);
+    ThreadId* thread_id_2 = system_thread_create(monitor_synchronized_increment);
     // when
     system_thread_join(thread_id_1);
     system_thread_join(thread_id_2);
     // then
     TEST_ASSERT_EQUAL(2'000'000, counter);
+    // clean up
+    thread_id_destroy(&thread_id_1);
+    thread_id_destroy(&thread_id_2);
 }
 
 static void* notifying_producer(void*) {
@@ -127,13 +137,16 @@ static void* waiting_consumer(void*) {
 
 static void test_monitor_wait_notify(void) {
     // given
-    ThreadId thread_id_1 = system_thread_create(notifying_producer);
-    ThreadId thread_id_2 = system_thread_create(waiting_consumer);
+    ThreadId* thread_id_1 = system_thread_create(notifying_producer);
+    ThreadId* thread_id_2 = system_thread_create(waiting_consumer);
     // when
     system_thread_join(thread_id_1);
     system_thread_join(thread_id_2);
     // then
     TEST_ASSERT_EQUAL(0, counter);
+    // clean up
+    thread_id_destroy(&thread_id_1);
+    thread_id_destroy(&thread_id_2);
 }
 
 static void* acquire_worker(void*) {
@@ -158,12 +171,14 @@ static void test_semaphore_permits(void) {
 
 static void test_semaphore_blocks_and_unblocks(void) {
     // given
-    ThreadId thread_id = system_thread_create(acquire_worker);
+    ThreadId* thread_id = system_thread_create(acquire_worker);
     // when
     semaphore_release(semaphore);
     system_thread_join(thread_id);
     // then
     TEST_ASSERT_EQUAL(1, counter);
+    // clean up
+    thread_id_destroy(&thread_id);
 }
 
 static void* barrier_work(void*) {
@@ -174,8 +189,8 @@ static void* barrier_work(void*) {
 
 static void test_barrier(void) {
     // given
-    ThreadId thread_id_1 = system_thread_create(barrier_work);
-    ThreadId thread_id_2 = system_thread_create(barrier_work);
+    ThreadId* thread_id_1 = system_thread_create(barrier_work);
+    ThreadId* thread_id_2 = system_thread_create(barrier_work);
     // when
     barrier_wait(barrier);
     // and
@@ -183,6 +198,9 @@ static void test_barrier(void) {
     system_thread_join(thread_id_2);
     // then
     TEST_ASSERT_EQUAL(2, counter);
+    // clean up
+    thread_id_destroy(&thread_id_1);
+    thread_id_destroy(&thread_id_2);
 }
 
 DEFINE_ONCE(initializer)

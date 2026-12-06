@@ -262,7 +262,7 @@ const char* system_platform_architecture(void);
 /**
  * @brief Represents a process identifier.
  */
-typedef intmax ProcessId;
+typedef struct ProcessId ProcessId;
 
 /**
  * @brief Process configuration structure.
@@ -282,24 +282,28 @@ typedef struct {
  *
  * @param options the process options
  *
- * @return the process id or -1 if the operation fails
+ * @return the process id
  *
  * @exception INPUT_OUTPUT_ERROR if the process cannot be created
+ *
+ * @note The returned process id must be destroyed with `process_id_destroy()`.
  */
-ProcessId system_process_create(const ProcessOptions* options);
+ProcessId* system_process_create(const ProcessOptions* options);
 
 /**
  * @brief Starts an operating system process.
  *
  * @param ... the executable followed by its parameters
  *
- * @return the process id or -1 if the operation fails
+ * @return the process id
  *
  * @exception INPUT_OUTPUT_ERROR if the process cannot be started
+ *
+ * @note The returned process id must be destroyed with `process_id_destroy()`.
  */
 #define system_process_start(...) system_process_start(count_args(__VA_ARGS__), __VA_ARGS__)
 
-ProcessId (system_process_start)(int count, ...);
+ProcessId* (system_process_start)(int count, ...);
 
 /**
  * @brief Waits until a process finishes its execution.
@@ -310,10 +314,11 @@ ProcessId (system_process_start)(int count, ...);
  *         -1 if waiting fails
  *         -N if the process is terminated by signal N
  *
+ * @exception NULL_POINTER_ERRRO if process_id is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the specified process is not a child process
  * @exception INTERRUPTED_ERROR if waiting is interrupted by a signal
  */
-int system_process_wait(ProcessId process_id);
+int system_process_wait(ProcessId* process_id);
 
 /**
  * @brief Waits for a process to finish its execution until a timeout expires.
@@ -326,23 +331,24 @@ int system_process_wait(ProcessId process_id);
  *         -1 if waiting fails or the timeout expires
  *         -N if the process is terminated by signal N
  *
+ * @exception NULL_POINTER_ERRRO if process_id is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the specified process is not a child process
  */
-int system_process_wait_timeout(ProcessId process_id, uint64 timeout, bool* timed_out);
+int system_process_wait_timeout(ProcessId* process_id, uint64 timeout, bool* timed_out);
 
 /**
  * @brief Returns the current process id.
  *
  * @return the current process id
  */
-ProcessId system_process_current(void);
+ProcessId* system_process_current(void);
 
 /**
  * @brief Returns the parent process id of the current process.
  *
  * @return the parent process id
  */
-ProcessId system_process_parent(void);
+ProcessId* system_process_parent(void);
 
 /**
  * @brief Checks whether a process exists.
@@ -350,31 +356,46 @@ ProcessId system_process_parent(void);
  * @param process_id the process id
  *
  * @return true if the process exists, false otherwise
+ *
+ * @exception NULL_POINTER_ERRRO if process_id is null
  */
-bool system_process_is_alive(ProcessId process_id);
+bool system_process_is_alive(ProcessId* process_id);
 
 /**
  * @brief Requests the termination of a process.
  *
  * @param process_id the process id
  *
+ * @exception NULL_POINTER_ERRRO if process_id is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the specified process does not exist
  */
-void system_process_terminate(ProcessId process_id);
+void system_process_terminate(ProcessId* process_id);
 
 /**
  * @brief Forcibly terminates a process.
  *
  * @param process_id the process id
  *
+ * @exception NULL_POINTER_ERRRO if process_id is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the specified process does not exist
  */
-void system_process_kill(ProcessId process_id);
+void system_process_kill(ProcessId* process_id);
+
+/**
+ * @brief Destroys a process identifier.
+ *
+ * @param process_id_pointer pointer to a process id pointer
+ *
+ * @exception NULL_POINTER_ERROR if process_id_pointer or *process_id_pointer is null
+ *
+ * @post *process_id_pointer == nullptr
+ */
+void process_id_destroy(ProcessId** process_id_pointer);
 
 /**
  * @brief Represents a thread identifier.
  */
-typedef intmax ThreadId;
+typedef struct ThreadId ThreadId;
 
 /**
  * @brief Creates a thread.
@@ -382,48 +403,53 @@ typedef intmax ThreadId;
  * @param routine the routine executed by the thread
  * @param ... the routine argument (optional)
  *
- * @return the thread id, or -1 if creation fails
+ * @return the thread id
  *
  * @exception NULL_POINTER_ERROR if routine is null
  * @exception MEMORY_ALLOCATION_ERROR if the thread cannot be created due to limited resources
+ *
+ * @note The returned thread id must be destroyed with `thread_id_destroy()`.
  */
 #define system_thread_create(function, ...) system_thread_create_(function, __VA_OPT__(__VA_ARGS__,) nullptr)
 
 #define system_thread_create_(function, argument, ...) system_thread_create(function, argument)
 
-ThreadId (system_thread_create)(void* (*routine)(void*), void* argument);
+ThreadId* (system_thread_create)(void* (*routine)(void*), void* argument);
 
 /**
  * @brief Waits for a thread to terminate.
  *
  * @param thread_id the thread id
  *
- * @return the thread result, or nullptr if the operation fails
+ * @return the thread result
  *
+ * @exception NULL_POINTER_ERROR if thread_id is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the specified thread does not exist
  * @exception ILLEGAL_STATE_ERROR if the specified thread is not joinable or is already being joined
  *                                or joining the thread would cause a deadlock
  */
-void* system_thread_join(ThreadId thread_id);
+void* system_thread_join(ThreadId* thread_id);
 
 /**
  * @brief Detaches a thread.
  *
  * @param thread_id the thread id
  *
+ * @exception NULL_POINTER_ERROR if thread_id is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the specified thread does not exist
  * @exception ILLEGAL_STATE_ERROR if the specified thread is not joinable
  */
-void system_thread_detach(ThreadId thread_id);
+void system_thread_detach(ThreadId* thread_id);
 
 /**
  * @brief Requests cancellation of a thread.
  *
  * @param thread_id the thread id
  *
+ * @exception NULL_POINTER_ERROR if thread_id is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the specified thread does not exist
  */
-void system_thread_interrupt(ThreadId thread_id);
+void system_thread_interrupt(ThreadId* thread_id);
 
 /**
  * @brief Yields the execution of the current thread.
@@ -435,7 +461,7 @@ void system_thread_yield(void);
  *
  * @return the current thread id
  */
-ThreadId system_thread_current(void);
+ThreadId* system_thread_current(void);
 
 /**
  * @brief Terminates the current thread.
@@ -451,6 +477,17 @@ void system_thread_exit(void* result);
  * @param milliseconds the duration in milliseconds
  */
 void system_thread_sleep(uint64 milliseconds);
+
+/**
+ * @brief Destroys a thread identifier.
+ *
+ * @param thread_id_pointer pointer to a thread id pointer
+ *
+ * @exception NULL_POINTER_ERROR if thread_id_pointer or *thread_id_pointer is null
+ *
+ * @post *thread_id_pointer == nullptr
+ */
+void thread_id_destroy(ThreadId** thread_id_pointer);
 
 #endif
 

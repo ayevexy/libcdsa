@@ -14,9 +14,9 @@ static FileStream* error;
 void setUp(void) {
     if (!standard_output) standard_output = system_output();
 
-    input = file_open_temporary();
-    output = file_open_temporary();
-    error = file_open_temporary();
+    input = file_temp();
+    output = file_temp();
+    error = file_temp();
 
     system_change_input(input);
     system_change_output(output);

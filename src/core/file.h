@@ -217,7 +217,7 @@ FileStream* (file_open)(PathView path, FileOpenOption modes);
  *
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
-FileStream* file_open_temporary(void);
+FileStream* file_temp(void);
 
 /**
  * @brief Closes a file.

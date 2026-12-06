@@ -299,7 +299,7 @@ FileStream* (file_open)(PathView path, FileOpenOption modes) {
         return nullptr;
 }
 
-FileStream* file_open_temporary(void) {
+FileStream* file_temp(void) {
     FILE* stream = tmpfile();
 
     if (!stream) {

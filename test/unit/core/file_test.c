@@ -125,7 +125,7 @@ static void test_file_delete_if_exists(void) {
 
 static void test_file_open_temporary(void) {
     // when
-    FileStream* file = file_open_temporary();
+    FileStream* file = file_temp();
     // then
     TEST_ASSERT_NOT_NULL(file);
     // clean up

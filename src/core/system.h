@@ -260,7 +260,7 @@ const char* system_platform_architecture(void);
 #ifdef __linux__
 
 /**
- * @brief Represents a process identifier.
+ * @brief Represents a reference to an operating system process.
  */
 typedef struct ProcessId ProcessId;
 
@@ -314,7 +314,7 @@ ProcessId* (system_process_start)(int count, ...);
  *         -1 if waiting fails
  *         -N if the process is terminated by signal N
  *
- * @exception NULL_POINTER_ERRRO if process_id is null
+ * @exception NULL_POINTER_ERROR if process_id is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the specified process is not a child process
  * @exception INTERRUPTED_ERROR if waiting is interrupted by a signal
  */
@@ -325,30 +325,38 @@ int system_process_wait(ProcessId* process_id);
  *
  * @param process_id the process id
  * @param timeout the maximum waiting time in milliseconds
- * @param timed_out a variable to store whether the timeout expired before the process finished
  *
- * @return 0..255 if the process exits normally
- *         -1 if waiting fails or the timeout expires
- *         -N if the process is terminated by signal N
+ * @return true if the process is still running after the timeout, false otherwise
  *
- * @exception NULL_POINTER_ERRRO if process_id is null
+ * @exception NULL_POINTER_ERROR if process_id is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the specified process is not a child process
  */
-int system_process_wait_timeout(ProcessId* process_id, uint64 timeout, bool* timed_out);
+bool system_process_wait_timeout(ProcessId* process_id, uint64 timeout);
 
 /**
- * @brief Returns the current process id.
+ * @brief Returns a process id for the current running process.
  *
- * @return the current process id
+ * @return the process id
  */
 ProcessId* system_process_current(void);
 
 /**
- * @brief Returns the parent process id of the current process.
+ * @brief Returns a process id for the parent process of the current running process.
  *
- * @return the parent process id
+ * @return the process id
  */
 ProcessId* system_process_parent(void);
+
+/**
+ * @brief Returns the native identifier of a process.
+ *
+ * @param process_id the process id
+ *
+ * @return the native process identifier
+ *
+ * @exception NULL_POINTER_ERROR if process_id is null
+ */
+uint64 system_process_id(ProcessId* process_id);
 
 /**
  * @brief Checks whether a process exists.
@@ -357,16 +365,41 @@ ProcessId* system_process_parent(void);
  *
  * @return true if the process exists, false otherwise
  *
- * @exception NULL_POINTER_ERRRO if process_id is null
+ * @exception NULL_POINTER_ERROR if process_id is null
  */
 bool system_process_is_alive(ProcessId* process_id);
+
+/**
+ * @brief Checks whether two process ids refer to the same process.
+ *
+ * @param process_id the process id to compare
+ * @param other the process id to compare with
+ *
+ * @return true if both process ids refer to the same process, false otherwise
+ *
+ * @exception NULL_POINTER_ERROR if either process id is null
+ */
+bool system_process_equals(ProcessId* process_id, ProcessId* other);
+
+/**
+ * @brief Returns the exit code of a terminated process.
+ *
+ * @param process_id the process id
+ *
+ * @return the process exit code
+ *
+ * @exception NULL_POINTER_ERROR if process_id is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if the specified process does not exist
+ * @exception ILLEGAL_STATE_ERROR if the specified process is still running
+ */
+int system_process_exit_code(ProcessId* process_id);
 
 /**
  * @brief Requests the termination of a process.
  *
  * @param process_id the process id
  *
- * @exception NULL_POINTER_ERRRO if process_id is null
+ * @exception NULL_POINTER_ERROR if process_id is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the specified process does not exist
  */
 void system_process_terminate(ProcessId* process_id);
@@ -376,10 +409,22 @@ void system_process_terminate(ProcessId* process_id);
  *
  * @param process_id the process id
  *
- * @exception NULL_POINTER_ERRRO if process_id is null
+ * @exception NULL_POINTER_ERROR if process_id is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the specified process does not exist
  */
 void system_process_kill(ProcessId* process_id);
+
+/**
+ * @brief Creates a process id to identify an existing running process.
+ *
+ * @param pid the process native identifier
+ *
+ * @return newly created process id
+ *
+ * @exception ILLEGAL_ARGUMENT_ERROR if pid does not identify a valid process
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ */
+ProcessId* process_id_new(intmax pid);
 
 /**
  * @brief Destroys a process identifier.
@@ -393,7 +438,7 @@ void system_process_kill(ProcessId* process_id);
 void process_id_destroy(ProcessId** process_id_pointer);
 
 /**
- * @brief Represents a thread identifier.
+ * @brief Represents a reference to a thread.
  */
 typedef struct ThreadId ThreadId;
 
@@ -457,11 +502,23 @@ void system_thread_interrupt(ThreadId* thread_id);
 void system_thread_yield(void);
 
 /**
- * @brief Returns the current thread id.
+ * @brief Returns a thread id for the current running thread.
  *
- * @return the current thread id
+ * @return the thread id
  */
 ThreadId* system_thread_current(void);
+
+/**
+ * @brief Checks whether two thread ids refer to the same thread.
+ *
+ * @param thread_id the thread id to compare
+ * @param other the thread id to compare with
+ *
+ * @return true if both thread ids refer to the same thread, false otherwise
+ *
+ * @exception NULL_POINTER_ERROR if either thread id is null
+ */
+bool system_thread_equals(ThreadId* thread_id, ThreadId* other);
 
 /**
  * @brief Terminates the current thread.

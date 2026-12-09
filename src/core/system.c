@@ -199,6 +199,7 @@ const char* system_platform_architecture(void) {
 
 struct ProcessId {
     pid_t self;
+    int exit_code;
 };
 
 static void process_execute(const ProcessOptions* options, int error_pipe[2]) {
@@ -278,6 +279,7 @@ ProcessId* (system_process_create)(const ProcessOptions* options) {
         process_execute(options, error_pipe);
     }
     process_id->self = pid;
+    process_id->exit_code = -1;
 
     close(error_pipe[1]);
 
@@ -340,33 +342,30 @@ int system_process_wait(ProcessId* process_id) {
         return -1;
     }
     if (WIFEXITED(status)) {
-        return WEXITSTATUS(status);
+        process_id->exit_code = WEXITSTATUS(status);
     }
-    if (WIFSIGNALED(status)) {
-        return -WTERMSIG(status);
+    else if (WIFSIGNALED(status)) {
+        process_id->exit_code = -WTERMSIG(status);
     }
-    return -1;
+    return process_id->exit_code;
 }
 
-int system_process_wait_timeout(ProcessId* process_id, uint64 timeout, bool* timed_out) {
+bool system_process_wait_timeout(ProcessId* process_id, uint64 timeout) {
     if (require_non_null(process_id)) return -1;
 
     int status; uint64 elapsed = 0;
 
-    if (timed_out) {
-        *timed_out = false;
-    }
     while (elapsed <= timeout) {
         const pid_t result = waitpid(process_id->self, &status, WNOHANG);
 
         if (result == process_id->self) {
             if (WIFEXITED(status)) {
-                return WEXITSTATUS(status);
+                process_id->exit_code = WEXITSTATUS(status);
             }
-            if (WIFSIGNALED(status)) {
-                return -WTERMSIG(status);
+            else if (WIFSIGNALED(status)) {
+                process_id->exit_code = -WTERMSIG(status);
             }
-            return -1;
+            return false;
         }
         if (result == -1) {
             if (errno == EINTR) {
@@ -375,11 +374,11 @@ int system_process_wait_timeout(ProcessId* process_id, uint64 timeout, bool* tim
             if (errno == ECHILD) {
                 set_error(ILLEGAL_ARGUMENT_ERROR, "process does not exist or is not a child of the main process");
             }
-            return -1;
+            return false;
         }
 
         if (elapsed == timeout) {
-            break;
+            return true;
         }
         uint64 delay = timeout - elapsed;
         if (delay > 10) {
@@ -392,15 +391,11 @@ int system_process_wait_timeout(ProcessId* process_id, uint64 timeout, bool* tim
         nanosleep(&sleep_time, NULL);
         elapsed += delay;
     }
-
-    if (timed_out) {
-        *timed_out = true;
-    }
-    return -1;
+    unreachable();
 }
 
 ProcessId* system_process_current(void) {
-    static ProcessId current_process;
+    static ProcessId current_process = { .exit_code = -1 };
 
     current_process.self = getpid();
 
@@ -408,11 +403,17 @@ ProcessId* system_process_current(void) {
 }
 
 ProcessId* system_process_parent(void) {
-    static ProcessId parent_process;
+    static ProcessId parent_process = { .exit_code = -1 };
 
     parent_process.self = getppid();
 
     return &parent_process;
+}
+
+uint64 system_process_id(ProcessId* process_id) {
+    if (require_non_null(process_id)) return 0;
+
+    return process_id->self;
 }
 
 bool system_process_is_alive(ProcessId* process_id) {
@@ -426,6 +427,28 @@ bool system_process_is_alive(ProcessId* process_id) {
         }
     }
     return true;
+}
+
+bool system_process_equals(ProcessId* process_id, ProcessId* other) {
+    if (require_non_null(process_id)) return false;
+    if (require_non_null(other)) return false;
+
+    return process_id->self == other->self;
+}
+
+int system_process_exit_code(ProcessId* process_id) {
+    if (require_non_null(process_id)) return -1;
+
+    if (process_id->exit_code != -1) {
+        return process_id->exit_code;
+    }
+
+    if (kill(process_id->self, 0) == -1) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "process does not exist or is not a child of the main process");
+    } else {
+        set_error(ILLEGAL_STATE_ERROR, "cannot retrieve exit code before process termination");
+    }
+    return -1;
 }
 
 void system_process_terminate(ProcessId* process_id) {
@@ -442,6 +465,25 @@ void system_process_kill(ProcessId* process_id) {
     if (kill(process_id->self, SIGKILL) == -1) {
         set_error(ILLEGAL_ARGUMENT_ERROR, "no child process exists with the specified id");
     }
+}
+
+ProcessId* process_id_new(intmax pid) {
+    if (kill(pid, 0) == -1 && errno == ESRCH) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "pid does not identify a valid process");
+        return nullptr;
+    }
+
+    ProcessId* process_id = memory_try_alloc(sizeof(ProcessId));
+
+    if (!process_id) {
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for process id");
+        return nullptr;
+    }
+
+    process_id->self = pid;
+    process_id->exit_code = -1;
+
+    return process_id;
 }
 
 void process_id_destroy(ProcessId** process_id_pointer) {
@@ -521,11 +563,18 @@ void system_thread_yield(void) {
 }
 
 ThreadId* system_thread_current(void) {
-    static ThreadId current_thread;
+    static thread_local ThreadId current_thread;
 
     current_thread.self = pthread_self();
 
     return &current_thread;
+}
+
+bool system_thread_equals(ThreadId* thread_id, ThreadId* other) {
+    if (require_non_null(thread_id)) return false;
+    if (require_non_null(other)) return false;
+
+    return pthread_equal(thread_id->self, other->self);
 }
 
 void system_thread_exit(void* result) {

@@ -172,13 +172,34 @@ static void test_system_process_is_alive(void) {
     process_id_destroy(&process_id);
 }
 
-static void test_system_process_wait_timeout(void) {
+static void test_system_process_exit_code(void) {
     // when
-    ProcessId* process_id = system_process_start("sleep", "3");
-    bool timed_out = false;
-    int exit_code = system_process_wait_timeout(process_id, 10, &timed_out);
+    ProcessId* process_id = system_process_start("sh", "-c", "exit 42");
+    // and
+    system_process_wait(process_id);
     // then
-    TEST_ASSERT_EQUAL(-1, exit_code);
+    TEST_ASSERT_EQUAL(42, system_process_exit_code(process_id));
+    // clean up
+    process_id_destroy(&process_id);
+}
+
+static void test_system_process_wait(void) {
+    // when
+    ProcessId* process_id = system_process_start("sh", "-c", "exit 42");
+    // and
+    int exit_code = system_process_wait(process_id);
+    // then
+    TEST_ASSERT_EQUAL(42, exit_code);
+    // clean up
+    process_id_destroy(&process_id);
+}
+
+static void test_system_process_wait_timeout(void) {
+    // given
+    ProcessId* process_id = system_process_start("sleep", "3");
+    // when
+    bool timed_out = system_process_wait_timeout(process_id, 10);
+    // then
     TEST_ASSERT_TRUE(timed_out);
     // and
     system_process_kill(process_id);
@@ -188,24 +209,12 @@ static void test_system_process_wait_timeout(void) {
 }
 
 static void test_system_process_wait_timeout_completed(void) {
-    // when
+    // given
     ProcessId* process_id = system_process_start("true");
-    bool timed_out = false;
-    int exit_code = system_process_wait_timeout(process_id, 1000, &timed_out);
-    // then
-    TEST_ASSERT_EQUAL(0, exit_code);
-    TEST_ASSERT_FALSE(timed_out);
-    // clean up
-    process_id_destroy(&process_id);
-}
-
-static void test_system_process_exit_code(void) {
     // when
-    ProcessId* process_id = system_process_start("sh", "-c", "exit 42");
-    // and
-    int exit_code = system_process_wait(process_id);
+    bool timed_out = system_process_wait_timeout(process_id, 1000);
     // then
-    TEST_ASSERT_EQUAL(42, exit_code);
+    TEST_ASSERT_FALSE(timed_out);
     // clean up
     process_id_destroy(&process_id);
 }
@@ -232,6 +241,16 @@ static void test_system_process_kill(void) {
     int exit_code = system_process_wait(process_id);
     // then
     TEST_ASSERT_EQUAL(-SIGKILL, exit_code);
+    // clean up
+    process_id_destroy(&process_id);
+}
+
+static void test_process_id_new(void) {
+    // given
+    ProcessId* process_id = process_id_new(1);
+    // then
+    TEST_ASSERT_NOT_NULL(process_id);
+    TEST_ASSERT_EQUAL(1, system_process_id(process_id));
     // clean up
     process_id_destroy(&process_id);
 }
@@ -334,11 +353,13 @@ int main(void) {
 #ifdef __linux__
     RUN_TEST(test_system_process_creation);
     RUN_TEST(test_system_process_is_alive);
+    RUN_TEST(test_system_process_exit_code);
+    RUN_TEST(test_system_process_wait);
     RUN_TEST(test_system_process_wait_timeout);
     RUN_TEST(test_system_process_wait_timeout_completed);
-    RUN_TEST(test_system_process_exit_code);
     RUN_TEST(test_system_process_terminate);
     RUN_TEST(test_system_process_kill);
+    RUN_TEST(test_process_id_new);
     RUN_TEST(test_system_thread_creation);
     RUN_TEST(test_system_thread_creation_multiple);
     RUN_TEST(test_system_thread_interrupt);

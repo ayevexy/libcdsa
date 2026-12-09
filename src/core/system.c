@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <stdlib.h>
+#include <stdatomic.h>
 #include <string.h>
 #include <time.h>
 
@@ -498,7 +499,24 @@ void process_id_destroy(ProcessId** process_id_pointer) {
 
 struct ThreadId {
     pthread_t self;
+    void* argument;
+    void* (*routine)(void*);
+    uint64 value;
 };
+
+static atomic_uint_fast64_t next_thread_id_value = 2;
+
+static thread_local uint64 current_thread_id_value = 1;
+
+static void* thread_start(void* raw_thread_id) {
+    ThreadId* thread_id = raw_thread_id;
+
+    current_thread_id_value = next_thread_id_value++;
+
+    thread_id->value = current_thread_id_value;
+
+    return thread_id->routine(thread_id->argument);
+}
 
 ThreadId* (system_thread_create)(void* (*routine)(void*), void* argument) {
     if (require_non_null(routine)) return nullptr;
@@ -508,7 +526,11 @@ ThreadId* (system_thread_create)(void* (*routine)(void*), void* argument) {
     if (!thread_id) {
         goto failure;
     }
-    const int status = pthread_create(&thread_id->self, nullptr, routine, argument);
+
+    thread_id->routine = routine;
+    thread_id->argument = argument;
+
+    const int status = pthread_create(&thread_id->self, nullptr, thread_start, thread_id);
 
     if (status != 0) {
         goto failure;
@@ -566,8 +588,15 @@ ThreadId* system_thread_current(void) {
     static thread_local ThreadId current_thread;
 
     current_thread.self = pthread_self();
+    current_thread.value = current_thread_id_value;
 
     return &current_thread;
+}
+
+uint64 system_thread_id(ThreadId* thread_id) {
+    if (require_non_null(thread_id)) return 0;
+
+    return thread_id->value;
 }
 
 bool system_thread_equals(ThreadId* thread_id, ThreadId* other) {

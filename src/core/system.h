@@ -509,6 +509,17 @@ void system_thread_yield(void);
 ThreadId* system_thread_current(void);
 
 /**
+ * @brief Returns the numeric identifier assigned to a thread.
+ *
+ * @param thread_id the thread id
+ *
+ * @return the assigned numeric thread identifier
+ *
+ * @exception NULL_POINTER_ERROR if thread_id is null
+ */
+uint64 system_thread_id(ThreadId* thread_id);
+
+/**
  * @brief Checks whether two thread ids refer to the same thread.
  *
  * @param thread_id the thread id to compare

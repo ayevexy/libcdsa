@@ -329,6 +329,24 @@ static void test_system_thread_interrupt(void) {
     thread_id_destroy(&thread_id);
 }
 
+static void* get_thread_id(void* argument) {
+    *(uint64*) argument = system_thread_id(system_thread_current());
+    return argument;
+}
+
+static void test_system_thread_id(void) {
+    // given
+    ThreadId* thread_id = system_thread_create(get_thread_id, &(uint64){});
+    // when
+    uint64* thread_id_value = system_thread_join(thread_id);
+    // then
+    TEST_ASSERT_EQUAL(1, system_thread_id(system_thread_current()));
+    TEST_ASSERT_EQUAL(7, *thread_id_value);
+    TEST_ASSERT_EQUAL(7, system_thread_id(thread_id));
+    // clean up
+    thread_id_destroy(&thread_id);
+}
+
 #endif
 
 static void test_system_execute(void) {
@@ -363,6 +381,7 @@ int main(void) {
     RUN_TEST(test_system_thread_creation);
     RUN_TEST(test_system_thread_creation_multiple);
     RUN_TEST(test_system_thread_interrupt);
+    RUN_TEST(test_system_thread_id);
 #endif
     RUN_TEST(test_system_execute);
     return UNITY_END();

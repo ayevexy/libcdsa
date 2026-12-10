@@ -30,21 +30,38 @@ static FileStream* file_stream_new(FILE* self) {
 }
 
 Pipe pipe_create(void) {
-    FileStream* streams[2];
+    FILE* files[2] = {};
+    FileStream* streams[2] = {};
 
     int fd[2];
     if (pipe2(fd, O_CLOEXEC) == -1) {
         goto failure;
     }
 
-    streams[0] = file_stream_new(fdopen(fd[0], "r"));
+    files[0] = fdopen(fd[0], "r");
+    if (!files[0]) {
+        close(fd[0]);
+        close(fd[1]);
+        goto failure;
+    }
+
+    files[1] = fdopen(fd[1], "w");
+    if (!files[1]) {
+        close(fd[1]);
+        goto failure;
+    }
+
+    streams[0] = file_stream_new(files[0]);
     if (!streams[0]) {
         goto failure;
     }
-    streams[1] = file_stream_new(fdopen(fd[1], "w"));
+    files[0] = nullptr;
+
+    streams[1] = file_stream_new(files[1]);
     if (!streams[1]) {
         goto failure;
     }
+    files[1] = nullptr;
 
     return (Pipe) {
         .read = streams[0],
@@ -52,7 +69,15 @@ Pipe pipe_create(void) {
     };
 
     failure:
-        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        const int error = errno;
+
+        if (streams[0]) file_close(streams[0]);
+        if (streams[1]) file_close(streams[1]);
+
+        if (files[0]) fclose(files[0]);
+        if (files[1]) fclose(files[1]);
+
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(error));
         return (Pipe) {};
 }
 

@@ -2,6 +2,7 @@
 
 #ifdef __linux__
 
+#include "core/errors.h"
 #include "core/string.h"
 #include "core/file.h"
 #include "core/system.h"
@@ -9,7 +10,7 @@
 #include "unity.h"
 
 void setUp(void) {
-
+    attempt(unix_socket_destroy("/tmp/unix-socket"));
 }
 
 void tearDown(void) {
@@ -133,12 +134,159 @@ static void test_named_pipe_bidirectional_communication(void) {
     named_pipe_destroy("/tmp/output-pipe");
 }
 
+static void test_unix_socket_server_to_client_communication(void) {
+    // given
+    UnixSocket server = unix_socket_create();
+    // and
+    unix_socket_bind(&server, "/tmp/unix-socket");
+    unix_socket_listen(&server);
+    // and
+    ProcessId* pid = system_process_create(&(ProcessOptions) {
+        .command = (const char*[]) {
+            "python3", "-c",
+                "import socket;"
+                "client = socket.socket(socket.AF_UNIX);"
+                "client.connect('/tmp/unix-socket');"
+                "message = client.recv(256);"
+                "client.sendall(message);"
+                "client.close()",
+            nullptr
+        },
+        .inherit_environment = true
+    });
+    // when
+    UnixSocket connection = unix_socket_accept(&server);
+    // and
+    unix_socket_write_string(&connection, "Hello World!\n");
+    // and
+    String message = unix_socket_read_line(&connection);
+    // then
+    TEST_ASSERT_EQUAL_STRING("Hello World!\n", string_data(message));
+    // and
+    system_process_wait(pid);
+    // cleanup
+    string_destroy(&message);
+    unix_socket_close(&connection);
+    unix_socket_close(&server);
+    process_id_destroy(&pid);
+    unix_socket_destroy("/tmp/unix-socket");
+}
+
+static void test_unix_socket_client_to_server_communication(void) {
+    // given
+    ProcessId* pid = system_process_create(&(ProcessOptions) {
+        .command = (const char*[]) {
+            "python3", "-c",
+                "import socket;"
+                "server = socket.socket(socket.AF_UNIX);"
+                "server.bind('/tmp/unix-socket');"
+                "server.listen(1);"
+                "connection, _ = server.accept();"
+                "message = connection.recv(256);"
+                "connection.sendall(message);"
+                "connection.close();"
+                "server.close()",
+            nullptr
+        },
+        .inherit_environment = true
+    });
+    // and
+    UnixSocket client = unix_socket_create();
+    // when
+    while (NO_ERROR != attempt(unix_socket_connect(&client, "/tmp/unix-socket"))) {}
+    // and
+    unix_socket_write_string(&client, "Hello World!\n");
+    // and
+    String message = unix_socket_read_line(&client);
+    // then
+    TEST_ASSERT_EQUAL_STRING("Hello World!\n", string_data(message));
+    // and
+    system_process_wait(pid);
+    // cleanup
+    string_destroy(&message);
+    unix_socket_close(&client);
+    process_id_destroy(&pid);
+    unix_socket_destroy("/tmp/unix-socket");
+}
+
+static void test_unix_socket_shutdown_write(void) {
+    // given
+    UnixSocket server = unix_socket_create();
+    // and
+    unix_socket_bind(&server, "/tmp/unix-socket");
+    unix_socket_listen(&server);
+    // and
+    ProcessId* pid = system_process_create(&(ProcessOptions) {
+        .command = (const char*[]) {
+            "python3", "-c",
+                "import socket;"
+                "client = socket.socket(socket.AF_UNIX);"
+                "client.connect('/tmp/unix-socket');"
+                "assert client.recv(256) == b'';"
+                "client.close()",
+            nullptr
+        },
+        .inherit_environment = true
+    });
+    // when
+    UnixSocket connection = unix_socket_accept(&server);
+    // and
+    unix_socket_shutdown(&connection, UNIX_SOCKET_SHUTDOWN_WRITE);
+    // then
+    TEST_ASSERT_EQUAL(0, unix_socket_write_string(&connection, "Hello World!\n"));
+    // and
+    system_process_wait(pid);
+    // clean up
+    unix_socket_close(&connection);
+    unix_socket_close(&server);
+    process_id_destroy(&pid);
+    unix_socket_destroy("/tmp/unix-socket");
+}
+
+static void test_unix_socket_shutdown_read(void) {
+    // given
+    UnixSocket server = unix_socket_create();
+    // and
+    unix_socket_bind(&server, "/tmp/unix-socket");
+    unix_socket_listen(&server);
+    // and
+    ProcessId* pid = system_process_create(&(ProcessOptions) {
+        .command = (const char*[]) {
+            "python3", "-c",
+                "import socket;"
+                "client = socket.socket(socket.AF_UNIX);"
+                "client.connect('/tmp/unix-socket');"
+                "client.sendall(b'Hello World!\\n');"
+                "client.close()",
+            nullptr
+        },
+        .inherit_environment = true
+    });
+    // when
+    UnixSocket connection = unix_socket_accept(&server);
+    // and
+    unix_socket_shutdown(&connection, UNIX_SOCKET_SHUTDOWN_READ);
+    // then
+    TEST_ASSERT_NULL(unix_socket_read_line(&connection));
+    // and
+    system_process_wait(pid);
+    // clean up
+    unix_socket_close(&connection);
+    unix_socket_close(&server);
+    process_id_destroy(&pid);
+    unix_socket_destroy("/tmp/unix-socket");
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_pipe_unidirectional_communication);
     RUN_TEST(test_pipe_bidirectional_communication);
     RUN_TEST(test_named_pipe_unidirectional_communication);
     RUN_TEST(test_named_pipe_bidirectional_communication);
+    RUN_TEST(test_unix_socket_server_to_client_communication);
+    RUN_TEST(test_unix_socket_client_to_server_communication);
+    RUN_TEST(test_unix_socket_shutdown_write);
+    RUN_TEST(test_unix_socket_shutdown_read);
     return UNITY_END();
 }
 

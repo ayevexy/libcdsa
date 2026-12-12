@@ -15,6 +15,8 @@
 #include <string.h>
 #include <errno.h>
 #include <sys/stat.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 
 struct FileStream {
     FILE* self;
@@ -241,6 +243,250 @@ void named_pipe_close(NamedPipe* named_pipe) {
 
     file_close(named_pipe->stream);
     named_pipe->stream = nullptr;
+}
+
+static int file_descriptor(FileStream* stream) {
+    return stream ? fileno(stream->self) : -1;
+}
+
+UnixSocket unix_socket_create(void) {
+    const int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+
+    if (fd == -1) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        return (UnixSocket) {};
+    }
+
+    FILE* file = fdopen(fd, "r+");
+
+    if (!file) {
+        close(fd);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        return (UnixSocket) {};
+    }
+
+    FileStream* stream = file_stream_new(file);
+
+    if (!stream) {
+        fclose(file);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        return (UnixSocket) {};
+    }
+
+    return (UnixSocket) {
+        .stream = stream,
+        .status = UNIX_SOCKET_IDLE,
+        .can_read = true,
+        .can_write = true
+    };
+}
+
+void (unix_socket_bind)(UnixSocket* unix_socket, PathView path) {
+    if (require_non_null(unix_socket)) return;
+    if (require_non_null(path.data)) return;
+
+    struct sockaddr_un address = {
+        .sun_family = AF_UNIX
+    };
+
+    if (path.length >= sizeof(address.sun_path)) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "Unix socket path is too long");
+        return;
+    }
+    memcpy(address.sun_path, path.data, path.length + 1);
+
+    const int status = bind(file_descriptor(unix_socket->stream), (struct sockaddr*) &address, sizeof(address));
+
+    if (status == -1) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        return;
+    }
+    unix_socket->status = UNIX_SOCKET_BOUND;
+}
+
+void (unix_socket_listen)(UnixSocket* unix_socket, int backlog) {
+    if (require_non_null(unix_socket)) return;
+    if (require_non_negative(backlog)) return;
+
+    if (backlog == 0) {
+        backlog = SOMAXCONN;
+    }
+    if (listen(file_descriptor(unix_socket->stream), backlog) == -1) {
+        switch (errno) {
+            case EINVAL: set_error(ILLEGAL_STATE_ERROR, "unix_socket not bound"); break;
+            default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
+        }
+        return;
+    }
+    unix_socket->status = UNIX_SOCKET_LISTENING;
+}
+
+UnixSocket unix_socket_accept(UnixSocket* unix_socket) {
+    if (require_non_null(unix_socket)) return (UnixSocket) {};
+
+    const int fd = accept(file_descriptor(unix_socket->stream), nullptr, nullptr);
+
+    if (fd == -1) {
+        switch (errno) {
+            case EINVAL: set_error(ILLEGAL_STATE_ERROR, "unix_socket not listening"); break;
+            default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
+        }
+        return (UnixSocket) {};
+    }
+
+    FILE* file = fdopen(fd, "r+");
+
+    if (!file) {
+        close(fd);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        return (UnixSocket) {};
+    }
+
+    FileStream* stream = file_stream_new(file);
+
+    if (!stream) {
+        fclose(file);
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        return (UnixSocket) {};
+    }
+
+    return (UnixSocket) {
+        .stream = stream,
+        .status = UNIX_SOCKET_CONNECTED,
+        .can_read = true,
+        .can_write = true
+    };
+}
+
+void (unix_socket_connect)(UnixSocket* unix_socket, PathView path) {
+    if (require_non_null(unix_socket)) return;
+    if (require_non_null(path.data)) return;
+
+    struct sockaddr_un address = {
+        .sun_family = AF_UNIX
+    };
+
+    if (path.length >= sizeof(address.sun_path)) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "Unix socket path is too long");
+        return;
+    }
+    memcpy(address.sun_path, path.data, path.length + 1);
+
+    const int status = connect(file_descriptor(unix_socket->stream), (struct sockaddr*) &address, sizeof(address));
+
+    if (status == -1) {
+        switch (errno) {
+            case EISCONN: set_error(ILLEGAL_STATE_ERROR, "unix_socket already connected"); break;
+            default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
+        }
+        return;
+    }
+    unix_socket->status = UNIX_SOCKET_CONNECTED;
+}
+
+bytes unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size) {
+    if (require_non_null(unix_socket)) return 0;
+
+    if (!unix_socket->can_read) {
+        return 0;
+    }
+    return file_read(unix_socket->stream, buffer, size);
+}
+
+String (unix_socket_read_line)(UnixSocket* unix_socket, char* buffer, bytes size) {
+    if (require_non_null(unix_socket)) return nullptr;
+
+    if (!unix_socket->can_read) {
+        return nullptr;
+    }
+    return (file_read_line)(unix_socket->stream, buffer, size);
+}
+
+bytes unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes size) {
+    if (require_non_null(unix_socket)) return 0;
+
+    if (!unix_socket->can_write) {
+        return 0;
+    }
+    const bytes written = file_write(unix_socket->stream, buffer, size);
+
+    file_flush(unix_socket->stream);
+    return written;
+}
+
+int (unix_socket_write_string)(UnixSocket* unix_socket, StringView string, ...) {
+    if (require_non_null(unix_socket)) return 0;
+
+    if (!unix_socket->can_write) {
+        return 0;
+    }
+
+    va_list parameters = {};
+    va_start(parameters, string);
+
+    const int length = file_write_string_variadic(
+        unix_socket->stream, string.data, parameters
+    );
+    va_end(parameters);
+
+    file_flush(unix_socket->stream);
+    return length;
+}
+
+void unix_socket_shutdown(UnixSocket* unix_socket, UnixSocketShutdownMode mode) {
+    if (require_non_null(unix_socket)) return;
+
+    int how;
+
+    switch (mode) {
+        case UNIX_SOCKET_SHUTDOWN_READ: {
+            how = SHUT_RD;
+            unix_socket->can_read = false;
+            break;
+        }
+        case UNIX_SOCKET_SHUTDOWN_WRITE: {
+            how = SHUT_WR;
+            unix_socket->can_write = false;
+            break;
+        }
+        case UNIX_SOCKET_SHUTDOWN_READ_WRITE: {
+            how = SHUT_RDWR;
+            unix_socket->can_read = false;
+            unix_socket->can_write = false;
+            break;
+        }
+        default:
+            set_error(ILLEGAL_ARGUMENT_ERROR, "invalid Unix socket shutdown mode");
+            return;
+    }
+
+    if (shutdown(file_descriptor(unix_socket->stream), how) == -1) {
+        switch (errno) {
+            case ENOTCONN:
+                set_error(ILLEGAL_STATE_ERROR, "Unix socket not connected");
+                break;
+            default:
+                set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+                break;
+        }
+    }
+}
+
+void unix_socket_close(UnixSocket* unix_socket) {
+    if (require_non_null(unix_socket)) return;
+
+    file_close(unix_socket->stream);
+    unix_socket->stream = nullptr;
+
+    unix_socket->status = UNIX_SOCKET_CLOSED;
+    unix_socket->can_read = false;
+    unix_socket->can_write = false;
+}
+
+void (unix_socket_destroy)(PathView name) {
+    if (unlink(name.data) == -1) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+    }
 }
 
 #endif

@@ -390,7 +390,12 @@ bytes unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size) {
     if (!unix_socket->can_read) {
         return 0;
     }
-    return file_read(unix_socket->stream, buffer, size);
+    const isize read = recv(file_descriptor(unix_socket->stream), buffer, size, 0);
+
+    if (read == -1) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+    }
+    return read;
 }
 
 String (unix_socket_read_line)(UnixSocket* unix_socket, char* buffer, bytes size) {
@@ -408,9 +413,11 @@ bytes unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes size)
     if (!unix_socket->can_write) {
         return 0;
     }
-    const bytes written = file_write(unix_socket->stream, buffer, size);
+    const isize written = send(file_descriptor(unix_socket->stream), buffer, size, MSG_NOSIGNAL);
 
-    file_flush(unix_socket->stream);
+    if (written == -1) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+    }
     return written;
 }
 

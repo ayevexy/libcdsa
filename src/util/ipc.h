@@ -396,6 +396,8 @@ void (unix_socket_connect)(UnixSocket* unix_socket, PathView path);
  *
  * @exception NULL_POINTER_ERROR if unix_socket or buffer is null
  * @exception INPUT_OUTPUT_ERROR if the read operation fails
+ *
+ * @note The function may read fewer bytes than requested.
  */
 bytes unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size);
 
@@ -428,6 +430,8 @@ String (unix_socket_read_line)(UnixSocket* unix_socket, char* buffer, bytes size
  *
  * @exception NULL_POINTER_ERROR if unix_socket or buffer is null
  * @exception INPUT_OUTPUT_ERROR if the write operation fails
+ *
+ * @note The function may write fewer bytes than requested.
  */
 bytes unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes size);
 

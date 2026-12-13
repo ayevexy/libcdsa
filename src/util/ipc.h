@@ -290,9 +290,19 @@ typedef enum {
     UNIX_SOCKET_IDLE,
     UNIX_SOCKET_BOUND,
     UNIX_SOCKET_LISTENING,
+    UNIX_SOCKET_REFUSED,
+    UNIX_SOCKET_PENDING,
     UNIX_SOCKET_CONNECTED,
     UNIX_SOCKET_CLOSED
 } UnixSocketStatus;
+
+/**
+ * @brief Defines whether Unix socket operations block until completion.
+ */
+typedef enum {
+    UNIX_SOCKET_BLOCKING,
+    UNIX_SOCKET_NONBLOCKING
+} UnixSocketMode;
 
 /**
  * @brief Represents a Unix Socket.
@@ -300,16 +310,17 @@ typedef enum {
 typedef struct {
     FileStream* stream;
     UnixSocketStatus status;
+    UnixSocketMode mode;
     bool can_read;
     bool can_write;
 } UnixSocket;
 
 /**
- * @brief Creates an unbound Unix socket.
+ * @brief Creates an idle Unix socket.
  *
  * @return a newly created Unix socket
  *
- * @exception INPUT_OUTPUT_ERROR if the socket could not be created
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 UnixSocket unix_socket_create(void);
 
@@ -321,7 +332,10 @@ UnixSocket unix_socket_create(void);
  *
  * @exception NULL_POINTER_ERROR if unix_socket or path is null
  * @exception ILLEGAL_ARGUMENT_ERROR if path is too long
- * @exception INPUT_OUTPUT_ERROR if the socket could not be bound
+ * @exception ILLEGAL_STATE_ERROR if unix_socket is not idle
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @post unix_socket->status == UNIX_SOCKET_BOUND if binding was successful.
  */
 #define unix_socket_bind(unix_socket, path) unix_socket_bind(unix_socket, path_view(path))
 
@@ -335,8 +349,10 @@ void (unix_socket_bind)(UnixSocket* unix_socket, PathView path);
  *
  * @exception NULL_POINTER_ERROR if unix_socket is null
  * @exception ILLEGAL_ARGUMENT_ERROR if backlog is negative
- * @exception ILLEGAL_STATE_ERROR if the socket is not bound
- * @exception INPUT_OUTPUT_ERROR if the socket could not start listening
+ * @exception ILLEGAL_STATE_ERROR if unix_socket is not bound
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @post unix_socket->status == UNIX_SOCKET_LISTENING if listening was successful.
  */
 #define unix_socket_listen(unix_socket, ...) unix_socket_listen_(unix_socket, __VA_OPT__(__VA_ARGS__,) 0, __VA_ARGS__)
 
@@ -354,8 +370,10 @@ void (unix_socket_listen)(UnixSocket* unix_socket, int backlog);
  * @return a newly connected Unix socket, independent of the listening socket
  *
  * @exception NULL_POINTER_ERROR if unix_socket is null
- * @exception ILLEGAL_STATE_ERROR if the socket is not listening
- * @exception INPUT_OUTPUT_ERROR if the connection could not be accepted
+ * @exception ILLEGAL_STATE_ERROR if unix_socket is not listening
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @note The returned socket uses the same blocking mode as the listening socket.
  */
 UnixSocket unix_socket_accept(UnixSocket* unix_socket);
 
@@ -367,12 +385,50 @@ UnixSocket unix_socket_accept(UnixSocket* unix_socket);
  *
  * @exception NULL_POINTER_ERROR if unix_socket or path is null
  * @exception ILLEGAL_ARGUMENT_ERROR if path is too long
- * @exception ILLEGAL_STATE_ERROR if socket is already connected
- * @exception INPUT_OUTPUT_ERROR if the connection could not be established
+ * @exception ILLEGAL_STATE_ERROR if unix_socket is not idle
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @post unix_socket->status == UNIX_SOCKET_CONNECTED if the connection
+ *       was successfully established.
+ * @post unix_socket->status == UNIX_SOCKET_PENDING if the connection
+ *       is still being established (non-blocking mode).
+ * @post unix_socket->status == UNIX_SOCKET_REFUSED if the connection
+ *       could not be initiated.
  */
 #define unix_socket_connect(unix_socket, path) unix_socket_connect(unix_socket, path_view(path))
 
 void (unix_socket_connect)(UnixSocket* unix_socket, PathView path);
+
+/**
+ * @brief Sets the blocking mode of a Unix socket.
+ *
+ * @param unix_socket the Unix socket
+ * @param mode the desired socket mode
+ *
+ * @exception NULL_POINTER_ERROR if unix_socket is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if mode is invalid
+ * @exception ILLEGAL_STATE_ERROR if unix_socket is closed
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+void unix_socket_set_mode(UnixSocket* unix_socket, UnixSocketMode mode);
+
+/**
+ * @brief Checks whether a connection has been established.
+ *
+ * @param unix_socket the Unix socket
+ *
+ * @exception NULL_POINTER_ERROR if unix_socket is null
+ * @exception ILLEGAL_STATE_ERROR if unix_socket is not pending
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @post unix_socket->status == UNIX_SOCKET_CONNECTED if the connection
+ *       was successfully established.
+ * @post unix_socket->status == UNIX_SOCKET_PENDING if the connection
+ *       is still being established.
+ * @post unix_socket->status == UNIX_SOCKET_REFUSED if the connection
+ *       could not be established.
+ */
+void unix_socket_check_connection(UnixSocket* unix_socket);
 
 /**
  * @brief Reads bytes from a connected Unix socket.
@@ -381,14 +437,16 @@ void (unix_socket_connect)(UnixSocket* unix_socket, PathView path);
  * @param buffer the destination buffer
  * @param size the maximum number of bytes to read
  *
- * @return the number of bytes read, or zero if the connection was closed
+ * @return the number of bytes read,
+ *         0 if end-of-stream is reached,
+ *         or -1 if the operation would block
  *
  * @exception NULL_POINTER_ERROR if unix_socket or buffer is null
- * @exception INPUT_OUTPUT_ERROR if the read operation fails
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  *
  * @note The function may read fewer bytes than requested.
  */
-bytes unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size);
+isize unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size);
 
 /**
  * @brief Reads a line from a connected Unix socket.
@@ -400,7 +458,8 @@ bytes unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size);
  * @return the received line, or nullptr on EOF
  *
  * @exception NULL_POINTER_ERROR if unix_socket or buffer is null
- * @exception INPUT_OUTPUT_ERROR if the read operation fails
+ * @exception UNSUPPORTED_OPERATION_ERROR if unix_socket is non-blocking
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define unix_socket_read_line(unix_socket, ...) unix_socket_read_line_(unix_socket, __VA_OPT__(__VA_ARGS__,) 256, __VA_ARGS__)
 
@@ -415,14 +474,16 @@ String (unix_socket_read_line)(UnixSocket* unix_socket, char* buffer, bytes size
  * @param buffer the source buffer
  * @param size the number of bytes to write
  *
- * @return the number of bytes written
+ * @return the number of bytes written,
+ *         0 if end-of-stream is reached,
+ *         or -1 if the operation would block
  *
  * @exception NULL_POINTER_ERROR if unix_socket or buffer is null
- * @exception INPUT_OUTPUT_ERROR if the write operation fails
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  *
  * @note The function may write fewer bytes than requested.
  */
-bytes unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes size);
+isize unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes size);
 
 /**
  * @brief Writes a string to a connected Unix socket.
@@ -434,7 +495,8 @@ bytes unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes size)
  * @return the number of characters written
  *
  * @exception NULL_POINTER_ERROR if unix_socket is null
- * @exception INPUT_OUTPUT_ERROR if the write operation fails
+ * @exception UNSUPPORTED_OPERATION_ERROR if unix_socket is non-blocking
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define unix_socket_write_string(unix_socket, string, ...) unix_socket_write_string(unix_socket, string_view(string) __VA_OPT__(,) __VA_ARGS__)
 
@@ -461,7 +523,12 @@ typedef enum {
  * @exception NULL_POINTER_ERROR if unix_socket is null
  * @exception ILLEGAL_ARGUMENT_ERROR if mode is invalid
  * @exception ILLEGAL_STATE_ERROR if the socket is not connected
- * @exception INPUT_OUTPUT_ERROR if the shutdown operation fails
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @post unix_socket->can_read == false if mode is
+ *       UNIX_SOCKET_SHUTDOWN_READ or UNIX_SOCKET_SHUTDOWN_READ_WRITE.
+ * @post unix_socket->can_write == false if mode is
+ *       UNIX_SOCKET_SHUTDOWN_WRITE or UNIX_SOCKET_SHUTDOWN_READ_WRITE.
  */
 void unix_socket_shutdown(UnixSocket* unix_socket, UnixSocketShutdownMode mode);
 
@@ -471,7 +538,9 @@ void unix_socket_shutdown(UnixSocket* unix_socket, UnixSocketShutdownMode mode);
  * @param unix_socket the Unix socket
  *
  * @exception NULL_POINTER_ERROR if unix_socket is null
- * @exception INPUT_OUTPUT_ERROR if the socket could not be closed
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @post unix_socket->status == UNIX_SOCKET_CLOSED if closing was successful.
  */
 void unix_socket_close(UnixSocket* unix_socket);
 

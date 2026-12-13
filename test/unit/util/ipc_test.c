@@ -190,10 +190,11 @@ static void test_unix_socket_client_to_server_communication(void) {
         },
         .inherit_environment = true
     });
+    system_thread_sleep(100);
     // and
     UnixSocket client = unix_socket_create();
     // when
-    while (NO_ERROR != attempt(unix_socket_connect(&client, "/tmp/unix-socket"))) {}
+    unix_socket_connect(&client, "/tmp/unix-socket");
     // and
     unix_socket_write_string(&client, "Hello World!\n");
     // and
@@ -204,6 +205,110 @@ static void test_unix_socket_client_to_server_communication(void) {
     system_process_wait(pid);
     // cleanup
     string_destroy(&message);
+    unix_socket_close(&client);
+    process_id_destroy(&pid);
+    file_delete("/tmp/unix-socket");
+}
+
+static void test_unix_socket_server_to_client_nonblocking_communication(void) {
+    // given
+    UnixSocket server = unix_socket_create();
+    // and
+    unix_socket_set_mode(&server, UNIX_SOCKET_NONBLOCKING);
+    // and
+    unix_socket_bind(&server, "/tmp/unix-socket");
+    unix_socket_listen(&server);
+    // and
+    ProcessId* pid = system_process_create(&(ProcessOptions) {
+        .command = (const char*[]) {
+            "python3", "-c",
+                "import socket;"
+                "client = socket.socket(socket.AF_UNIX);"
+                "client.connect('/tmp/unix-socket');"
+                "message = client.recv(256);"
+                "client.sendall(message);"
+                "client.close()",
+            nullptr
+        },
+        .inherit_environment = true
+    });
+    // when
+    UnixSocket connection = unix_socket_accept(&server);
+    while (connection.status == UNIX_SOCKET_IDLE) {
+        system_thread_sleep(10);
+        connection = unix_socket_accept(&server);
+    }
+    TEST_ASSERT_EQUAL(UNIX_SOCKET_CONNECTED, connection.status);
+    // and
+    constexpr char output[] = "Hello World!\n";
+    for (bytes written = 0; written < sizeof(output) - 1;) {
+        system_thread_sleep(10);
+        written += unix_socket_write(&connection, output + written, sizeof(output) - 1 - written);
+    }
+    // and
+    char input[64] = {};
+    for (bytes read = 0; read < sizeof(output) - 1;) {
+        system_thread_sleep(10);
+        read += unix_socket_read(&connection, input + read, sizeof(output) - 1 - read);
+    }
+    // then
+    TEST_ASSERT_EQUAL_STRING(output, input);
+    // and
+    system_process_wait(pid);
+    // cleanup
+    unix_socket_close(&connection);
+    unix_socket_close(&server);
+    process_id_destroy(&pid);
+    file_delete("/tmp/unix-socket");
+}
+
+static void test_unix_socket_client_to_server_nonblocking_communication(void) {
+    // given
+    ProcessId* pid = system_process_create(&(ProcessOptions) {
+        .command = (const char*[]) {
+            "python3", "-c",
+                "import socket, time;"
+                "server = socket.socket(socket.AF_UNIX);"
+                "server.bind('/tmp/unix-socket');"
+                "server.listen(1);"
+                "connection, _ = server.accept();"
+                "message = connection.recv(256);"
+                "connection.sendall(message);"
+                "connection.close();"
+                "server.close()",
+            nullptr
+        },
+        .inherit_environment = true
+    });
+    system_thread_sleep(100);
+    // and
+    UnixSocket client = unix_socket_create();
+    // and
+    unix_socket_set_mode(&client, UNIX_SOCKET_NONBLOCKING);
+    // and
+    unix_socket_connect(&client, "/tmp/unix-socket");
+    while (client.status == UNIX_SOCKET_PENDING) {
+        system_thread_sleep(10);
+        unix_socket_check_connection(&client);
+    }
+    TEST_ASSERT_EQUAL(UNIX_SOCKET_CONNECTED, client.status);
+    // and
+    constexpr char output[] = "Hello World!\n";
+    for (isize written = 0; written < (isize) sizeof(output) - 1;) {
+        system_thread_sleep(10);
+        written += unix_socket_write(&client, output + written, sizeof(output) - 1 - written);
+    }
+    // and
+    char input[64] = {};
+    for (isize read = 0; read < (isize) sizeof(output) - 1;) {
+        system_thread_sleep(10);
+        read += unix_socket_read(&client, input + read, sizeof(output) - 1 - read);
+    }
+    // then
+    TEST_ASSERT_EQUAL_STRING(output, input);
+    // and
+    system_process_wait(pid);
+    // cleanup
     unix_socket_close(&client);
     process_id_destroy(&pid);
     file_delete("/tmp/unix-socket");
@@ -285,6 +390,8 @@ int main(void) {
     RUN_TEST(test_named_pipe_bidirectional_communication);
     RUN_TEST(test_unix_socket_server_to_client_communication);
     RUN_TEST(test_unix_socket_client_to_server_communication);
+    RUN_TEST(test_unix_socket_server_to_client_nonblocking_communication);
+    RUN_TEST(test_unix_socket_client_to_server_nonblocking_communication);
     RUN_TEST(test_unix_socket_shutdown_write);
     RUN_TEST(test_unix_socket_shutdown_read);
     return UNITY_END();

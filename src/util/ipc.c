@@ -488,7 +488,7 @@ void unix_socket_check_connection(UnixSocket* unix_socket) {
     unix_socket->can_write = true;
 }
 
-isize unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size) {
+intsize unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size) {
     if (require_non_null(unix_socket)) return 0;
     if (require_non_null(buffer)) return 0;
 
@@ -525,7 +525,7 @@ String (unix_socket_read_line)(UnixSocket* unix_socket, char* buffer, bytes size
     return (file_read_line)(unix_socket->stream, buffer, size);
 }
 
-isize unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes size) {
+intsize unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes size) {
     if (require_non_null(unix_socket)) return 0;
     if (require_non_null(buffer)) return 0;
 

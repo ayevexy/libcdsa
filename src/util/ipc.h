@@ -446,7 +446,7 @@ void unix_socket_check_connection(UnixSocket* unix_socket);
  *
  * @note The function may read fewer bytes than requested.
  */
-isize unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size);
+intsize unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size);
 
 /**
  * @brief Reads a line from a connected Unix socket.
@@ -483,7 +483,7 @@ String (unix_socket_read_line)(UnixSocket* unix_socket, char* buffer, bytes size
  *
  * @note The function may write fewer bytes than requested.
  */
-isize unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes size);
+intsize unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes size);
 
 /**
  * @brief Writes a string to a connected Unix socket.

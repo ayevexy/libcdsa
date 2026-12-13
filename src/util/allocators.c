@@ -7,7 +7,7 @@
 struct MemoryArena {
     Allocator self;
     bytes capacity;
-    usize offset;
+    uintsize offset;
     alignas(max_align_t) byte buffer[];
 };
 
@@ -93,7 +93,7 @@ Allocator* memory_arena_as_allocator(MemoryArena* arena) {
 
 struct MemoryPool {
     Allocator self;
-    usize capacity;
+    uintsize capacity;
     bytes block_size;
     void* free_list;
     alignas(max_align_t) byte buffer[];
@@ -139,7 +139,7 @@ static bool contains(const MemoryPool* pool, const void* pointer) {
            && (address - start) % pool->block_size == 0;
 }
 
-MemoryPool* memory_pool_new(usize capacity, bytes block_size) {
+MemoryPool* memory_pool_new(uintsize capacity, bytes block_size) {
     if (require_positive(capacity)) return nullptr;
     if (require_positive(block_size)) return nullptr;
 
@@ -168,7 +168,7 @@ MemoryPool* memory_pool_new(usize capacity, bytes block_size) {
     pool->block_size = block_size;
     pool->free_list = pool->buffer;
 
-    for (usize i = 0; i < capacity - 1; i++) {
+    for (uintsize i = 0; i < capacity - 1; i++) {
         uchar* current = pool->buffer + i * block_size;
         uchar* next = current + block_size;
         *(void**) current = next;

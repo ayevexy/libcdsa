@@ -248,7 +248,7 @@ static void process_execute(const ProcessOptions* options, int error_pipe[2]) {
 
     failure:
         const int error = errno;
-        const isize n = write(error_pipe[1], &error, sizeof(error));
+        const intsize n = write(error_pipe[1], &error, sizeof(error));
 
         close(error_pipe[1]);
         _exit(n == sizeof(error) ? 127 : 126);

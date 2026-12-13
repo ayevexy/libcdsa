@@ -87,7 +87,7 @@ typedef struct MemoryPool MemoryPool;
  * @exception ILLEGAL_ARGUMENT_ERROR If capacity or block_size is zero
  * @exception MEMORY_ALLOCATION_ERROR If memory allocation fails
  */
-MemoryPool* memory_pool_new(usize capacity, bytes block_size);
+MemoryPool* memory_pool_new(uintsize capacity, bytes block_size);
 
 /**-
  * @brief Destroys a memory pool and releases all memory allocated by it.

@@ -14,7 +14,7 @@ static bool random_bytes(byte* buffer, bytes size) {
     bytes offset = 0;
 
     while (offset < size) {
-        const isize result = getrandom(
+        const intsize result = getrandom(
             buffer + offset,
             size - offset,
             0

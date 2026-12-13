@@ -294,13 +294,13 @@ static void test_unix_socket_client_to_server_nonblocking_communication(void) {
     TEST_ASSERT_EQUAL(UNIX_SOCKET_CONNECTED, client.status);
     // and
     constexpr char output[] = "Hello World!\n";
-    for (isize written = 0; written < (isize) sizeof(output) - 1;) {
+    for (intsize written = 0; written < (intsize) sizeof(output) - 1;) {
         system_thread_sleep(10);
         written += unix_socket_write(&client, output + written, sizeof(output) - 1 - written);
     }
     // and
     char input[64] = {};
-    for (isize read = 0; read < (isize) sizeof(output) - 1;) {
+    for (intsize read = 0; read < (intsize) sizeof(output) - 1;) {
         system_thread_sleep(10);
         read += unix_socket_read(&client, input + read, sizeof(output) - 1 - read);
     }

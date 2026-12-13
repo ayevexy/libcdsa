@@ -160,12 +160,6 @@ void (named_pipe_create)(StringView name) {
     }
 }
 
-void (named_pipe_destroy)(StringView name) {
-    if (unlink(name.data) == -1) {
-        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
-    }
-}
-
 NamedPipe (named_pipe_open)(StringView name, NamedPipeMode mode) {
     if (require_non_null(name.data)) return (NamedPipe) {};
 
@@ -488,12 +482,6 @@ void unix_socket_close(UnixSocket* unix_socket) {
     unix_socket->status = UNIX_SOCKET_CLOSED;
     unix_socket->can_read = false;
     unix_socket->can_write = false;
-}
-
-void (unix_socket_destroy)(PathView name) {
-    if (unlink(name.data) == -1) {
-        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
-    }
 }
 
 #endif

@@ -10,7 +10,7 @@
 #include "unity.h"
 
 void setUp(void) {
-    attempt(unix_socket_destroy("/tmp/unix-socket"));
+    file_delete_if_exists("/tmp/unix-socket");
 }
 
 void tearDown(void) {
@@ -91,7 +91,7 @@ static void test_named_pipe_unidirectional_communication(void) {
     system_process_wait(pid);
     process_id_destroy(&pid);
     // and
-    named_pipe_destroy("/tmp/output-pipe");
+    file_delete("/tmp/output-pipe");
 }
 
 static void test_named_pipe_bidirectional_communication(void) {
@@ -130,8 +130,8 @@ static void test_named_pipe_bidirectional_communication(void) {
     system_process_wait(pid);
     process_id_destroy(&pid);
     // and
-    named_pipe_destroy("/tmp/input-pipe");
-    named_pipe_destroy("/tmp/output-pipe");
+    file_delete("/tmp/input-pipe");
+    file_delete("/tmp/output-pipe");
 }
 
 static void test_unix_socket_server_to_client_communication(void) {
@@ -169,7 +169,7 @@ static void test_unix_socket_server_to_client_communication(void) {
     unix_socket_close(&connection);
     unix_socket_close(&server);
     process_id_destroy(&pid);
-    unix_socket_destroy("/tmp/unix-socket");
+    file_delete("/tmp/unix-socket");
 }
 
 static void test_unix_socket_client_to_server_communication(void) {
@@ -206,7 +206,7 @@ static void test_unix_socket_client_to_server_communication(void) {
     string_destroy(&message);
     unix_socket_close(&client);
     process_id_destroy(&pid);
-    unix_socket_destroy("/tmp/unix-socket");
+    file_delete("/tmp/unix-socket");
 }
 
 static void test_unix_socket_shutdown_write(void) {
@@ -240,7 +240,7 @@ static void test_unix_socket_shutdown_write(void) {
     unix_socket_close(&connection);
     unix_socket_close(&server);
     process_id_destroy(&pid);
-    unix_socket_destroy("/tmp/unix-socket");
+    file_delete("/tmp/unix-socket");
 }
 
 static void test_unix_socket_shutdown_read(void) {
@@ -274,7 +274,7 @@ static void test_unix_socket_shutdown_read(void) {
     unix_socket_close(&connection);
     unix_socket_close(&server);
     process_id_destroy(&pid);
-    unix_socket_destroy("/tmp/unix-socket");
+    file_delete("/tmp/unix-socket");
 }
 
 int main(void) {

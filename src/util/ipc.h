@@ -182,17 +182,6 @@ typedef enum {
 void (named_pipe_create)(PathView name);
 
 /**
- * @brief Removes a named pipe from the filesystem.
- *
- * @param name the named pipe path
- *
- * @exception INPUT_OUTPUT_ERROR if removing the named pipe fails
- */
-#define named_pipe_destroy(name) named_pipe_destroy(path_view(name))
-
-void (named_pipe_destroy)(PathView name);
-
-/**
  * @brief Opens a named pipe.
  *
  * @param name the named pipe file name
@@ -485,20 +474,6 @@ void unix_socket_shutdown(UnixSocket* unix_socket, UnixSocketShutdownMode mode);
  * @exception INPUT_OUTPUT_ERROR if the socket could not be closed
  */
 void unix_socket_close(UnixSocket* unix_socket);
-
-/**
- * @brief Removes a Unix socket from the filesystem.
- *
- * @param name the filesystem path of the Unix socket
- *
- * @exception ILLEGAL_ARGUMENT_ERROR if name is invalid
- * @exception INPUT_OUTPUT_ERROR if removing the socket fails
- *
- * @note This does not close any open connections associated with the socket.
- */
-#define unix_socket_destroy(name) unix_socket_destroy(path_view(name))
-
-void (unix_socket_destroy)(PathView name);
 
 #endif
 

@@ -284,36 +284,55 @@ bool named_pipe_is_open(NamedPipe* named_pipe);
 void named_pipe_close(NamedPipe* named_pipe);
 
 /**
- * @brief Represents the current state of a Unix socket.
+ * @brief Represents the current state of a socket.
  */
 typedef enum {
-    UNIX_SOCKET_IDLE,
-    UNIX_SOCKET_BOUND,
-    UNIX_SOCKET_LISTENING,
-    UNIX_SOCKET_REFUSED,
-    UNIX_SOCKET_PENDING,
-    UNIX_SOCKET_CONNECTED,
-    UNIX_SOCKET_CLOSED
-} UnixSocketStatus;
+    SOCKET_IDLE,
+    SOCKET_BOUND,
+    SOCKET_LISTENING,
+    SOCKET_REFUSED,
+    SOCKET_PENDING,
+    SOCKET_CONNECTED,
+    SOCKET_CLOSED
+} SocketStatus;
 
 /**
- * @brief Defines whether Unix socket operations block until completion.
+ * @brief Defines whether socket operations block until completion.
  */
 typedef enum {
-    UNIX_SOCKET_BLOCKING,
-    UNIX_SOCKET_NONBLOCKING
-} UnixSocketMode;
+    SOCKET_BLOCKING,
+    SOCKET_NONBLOCKING
+} SocketMode;
+
+/**
+ * @brief Specifies the directions to shut down on a socket.
+ */
+typedef enum {
+    SOCKET_SHUTDOWN_READ,
+    SOCKET_SHUTDOWN_WRITE,
+    SOCKET_SHUTDOWN_READ_WRITE
+} SocketShutdownMode;
+
+/**
+ * @brief Represents a Socket.
+ */
+typedef struct {
+    FileStream* stream;
+    SocketStatus status;
+    SocketMode mode;
+    bool can_read;
+    bool can_write;
+} Socket;
 
 /**
  * @brief Represents a Unix Socket.
  */
-typedef struct {
-    FileStream* stream;
-    UnixSocketStatus status;
-    UnixSocketMode mode;
-    bool can_read;
-    bool can_write;
-} UnixSocket;
+typedef Socket UnixSocket;
+
+/**
+ * @brief Represents a Network Socket.
+ */
+typedef Socket NetworkSocket;
 
 /**
  * @brief Creates an idle Unix socket.
@@ -335,7 +354,7 @@ UnixSocket unix_socket_create(void);
  * @exception ILLEGAL_STATE_ERROR if unix_socket is not idle
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  *
- * @post unix_socket->status == UNIX_SOCKET_BOUND if binding was successful.
+ * @post unix_socket->status == SOCKET_BOUND if binding was successful.
  */
 #define unix_socket_bind(unix_socket, path) unix_socket_bind(unix_socket, path_view(path))
 
@@ -352,7 +371,7 @@ void (unix_socket_bind)(UnixSocket* unix_socket, PathView path);
  * @exception ILLEGAL_STATE_ERROR if unix_socket is not bound
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  *
- * @post unix_socket->status == UNIX_SOCKET_LISTENING if listening was successful.
+ * @post unix_socket->status == SOCKET_LISTENING if listening was successful.
  */
 #define unix_socket_listen(unix_socket, ...) unix_socket_listen_(unix_socket, __VA_OPT__(__VA_ARGS__,) 0, __VA_ARGS__)
 
@@ -362,8 +381,6 @@ void (unix_socket_listen)(UnixSocket* unix_socket, int backlog);
 
 /**
  * @brief Accepts an incoming connection.
- *
- * Blocks until an incoming connection is accepted.
  *
  * @param unix_socket the listening Unix socket
  *
@@ -388,12 +405,9 @@ UnixSocket unix_socket_accept(UnixSocket* unix_socket);
  * @exception ILLEGAL_STATE_ERROR if unix_socket is not idle
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  *
- * @post unix_socket->status == UNIX_SOCKET_CONNECTED if the connection
- *       was successfully established.
- * @post unix_socket->status == UNIX_SOCKET_PENDING if the connection
- *       is still being established (non-blocking mode).
- * @post unix_socket->status == UNIX_SOCKET_REFUSED if the connection
- *       could not be initiated.
+ * @post unix_socket->status == SOCKET_CONNECTED if the connection was successfully established.
+ * @post unix_socket->status == SOCKET_PENDING if the connection is still being established (non-blocking mode).
+ * @post unix_socket->status == SOCKET_REFUSED if the connection could not be initiated.
  */
 #define unix_socket_connect(unix_socket, path) unix_socket_connect(unix_socket, path_view(path))
 
@@ -410,7 +424,7 @@ void (unix_socket_connect)(UnixSocket* unix_socket, PathView path);
  * @exception ILLEGAL_STATE_ERROR if unix_socket is closed
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
-void unix_socket_set_mode(UnixSocket* unix_socket, UnixSocketMode mode);
+void unix_socket_set_mode(UnixSocket* unix_socket, SocketMode mode);
 
 /**
  * @brief Checks whether a connection has been established.
@@ -421,12 +435,9 @@ void unix_socket_set_mode(UnixSocket* unix_socket, UnixSocketMode mode);
  * @exception ILLEGAL_STATE_ERROR if unix_socket is not pending
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  *
- * @post unix_socket->status == UNIX_SOCKET_CONNECTED if the connection
- *       was successfully established.
- * @post unix_socket->status == UNIX_SOCKET_PENDING if the connection
- *       is still being established.
- * @post unix_socket->status == UNIX_SOCKET_REFUSED if the connection
- *       could not be established.
+ * @post unix_socket->status == SOCKET_CONNECTED if the connection was successfully established.
+ * @post unix_socket->status == SOCKET_PENDING if the connection is still being established.
+ * @post unix_socket->status == SOCKET_REFUSED if the connection could not be established.
  */
 void unix_socket_check_connection(UnixSocket* unix_socket);
 
@@ -437,9 +448,7 @@ void unix_socket_check_connection(UnixSocket* unix_socket);
  * @param buffer the destination buffer
  * @param size the maximum number of bytes to read
  *
- * @return the number of bytes read,
- *         0 if end-of-stream is reached,
- *         or -1 if the operation would block
+ * @return the number of bytes read, 0 if end-of-stream is reached, or -1 if the operation would block
  *
  * @exception NULL_POINTER_ERROR if unix_socket or buffer is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -474,9 +483,7 @@ String (unix_socket_read_line)(UnixSocket* unix_socket, char* buffer, bytes size
  * @param buffer the source buffer
  * @param size the number of bytes to write
  *
- * @return the number of bytes written,
- *         0 if end-of-stream is reached,
- *         or -1 if the operation would block
+ * @return the number of bytes written, 0 if end-of-stream is reached, or -1 if the operation would block
  *
  * @exception NULL_POINTER_ERROR if unix_socket or buffer is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -503,15 +510,6 @@ intsize unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes siz
 int (unix_socket_write_string)(UnixSocket* unix_socket, StringView string, ...);
 
 /**
- * @brief Specifies the directions to shut down on a Unix socket.
- */
-typedef enum {
-    UNIX_SOCKET_SHUTDOWN_READ,
-    UNIX_SOCKET_SHUTDOWN_WRITE,
-    UNIX_SOCKET_SHUTDOWN_READ_WRITE
-} UnixSocketShutdownMode;
-
-/**
  * @brief Shuts down one or both directions of a connected Unix socket.
  *
  * Shutting down a direction prevents further communication in that direction
@@ -525,12 +523,10 @@ typedef enum {
  * @exception ILLEGAL_STATE_ERROR if the socket is not connected
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  *
- * @post unix_socket->can_read == false if mode is
- *       UNIX_SOCKET_SHUTDOWN_READ or UNIX_SOCKET_SHUTDOWN_READ_WRITE.
- * @post unix_socket->can_write == false if mode is
- *       UNIX_SOCKET_SHUTDOWN_WRITE or UNIX_SOCKET_SHUTDOWN_READ_WRITE.
+ * @post unix_socket->can_read == false if mode is SOCKET_SHUTDOWN_READ or SOCKET_SHUTDOWN_READ_WRITE.
+ * @post unix_socket->can_write == false if mode is SOCKET_SHUTDOWN_WRITE or SOCKET_SHUTDOWN_READ_WRITE.
  */
-void unix_socket_shutdown(UnixSocket* unix_socket, UnixSocketShutdownMode mode);
+void unix_socket_shutdown(UnixSocket* unix_socket, SocketShutdownMode mode);
 
 /**
  * @brief Closes a Unix socket.
@@ -540,9 +536,216 @@ void unix_socket_shutdown(UnixSocket* unix_socket, UnixSocketShutdownMode mode);
  * @exception NULL_POINTER_ERROR if unix_socket is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  *
- * @post unix_socket->status == UNIX_SOCKET_CLOSED if closing was successful.
+ * @post unix_socket->status == SOCKET_CLOSED if closing was successful.
  */
 void unix_socket_close(UnixSocket* unix_socket);
+
+/**
+ * @brief Creates an idle network socket.
+ *
+ * @return a newly created network socket
+ *
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+NetworkSocket network_socket_create(void);
+
+/**
+ * @brief Binds a network socket to a local network address.
+ *
+ * @param network_socket the network socket
+ * @param host the local IP address
+ * @param port the local port
+ *
+ * @exception NULL_POINTER_ERROR if network_socket or host is null
+ * @exception ILLEGAL_STATE_ERROR if network_socket is not idle
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @post network_socket->status == SOCKET_BOUND if binding was successful.
+ */
+#define network_socket_bind(network_socket, address, port)  network_socket_bind(network_socket, string_view(address), port)
+
+void (network_socket_bind)(NetworkSocket* network_socket, StringView host, uint16 port);
+
+/**
+ * @brief Marks a bound network socket as listening for incoming connections.
+ *
+ * @param network_socket the network socket
+ * @param backlog the maximum number of pending connections (optional)
+ *
+ * @exception NULL_POINTER_ERROR if network_socket is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if backlog is negative
+ * @exception ILLEGAL_STATE_ERROR if network_socket is not bound
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @post network_socket->status == SOCKET_LISTENING if listening was successful.
+ */
+#define network_socket_listen(network_socket, ...) network_socket_listen_(network_socket, __VA_OPT__(__VA_ARGS__,) 0, __VA_ARGS__)
+
+#define network_socket_listen_(network_socket, backlog, ...) network_socket_listen(network_socket, backlog)
+
+void (network_socket_listen)(NetworkSocket* network_socket, int backlog);
+
+/**
+ * @brief Accepts an incoming connection.
+ *
+ * @param network_socket the listening network socket
+ *
+ * @return a newly connected network socket, independent of the listening socket
+ *
+ * @exception NULL_POINTER_ERROR if network_socket is null
+ * @exception ILLEGAL_STATE_ERROR if network_socket is not listening
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @note The returned socket uses the same blocking mode as the listening socket.
+ */
+NetworkSocket network_socket_accept(NetworkSocket* network_socket);
+
+/**
+ * @brief Connects a network socket to a remote network address.
+ *
+ * @param network_socket the network socket
+ * @param host the remote IP address
+ * @param port the remote port
+ *
+ * @exception NULL_POINTER_ERROR if network_socket or host is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if host  is too long
+ * @exception ILLEGAL_STATE_ERROR if network_socket is not idle
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @post network_socket->status == SOCKET_CONNECTED if the connection was successfully established.
+ * @post network_socket->status == SOCKET_PENDING if the connection is still being established (non-blocking mode).
+ * @post network_socket->status == SOCKET_REFUSED if the connection could not be initiated.
+ */
+#define network_socket_connect(network_socket, address, port) network_socket_connect(network_socket, string_view(address), port)
+
+void (network_socket_connect)(NetworkSocket* network_socket, StringView host, uint16 port);
+
+/**
+ * @brief Sets the blocking mode of a network socket.
+ *
+ * @param network_socket the network socket
+ * @param mode the desired socket mode
+ *
+ * @exception NULL_POINTER_ERROR if network_socket is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if mode is invalid
+ * @exception ILLEGAL_STATE_ERROR if network_socket is closed
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+void network_socket_set_mode(NetworkSocket* network_socket, SocketMode mode);
+
+/**
+ * @brief Checks whether a connection has been established.
+ *
+ * @param network_socket the network socket
+ *
+ * @exception NULL_POINTER_ERROR if network_socket is null
+ * @exception ILLEGAL_STATE_ERROR if network_socket is not pending
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @post network_socket->status == SOCKET_CONNECTED if the connection was successfully established.
+ * @post network_socket->status == SOCKET_PENDING if the connection is still being established.
+ * @post network_socket->status == SOCKET_REFUSED if the connection could not be established.
+ */
+void network_socket_check_connection(NetworkSocket* network_socket);
+
+/**
+ * @brief Reads bytes from a connected network socket.
+ *
+ * @param network_socket the network socket
+ * @param buffer the destination buffer
+ * @param size the maximum number of bytes to read
+ *
+ * @return the number of bytes read, 0 if end-of-stream is reached, or -1 if the operation would block
+ *
+ * @exception NULL_POINTER_ERROR if network_socket or buffer is null
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @note The function may read fewer bytes than requested.
+ */
+intsize network_socket_read(NetworkSocket* network_socket, void* buffer, bytes size);
+
+/**
+ * @brief Reads a line from a connected network socket.
+ *
+ * @param network_socket the network socket
+ * @param buffer the destination buffer
+ * @param size the buffer capacity
+ *
+ * @return the received line, or nullptr on EOF
+ *
+ * @exception NULL_POINTER_ERROR if network_socket or buffer is null
+ * @exception UNSUPPORTED_OPERATION_ERROR if network_socket is non-blocking
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+#define network_socket_read_line(network_socket, ...) network_socket_read_line_(network_socket, __VA_OPT__(__VA_ARGS__,) 256, __VA_ARGS__)
+
+#define network_socket_read_line_(network_socket, size, ...) network_socket_read_line(network_socket, (char[size]){}, size)
+
+String (network_socket_read_line)(NetworkSocket* network_socket, char* buffer, bytes size);
+
+/**
+ * @brief Writes bytes to a connected network socket.
+ *
+ * @param network_socket the network socket
+ * @param buffer the source buffer
+ * @param size the number of bytes to write
+ *
+ * @return the number of bytes written, 0 if the connection was closed, or -1 if the operation would block
+ *
+ * @exception NULL_POINTER_ERROR if network_socket or buffer is null
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @note The function may write fewer bytes than requested.
+ */
+intsize network_socket_write(NetworkSocket* network_socket, const void* buffer, bytes size);
+
+/**
+ * @brief Writes a string to a connected network socket.
+ *
+ * @param network_socket the network socket
+ * @param string the string to write
+ * @param ... optional format arguments
+ *
+ * @return the number of characters written
+ *
+ * @exception NULL_POINTER_ERROR if network_socket is null
+ * @exception UNSUPPORTED_OPERATION_ERROR if network_socket is non-blocking
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+#define network_socket_write_string(network_socket, string, ...) network_socket_write_string(network_socket, string_view(string) __VA_OPT__(,) __VA_ARGS__)
+
+int (network_socket_write_string)(NetworkSocket* network_socket, StringView string, ...);
+
+/**
+ * @brief Shuts down one or both directions of a connected network socket.
+ *
+ * Shutting down a direction prevents further communication in that direction
+ * without closing the socket.
+ *
+ * @param network_socket the network socket
+ * @param mode the directions to shut down
+ *
+ * @exception NULL_POINTER_ERROR if network_socket is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if mode is invalid
+ * @exception ILLEGAL_STATE_ERROR if the socket is not connected
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @post network_socket->can_read == false if mode is SOCKET_SHUTDOWN_READ or SOCKET_SHUTDOWN_READ_WRITE.
+ * @post network_socket->can_write == false if mode is SOCKET_SHUTDOWN_WRITE or SOCKET_SHUTDOWN_READ_WRITE.
+ */
+void network_socket_shutdown(NetworkSocket* network_socket, SocketShutdownMode mode);
+
+/**
+ * @brief Closes a network socket.
+ *
+ * @param network_socket the network socket
+ *
+ * @exception NULL_POINTER_ERROR if network_socket is null
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ *
+ * @post network_socket->status == SOCKET_CLOSED if closing was successful.
+ */
+void network_socket_close(NetworkSocket* network_socket);
 
 #endif
 

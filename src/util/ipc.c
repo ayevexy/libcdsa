@@ -18,6 +18,8 @@
 #include <sys/stat.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <netinet/in.h>
+#include <netdb.h>
 
 struct FileStream {
     FILE* self;
@@ -244,12 +246,12 @@ static int file_descriptor(FileStream* stream) {
     return stream ? fileno(stream->self) : -1;
 }
 
-UnixSocket unix_socket_create(void) {
-    const int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+static Socket socket_create(int domain) {
+    const int fd = socket(domain, SOCK_STREAM, 0);
 
     if (fd == -1) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
-        return (UnixSocket) {};
+        return (Socket) {};
     }
 
     FILE* file = fdopen(fd, "r+");
@@ -259,7 +261,7 @@ UnixSocket unix_socket_create(void) {
     if (!file) {
         close(fd);
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
-        return (UnixSocket) {};
+        return (Socket) {};
     }
 
     FileStream* stream = file_stream_new(file);
@@ -267,24 +269,32 @@ UnixSocket unix_socket_create(void) {
     if (!stream) {
         fclose(file);
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
-        return (UnixSocket) {};
+        return (Socket) {};
     }
 
-    return (UnixSocket) {
+    return (Socket) {
         .stream = stream,
-        .status = UNIX_SOCKET_IDLE,
-        .mode = UNIX_SOCKET_BLOCKING,
+        .status = SOCKET_IDLE,
+        .mode = SOCKET_BLOCKING,
         .can_read = false,
         .can_write = false
     };
+}
+
+UnixSocket unix_socket_create(void) {
+    return socket_create(AF_UNIX);
+}
+
+NetworkSocket network_socket_create(void) {
+    return socket_create(AF_INET);
 }
 
 void (unix_socket_bind)(UnixSocket* unix_socket, PathView path) {
     if (require_non_null(unix_socket)) return;
     if (require_non_null(path.data)) return;
 
-    if (unix_socket->status != UNIX_SOCKET_IDLE) {
-        set_error(ILLEGAL_STATE_ERROR, "unix_socket is not idle");
+    if (unix_socket->status != SOCKET_IDLE) {
+        set_error(ILLEGAL_STATE_ERROR, "socket is not idle");
         return;
     }
 
@@ -293,7 +303,7 @@ void (unix_socket_bind)(UnixSocket* unix_socket, PathView path) {
     };
 
     if (path.length >= sizeof(address.sun_path)) {
-        set_error(ILLEGAL_ARGUMENT_ERROR, "Unix socket path is too long");
+        set_error(ILLEGAL_ARGUMENT_ERROR, "socket path is too long");
         return;
     }
     memcpy(address.sun_path, path.data, path.length + 1);
@@ -304,48 +314,103 @@ void (unix_socket_bind)(UnixSocket* unix_socket, PathView path) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
         return;
     }
-    unix_socket->status = UNIX_SOCKET_BOUND;
+    unix_socket->status = SOCKET_BOUND;
 }
 
-void (unix_socket_listen)(UnixSocket* unix_socket, int backlog) {
-    if (require_non_null(unix_socket)) return;
+void (network_socket_bind)(NetworkSocket* network_socket, StringView host, uint16 port) {
+    if (require_non_null(network_socket)) return;
+    if (require_non_null(host.data)) return;
+
+    if (network_socket->status != SOCKET_IDLE) {
+        set_error(ILLEGAL_STATE_ERROR, "socket is not idle");
+        return;
+    }
+
+    const struct addrinfo hints = {
+        .ai_family = AF_INET,
+        .ai_socktype = SOCK_STREAM,
+        .ai_flags = AI_PASSIVE
+    };
+
+    struct addrinfo* result = nullptr;
+    const int error = getaddrinfo(host.data, nullptr, &hints, &result);
+
+    if (error != 0) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", gai_strerror(error));
+        return;
+    }
+
+    struct sockaddr_in address = {
+        .sin_family = AF_INET,
+        .sin_port = htons(port),
+        .sin_addr = ((struct sockaddr_in*) result->ai_addr)->sin_addr
+    };
+
+    freeaddrinfo(result);
+
+    // TODO: remove it in favor of some socket options api
+    constexpr int enabled = 1;
+    if (setsockopt(file_descriptor(network_socket->stream), SOL_SOCKET, SO_REUSEADDR, &enabled, sizeof(enabled)) == -1) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        return;
+    }
+
+    const int status = bind(file_descriptor(network_socket->stream), (struct sockaddr*) &address, sizeof(address));
+
+    if (status == -1) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        return;
+    }
+    network_socket->status = SOCKET_BOUND;
+}
+
+static void (socket_listen)(Socket* socket, int backlog) {
+    if (require_non_null(socket)) return;
     if (require_non_negative(backlog)) return;
 
-    if (unix_socket->status != UNIX_SOCKET_BOUND) {
-        set_error(ILLEGAL_STATE_ERROR, "unix_socket is not bound");
+    if (socket->status != SOCKET_BOUND) {
+        set_error(ILLEGAL_STATE_ERROR, "socket is not bound");
         return;
     }
     if (backlog == 0) {
         backlog = SOMAXCONN;
     }
-    if (listen(file_descriptor(unix_socket->stream), backlog) == -1) {
+    if (listen(file_descriptor(socket->stream), backlog) == -1) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
         return;
     }
-    unix_socket->status = UNIX_SOCKET_LISTENING;
+    socket->status = SOCKET_LISTENING;
 }
 
-UnixSocket unix_socket_accept(UnixSocket* unix_socket) {
-    if (require_non_null(unix_socket)) return (UnixSocket) {};
+void (unix_socket_listen)(UnixSocket* unix_socket, int backlog) {
+    socket_listen(unix_socket, backlog);
+}
 
-    if (unix_socket->status != UNIX_SOCKET_LISTENING) {
-        set_error(ILLEGAL_STATE_ERROR, "unix_socket is not listening");
-        return (UnixSocket) {};
+void (network_socket_listen)(NetworkSocket* network_socket, int backlog) {
+    socket_listen(network_socket, backlog);
+}
+
+static Socket socket_accept(Socket* socket) {
+    if (require_non_null(socket)) return (Socket) {};
+
+    if (socket->status != SOCKET_LISTENING) {
+        set_error(ILLEGAL_STATE_ERROR, "socket is not listening");
+        return (Socket) {};
     }
 
-    const int flags = SOCK_CLOEXEC | (unix_socket->mode == UNIX_SOCKET_NONBLOCKING ? SOCK_NONBLOCK : 0);
+    const int flags = SOCK_CLOEXEC | (socket->mode == SOCKET_NONBLOCKING ? SOCK_NONBLOCK : 0);
 
     int fd;
     do {
-        fd = accept4(file_descriptor(unix_socket->stream), nullptr, nullptr, flags);
+        fd = accept4(file_descriptor(socket->stream), nullptr, nullptr, flags);
     } while (fd == -1 && errno == EINTR);
 
     if (fd == -1) {
-        if (unix_socket->mode == UNIX_SOCKET_NONBLOCKING && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-            return (UnixSocket) {};
+        if (socket->mode == SOCKET_NONBLOCKING && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            return (Socket) {};
         }
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
-        return (UnixSocket) {};
+        return (Socket) {};
     }
 
     FILE* file = fdopen(fd, "r+");
@@ -355,7 +420,7 @@ UnixSocket unix_socket_accept(UnixSocket* unix_socket) {
     if (!file) {
         close(fd);
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
-        return (UnixSocket) {};
+        return (Socket) {};
     }
 
     FileStream* stream = file_stream_new(file);
@@ -363,24 +428,32 @@ UnixSocket unix_socket_accept(UnixSocket* unix_socket) {
     if (!stream) {
         fclose(file);
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
-        return (UnixSocket) {};
+        return (Socket) {};
     }
 
-    return (UnixSocket) {
+    return (Socket) {
         .stream = stream,
-        .status = UNIX_SOCKET_CONNECTED,
-        .mode = unix_socket->mode,
+        .status = SOCKET_CONNECTED,
+        .mode = socket->mode,
         .can_read = true,
         .can_write = true
     };
+}
+
+UnixSocket unix_socket_accept(UnixSocket* unix_socket) {
+    return socket_accept(unix_socket);
+}
+
+NetworkSocket network_socket_accept(NetworkSocket* network_socket) {
+    return socket_accept(network_socket);
 }
 
 void (unix_socket_connect)(UnixSocket* unix_socket, PathView path) {
     if (require_non_null(unix_socket)) return;
     if (require_non_null(path.data)) return;
 
-    if (unix_socket->status != UNIX_SOCKET_IDLE) {
-        set_error(ILLEGAL_STATE_ERROR, "unix_socket is not idle");
+    if (unix_socket->status != SOCKET_IDLE) {
+        set_error(ILLEGAL_STATE_ERROR, "socket is not idle");
         return;
     }
 
@@ -389,7 +462,7 @@ void (unix_socket_connect)(UnixSocket* unix_socket, PathView path) {
     };
 
     if (path.length >= sizeof(address.sun_path)) {
-        set_error(ILLEGAL_ARGUMENT_ERROR, "Unix socket path is too long");
+        set_error(ILLEGAL_ARGUMENT_ERROR, "socket path is too long");
         return;
     }
     memcpy(address.sun_path, path.data, path.length + 1);
@@ -398,63 +471,130 @@ void (unix_socket_connect)(UnixSocket* unix_socket, PathView path) {
 
     if (status == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINPROGRESS) {
-            unix_socket->status = UNIX_SOCKET_PENDING;
+            unix_socket->status = SOCKET_PENDING;
             return;
         }
         switch (errno) {
-            case EISCONN: set_error(ILLEGAL_STATE_ERROR, "unix_socket already connected"); break;
+            case EISCONN: set_error(ILLEGAL_STATE_ERROR, "socket already connected"); break;
             default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
         }
-        unix_socket->status = UNIX_SOCKET_REFUSED;
+        unix_socket->status = SOCKET_REFUSED;
         return;
     }
-    unix_socket->status = UNIX_SOCKET_CONNECTED;
+    unix_socket->status = SOCKET_CONNECTED;
     unix_socket->can_read = true;
     unix_socket->can_write = true;
 }
 
-void unix_socket_set_mode(UnixSocket* unix_socket, UnixSocketMode mode) {
-    if (require_non_null(unix_socket)) return;
+void (network_socket_connect)(NetworkSocket* network_socket, StringView host, uint16 port) {
+    if (require_non_null(network_socket)) return;
+    if (require_non_null(host.data)) return;
 
-    if (unix_socket->status == UNIX_SOCKET_CLOSED) {
-        set_error(ILLEGAL_STATE_ERROR, "unix_socket is closed");
+    if (network_socket->status != SOCKET_IDLE) {
+        set_error(ILLEGAL_STATE_ERROR, "socket is not idle");
         return;
     }
 
-    if (mode != UNIX_SOCKET_BLOCKING && mode != UNIX_SOCKET_NONBLOCKING) {
+    char hostname[256];
+
+    if (host.length >= sizeof(hostname)) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "host name is too long");
+        return;
+    }
+
+    memcpy(hostname, host.data, host.length);
+    hostname[host.length] = '\0';
+
+    char service[6];
+    snprintf(service, sizeof(service), "%u", port);
+
+    const struct addrinfo hints = {
+        .ai_family = AF_INET,
+        .ai_socktype = SOCK_STREAM
+    };
+
+    struct addrinfo* result = nullptr;
+    const int error = getaddrinfo(hostname, service, &hints, &result);
+
+    if (error != 0) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", gai_strerror(error));
+        return;
+    }
+    const int status = connect(file_descriptor(network_socket->stream), result->ai_addr, result->ai_addrlen);
+
+    freeaddrinfo(result);
+
+    if (status == -1) {
+        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINPROGRESS) {
+            network_socket->status = SOCKET_PENDING;
+            return;
+        }
+        switch (errno) {
+            case EISCONN:
+                set_error(ILLEGAL_STATE_ERROR, "socket already connected");
+                break;
+            default:
+                set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+                break;
+        }
+        network_socket->status = SOCKET_REFUSED;
+        return;
+    }
+    network_socket->status = SOCKET_CONNECTED;
+    network_socket->can_read = true;
+    network_socket->can_write = true;
+}
+
+static void socket_set_mode(Socket* socket, SocketMode mode) {
+    if (require_non_null(socket)) return;
+
+    if (socket->status == SOCKET_CLOSED) {
+        set_error(ILLEGAL_STATE_ERROR, "socket is closed");
+        return;
+    }
+
+    if (mode != SOCKET_BLOCKING && mode != SOCKET_NONBLOCKING) {
         set_error(ILLEGAL_ARGUMENT_ERROR, "invalid socket mode");
         return;
     }
 
-    int flags = fcntl(file_descriptor(unix_socket->stream), F_GETFL, 0);
+    int flags = fcntl(file_descriptor(socket->stream), F_GETFL, 0);
 
     if (flags == -1) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
         return;
     }
     switch (mode) {
-        case UNIX_SOCKET_BLOCKING: flags &= ~O_NONBLOCK; break;
-        case UNIX_SOCKET_NONBLOCKING: flags |= O_NONBLOCK; break;
+        case SOCKET_BLOCKING: flags &= ~O_NONBLOCK; break;
+        case SOCKET_NONBLOCKING: flags |= O_NONBLOCK; break;
         default: unreachable();
     }
 
-    if (fcntl(file_descriptor(unix_socket->stream), F_SETFL, flags) == -1) {
+    if (fcntl(file_descriptor(socket->stream), F_SETFL, flags) == -1) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
         return;
     }
-    unix_socket->mode = mode;
+    socket->mode = mode;
 }
 
-void unix_socket_check_connection(UnixSocket* unix_socket) {
-    if (require_non_null(unix_socket)) return;
+void unix_socket_set_mode(UnixSocket* unix_socket, SocketMode mode) {
+    socket_set_mode(unix_socket, mode);
+}
 
-    if (unix_socket->status != UNIX_SOCKET_PENDING) {
-        set_error(ILLEGAL_STATE_ERROR, "unix_socket is not pending");
+void network_socket_set_mode(NetworkSocket* network_socket, SocketMode mode) {
+    socket_set_mode(network_socket, mode);
+}
+
+static void socket_check_connection(Socket* socket) {
+    if (require_non_null(socket)) return;
+
+    if (socket->status != SOCKET_PENDING) {
+        set_error(ILLEGAL_STATE_ERROR, "socket is not pending");
         return;
     }
 
     struct pollfd descriptor = {
-        .fd = file_descriptor(unix_socket->stream),
+        .fd = file_descriptor(socket->stream),
         .events = POLLOUT
     };
 
@@ -478,29 +618,37 @@ void unix_socket_check_connection(UnixSocket* unix_socket) {
     }
 
     if (error != 0) {
-        unix_socket->status = UNIX_SOCKET_REFUSED;
+        socket->status = SOCKET_REFUSED;
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(error));
         return;
     }
 
-    unix_socket->status = UNIX_SOCKET_CONNECTED;
-    unix_socket->can_read = true;
-    unix_socket->can_write = true;
+    socket->status = SOCKET_CONNECTED;
+    socket->can_read = true;
+    socket->can_write = true;
 }
 
-intsize unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size) {
-    if (require_non_null(unix_socket)) return 0;
+void unix_socket_check_connection(UnixSocket* unix_socket) {
+    socket_check_connection(unix_socket);
+}
+
+void network_socket_check_connection(NetworkSocket* network_socket) {
+    socket_check_connection(network_socket);
+}
+
+static intsize socket_read(Socket* socket, void* buffer, bytes size) {
+    if (require_non_null(socket)) return 0;
     if (require_non_null(buffer)) return 0;
 
-    if (unix_socket->status != UNIX_SOCKET_CONNECTED) {
-        set_error(ILLEGAL_STATE_ERROR, "unix_socket is not connected");
+    if (socket->status != SOCKET_CONNECTED) {
+        set_error(ILLEGAL_STATE_ERROR, "socket is not connected");
         return 0;
     }
-    if (!unix_socket->can_read) return 0;
+    if (!socket->can_read) return 0;
 
     ssize_t read;
     do {
-        read = recv(file_descriptor(unix_socket->stream), buffer, size, 0);
+        read = recv(file_descriptor(socket->stream), buffer, size, 0);
     } while (read == -1 && errno == EINTR);
 
     if (read == -1 && errno != EAGAIN && errno != EWOULDBLOCK) {
@@ -509,35 +657,51 @@ intsize unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size) {
     return read;
 }
 
-String (unix_socket_read_line)(UnixSocket* unix_socket, char* buffer, bytes size) {
-    if (require_non_null(unix_socket)) return nullptr;
-
-    if (unix_socket->status != UNIX_SOCKET_CONNECTED) {
-        set_error(ILLEGAL_STATE_ERROR, "unix_socket is not connected");
-        return nullptr;
-    }
-    if (!unix_socket->can_read) return nullptr;
-
-    if (unix_socket->mode == UNIX_SOCKET_NONBLOCKING) {
-        set_error(UNSUPPORTED_OPERATION_ERROR, "unix socket is non-blocking");
-        return nullptr;
-    }
-    return (file_read_line)(unix_socket->stream, buffer, size);
+intsize unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size) {
+    return socket_read(unix_socket, buffer, size);
 }
 
-intsize unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes size) {
-    if (require_non_null(unix_socket)) return 0;
+intsize network_socket_read(NetworkSocket* network_socket, void* buffer, bytes size) {
+    return socket_read(network_socket, buffer, size);
+}
+
+static String (socket_read_line)(Socket* socket, char* buffer, bytes size) {
+    if (require_non_null(socket)) return nullptr;
+
+    if (socket->status != SOCKET_CONNECTED) {
+        set_error(ILLEGAL_STATE_ERROR, "socket is not connected");
+        return nullptr;
+    }
+    if (!socket->can_read) return nullptr;
+
+    if (socket->mode == SOCKET_NONBLOCKING) {
+        set_error(UNSUPPORTED_OPERATION_ERROR, "socket is non-blocking");
+        return nullptr;
+    }
+    return (file_read_line)(socket->stream, buffer, size);
+}
+
+String (unix_socket_read_line)(UnixSocket* unix_socket, char* buffer, bytes size) {
+    return socket_read_line(unix_socket, buffer, size);
+}
+
+String (network_socket_read_line)(NetworkSocket* network_socket, char* buffer, bytes size) {
+    return socket_read_line(network_socket, buffer, size);
+}
+
+static intsize socket_write(Socket* socket, const void* buffer, bytes size) {
+    if (require_non_null(socket)) return 0;
     if (require_non_null(buffer)) return 0;
 
-    if (unix_socket->status != UNIX_SOCKET_CONNECTED) {
-        set_error(ILLEGAL_STATE_ERROR, "unix_socket is not connected");
+    if (socket->status != SOCKET_CONNECTED) {
+        set_error(ILLEGAL_STATE_ERROR, "socket is not connected");
         return 0;
     }
-    if (!unix_socket->can_write) return 0;
+    if (!socket->can_write) return 0;
 
     ssize_t written;
     do {
-        written = send(file_descriptor(unix_socket->stream), buffer, size, MSG_NOSIGNAL);
+        written = send(file_descriptor(socket->stream), buffer, size, MSG_NOSIGNAL);
     } while (written == -1 && errno == EINTR);
 
     if (written == -1 && errno != EAGAIN && errno != EWOULDBLOCK) {
@@ -546,81 +710,116 @@ intsize unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes siz
     return written;
 }
 
+intsize unix_socket_write(UnixSocket* unix_socket, const void* buffer, bytes size) {
+    return socket_write(unix_socket, buffer, size);
+}
+
+intsize network_socket_write(NetworkSocket* network_socket, const void* buffer, bytes size) {
+    return socket_write(network_socket, buffer, size);
+}
+
+static int (socket_write_string)(Socket* socket, StringView string, va_list parameters) {
+    if (require_non_null(socket)) return 0;
+
+    if (socket->status != SOCKET_CONNECTED) {
+        set_error(ILLEGAL_STATE_ERROR, "socket is not connected");
+        return 0;
+    }
+    if (!socket->can_write) return 0;
+
+    if (socket->mode == SOCKET_NONBLOCKING) {
+        set_error(UNSUPPORTED_OPERATION_ERROR, "socket is non-blocking");
+        return 0;
+    }
+    return file_write_string_variadic(socket->stream, string.data, parameters);
+}
+
 int (unix_socket_write_string)(UnixSocket* unix_socket, StringView string, ...) {
-    if (require_non_null(unix_socket)) return 0;
-
-    if (unix_socket->status != UNIX_SOCKET_CONNECTED) {
-        set_error(ILLEGAL_STATE_ERROR, "unix_socket is not connected");
-        return 0;
-    }
-    if (!unix_socket->can_write) return 0;
-
-    if (unix_socket->mode == UNIX_SOCKET_NONBLOCKING) {
-        set_error(UNSUPPORTED_OPERATION_ERROR, "unix socket is non-blocking");
-        return 0;
-    }
-
     va_list parameters = {};
     va_start(parameters, string);
 
-    const int length = file_write_string_variadic(
-        unix_socket->stream, string.data, parameters
-    );
+    const int result = socket_write_string(unix_socket, string, parameters);
     va_end(parameters);
 
-    return length;
+    return result;
 }
 
-void unix_socket_shutdown(UnixSocket* unix_socket, UnixSocketShutdownMode mode) {
-    if (require_non_null(unix_socket)) return;
+int (network_socket_write_string)(NetworkSocket* network_socket, StringView string, ...) {
+    va_list parameters = {};
+    va_start(parameters, string);
+
+    const int result = socket_write_string(network_socket, string, parameters);
+    va_end(parameters);
+
+    return result;
+}
+
+static void socket_shutdown(Socket* socket, SocketShutdownMode mode) {
+    if (require_non_null(socket)) return;
 
     int how;
 
     switch (mode) {
-        case UNIX_SOCKET_SHUTDOWN_READ: how = SHUT_RD; break;
-        case UNIX_SOCKET_SHUTDOWN_WRITE: how = SHUT_WR;  break;
-        case UNIX_SOCKET_SHUTDOWN_READ_WRITE: how = SHUT_RDWR; break;
+        case SOCKET_SHUTDOWN_READ: how = SHUT_RD; break;
+        case SOCKET_SHUTDOWN_WRITE: how = SHUT_WR;  break;
+        case SOCKET_SHUTDOWN_READ_WRITE: how = SHUT_RDWR; break;
         default:
-            set_error(ILLEGAL_ARGUMENT_ERROR, "invalid Unix socket shutdown mode");
+            set_error(ILLEGAL_ARGUMENT_ERROR, "invalid  socket shutdown mode");
             return;
     }
 
-    if (unix_socket->status != UNIX_SOCKET_CONNECTED) {
-        set_error(ILLEGAL_STATE_ERROR, "unix_socket is not connected");
+    if (socket->status != SOCKET_CONNECTED) {
+        set_error(ILLEGAL_STATE_ERROR, "socket is not connected");
         return;
     }
 
-    if (shutdown(file_descriptor(unix_socket->stream), how) == -1) {
+    if (shutdown(file_descriptor(socket->stream), how) == -1) {
         switch (errno) {
-            case ENOTCONN: set_error(ILLEGAL_STATE_ERROR, "Unix socket not connected"); break;
+            case ENOTCONN: set_error(ILLEGAL_STATE_ERROR, " socket not connected"); break;
             default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
         }
         return;
     }
 
     switch (mode) {
-        case UNIX_SOCKET_SHUTDOWN_READ:
-            unix_socket->can_read = false;
+        case SOCKET_SHUTDOWN_READ:
+            socket->can_read = false;
             break;
-        case UNIX_SOCKET_SHUTDOWN_WRITE:
-            unix_socket->can_write = false;
+        case SOCKET_SHUTDOWN_WRITE:
+            socket->can_write = false;
             break;
-        case UNIX_SOCKET_SHUTDOWN_READ_WRITE:
-            unix_socket->can_read = false;
-            unix_socket->can_write = false;
+        case SOCKET_SHUTDOWN_READ_WRITE:
+            socket->can_read = false;
+            socket->can_write = false;
             break;
     }
 }
 
+void unix_socket_shutdown(UnixSocket* unix_socket, SocketShutdownMode mode) {
+    socket_shutdown(unix_socket, mode);
+}
+
+void network_socket_shutdown(NetworkSocket* network_socket, SocketShutdownMode mode) {
+    socket_shutdown(network_socket, mode);
+}
+
+static void socket_close(Socket* socket) {
+    if (require_non_null(socket)) return;
+
+    file_close(socket->stream);
+    socket->stream = nullptr;
+
+    socket->status = SOCKET_CLOSED;
+    socket->can_read = false;
+    socket->can_write = false;
+}
+
 void unix_socket_close(UnixSocket* unix_socket) {
-    if (require_non_null(unix_socket)) return;
+    socket_close(unix_socket);
+}
 
-    file_close(unix_socket->stream);
-    unix_socket->stream = nullptr;
-
-    unix_socket->status = UNIX_SOCKET_CLOSED;
-    unix_socket->can_read = false;
-    unix_socket->can_write = false;
+void network_socket_close(NetworkSocket* network_socket) {
+    socket_close(network_socket);
 }
 
 #endif

@@ -442,13 +442,13 @@ NetworkSocket network_socket_accept(NetworkSocket* network_socket) {
     return socket_accept(network_socket);
 }
 
-void (unix_socket_connect)(UnixSocket* unix_socket, PathView path) {
-    if (require_non_null(unix_socket)) return;
-    if (require_non_null(path.data)) return;
+bool (unix_socket_connect)(UnixSocket* unix_socket, PathView path) {
+    if (require_non_null(unix_socket)) return false;
+    if (require_non_null(path.data)) return false;
 
     if (unix_socket->status != SOCKET_IDLE) {
         set_error(ILLEGAL_STATE_ERROR, "socket is not idle");
-        return;
+        return false;
     }
 
     struct sockaddr_un address = {
@@ -457,7 +457,7 @@ void (unix_socket_connect)(UnixSocket* unix_socket, PathView path) {
 
     if (path.length >= sizeof(address.sun_path)) {
         set_error(ILLEGAL_ARGUMENT_ERROR, "socket path is too long");
-        return;
+        return false;
     }
     memcpy(address.sun_path, path.data, path.length + 1);
 
@@ -466,34 +466,36 @@ void (unix_socket_connect)(UnixSocket* unix_socket, PathView path) {
     if (status == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINPROGRESS) {
             unix_socket->status = SOCKET_PENDING;
-            return;
+            return false;
         }
         switch (errno) {
             case EISCONN: set_error(ILLEGAL_STATE_ERROR, "socket already connected"); break;
             default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
         }
         unix_socket->status = SOCKET_REFUSED;
-        return;
+        return false;
     }
     unix_socket->status = SOCKET_CONNECTED;
     unix_socket->can_read = true;
     unix_socket->can_write = true;
+
+    return true;
 }
 
-void (network_socket_connect)(NetworkSocket* network_socket, StringView host, uint16 port) {
-    if (require_non_null(network_socket)) return;
-    if (require_non_null(host.data)) return;
+bool (network_socket_connect)(NetworkSocket* network_socket, StringView host, uint16 port) {
+    if (require_non_null(network_socket)) return false;
+    if (require_non_null(host.data)) return false;
 
     if (network_socket->status != SOCKET_IDLE) {
         set_error(ILLEGAL_STATE_ERROR, "socket is not idle");
-        return;
+        return false;
     }
 
     char hostname[256];
 
     if (host.length >= sizeof(hostname)) {
         set_error(ILLEGAL_ARGUMENT_ERROR, "host name is too long");
-        return;
+        return false;
     }
 
     memcpy(hostname, host.data, host.length);
@@ -512,7 +514,7 @@ void (network_socket_connect)(NetworkSocket* network_socket, StringView host, ui
 
     if (error != 0) {
         set_error(INPUT_OUTPUT_ERROR, "%s", gai_strerror(error));
-        return;
+        return false;
     }
     const int status = connect(file_descriptor(network_socket->stream), result->ai_addr, result->ai_addrlen);
 
@@ -521,7 +523,7 @@ void (network_socket_connect)(NetworkSocket* network_socket, StringView host, ui
     if (status == -1) {
         if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINPROGRESS) {
             network_socket->status = SOCKET_PENDING;
-            return;
+            return false;
         }
         switch (errno) {
             case EISCONN:
@@ -532,11 +534,13 @@ void (network_socket_connect)(NetworkSocket* network_socket, StringView host, ui
                 break;
         }
         network_socket->status = SOCKET_REFUSED;
-        return;
+        return false;
     }
     network_socket->status = SOCKET_CONNECTED;
     network_socket->can_read = true;
     network_socket->can_write = true;
+
+    return true;
 }
 
 static void socket_set_mode(Socket* socket, SocketMode mode) {
@@ -626,12 +630,12 @@ void network_socket_apply_options(NetworkSocket* network_socket) {
     }
 }
 
-static void socket_check_connection(Socket* socket) {
-    if (require_non_null(socket)) return;
+static bool socket_check_connection(Socket* socket) {
+    if (require_non_null(socket)) return false;
 
     if (socket->status != SOCKET_PENDING) {
         set_error(ILLEGAL_STATE_ERROR, "socket is not pending");
-        return;
+        return false;
     }
 
     struct pollfd descriptor = {
@@ -646,35 +650,37 @@ static void socket_check_connection(Socket* socket) {
 
     if (result == -1) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
-        return;
+        return false;
     }
 
-    if (result == 0) return;
+    if (result == 0) return false;
 
     int error = 0; socklen_t length = sizeof(error);
 
     if (getsockopt(descriptor.fd, SOL_SOCKET, SO_ERROR, &error, &length) == -1) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
-        return;
+        return false;
     }
 
     if (error != 0) {
         socket->status = SOCKET_REFUSED;
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(error));
-        return;
+        return false;
     }
 
     socket->status = SOCKET_CONNECTED;
     socket->can_read = true;
     socket->can_write = true;
+
+    return true;
 }
 
-void unix_socket_check_connection(UnixSocket* unix_socket) {
-    socket_check_connection(unix_socket);
+bool unix_socket_check_connection(UnixSocket* unix_socket) {
+    return socket_check_connection(unix_socket);
 }
 
-void network_socket_check_connection(NetworkSocket* network_socket) {
-    socket_check_connection(network_socket);
+bool network_socket_check_connection(NetworkSocket* network_socket) {
+    return socket_check_connection(network_socket);
 }
 
 static intsize socket_read(Socket* socket, void* buffer, bytes size) {

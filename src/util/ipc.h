@@ -416,6 +416,8 @@ UnixSocket unix_socket_accept(UnixSocket* unix_socket);
  * @param unix_socket the Unix socket
  * @param path the filesystem path of the listening Unix socket
  *
+ * @return true if the connection was established, false if connection is still pending (non-blocking mode)
+ *
  * @exception NULL_POINTER_ERROR if unix_socket or path is null
  * @exception ILLEGAL_ARGUMENT_ERROR if path is too long
  * @exception ILLEGAL_STATE_ERROR if unix_socket is not idle
@@ -427,7 +429,7 @@ UnixSocket unix_socket_accept(UnixSocket* unix_socket);
  */
 #define unix_socket_connect(unix_socket, path) unix_socket_connect(unix_socket, path_view(path))
 
-void (unix_socket_connect)(UnixSocket* unix_socket, PathView path);
+bool (unix_socket_connect)(UnixSocket* unix_socket, PathView path);
 
 /**
  * @brief Sets the blocking mode of a Unix socket.
@@ -457,6 +459,8 @@ void unix_socket_apply_options(UnixSocket* unix_socket);
  *
  * @param unix_socket the Unix socket
  *
+ * @return true if the connection was established, false if connection is still pending (non-blocking mode)
+ *
  * @exception NULL_POINTER_ERROR if unix_socket is null
  * @exception ILLEGAL_STATE_ERROR if unix_socket is not pending
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -465,7 +469,7 @@ void unix_socket_apply_options(UnixSocket* unix_socket);
  * @post unix_socket->status == SOCKET_PENDING if the connection is still being established.
  * @post unix_socket->status == SOCKET_REFUSED if the connection could not be established.
  */
-void unix_socket_check_connection(UnixSocket* unix_socket);
+bool unix_socket_check_connection(UnixSocket* unix_socket);
 
 /**
  * @brief Reads bytes from a connected Unix socket.
@@ -633,6 +637,8 @@ NetworkSocket network_socket_accept(NetworkSocket* network_socket);
  * @param host the remote IP address
  * @param port the remote port
  *
+ * @return true if the connection was established, false if connection is still pending (non-blocking mode)
+ *
  * @exception NULL_POINTER_ERROR if network_socket or host is null
  * @exception ILLEGAL_ARGUMENT_ERROR if host  is too long
  * @exception ILLEGAL_STATE_ERROR if network_socket is not idle
@@ -644,7 +650,7 @@ NetworkSocket network_socket_accept(NetworkSocket* network_socket);
  */
 #define network_socket_connect(network_socket, address, port) network_socket_connect(network_socket, string_view(address), port)
 
-void (network_socket_connect)(NetworkSocket* network_socket, StringView host, uint16 port);
+bool (network_socket_connect)(NetworkSocket* network_socket, StringView host, uint16 port);
 
 /**
  * @brief Sets the blocking mode of a network socket.
@@ -674,6 +680,8 @@ void network_socket_apply_options(NetworkSocket* network_socket);
  *
  * @param network_socket the network socket
  *
+ * @return true if the connection was established, false if connection is still pending (non-blocking mode)
+ *
  * @exception NULL_POINTER_ERROR if network_socket is null
  * @exception ILLEGAL_STATE_ERROR if network_socket is not pending
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -682,7 +690,7 @@ void network_socket_apply_options(NetworkSocket* network_socket);
  * @post network_socket->status == SOCKET_PENDING if the connection is still being established.
  * @post network_socket->status == SOCKET_REFUSED if the connection could not be established.
  */
-void network_socket_check_connection(NetworkSocket* network_socket);
+bool network_socket_check_connection(NetworkSocket* network_socket);
 
 /**
  * @brief Reads bytes from a connected network socket.

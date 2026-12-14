@@ -286,10 +286,10 @@ static void test_unix_socket_client_to_server_nonblocking_communication(void) {
     // and
     unix_socket_set_mode(&client, SOCKET_NONBLOCKING);
     // and
-    unix_socket_connect(&client, "/tmp/unix-socket");
-    while (client.status == SOCKET_PENDING) {
+    bool connected = unix_socket_connect(&client, "/tmp/unix-socket");
+    while (!connected) {
         system_thread_sleep(10);
-        unix_socket_check_connection(&client);
+        connected = unix_socket_check_connection(&client);
     }
     TEST_ASSERT_EQUAL(SOCKET_CONNECTED, client.status);
     // and
@@ -537,10 +537,10 @@ static void test_network_socket_client_to_server_nonblocking_communication(void)
     // and
     network_socket_set_mode(&client, SOCKET_NONBLOCKING);
     // and
-    network_socket_connect(&client, "127.0.0.1", 8080);
-    while (client.status == SOCKET_PENDING) {
+    bool connected = network_socket_connect(&client, "127.0.0.1", 8080);
+    while (!connected) {
         system_thread_sleep(10);
-        network_socket_check_connection(&client);
+        connected = network_socket_check_connection(&client);
     }
     TEST_ASSERT_EQUAL(SOCKET_CONNECTED, client.status);
     // and

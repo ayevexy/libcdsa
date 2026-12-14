@@ -314,12 +314,28 @@ typedef enum {
 } SocketShutdownMode;
 
 /**
+ * @brief Configuration options for a socket.
+ */
+typedef struct {
+    bool reuse_address;
+    bool reuse_port;
+    bool keep_alive;
+    bool broadcast;
+    bytes receive_buffer;
+    bytes send_buffer;
+    uint receive_timeout;
+    uint send_timeout;
+    bool tcp_no_delay;
+} SocketOptions;
+
+/**
  * @brief Represents a Socket.
  */
 typedef struct {
     FileStream* stream;
     SocketStatus status;
     SocketMode mode;
+    SocketOptions options;
     bool can_read;
     bool can_write;
 } Socket;
@@ -425,6 +441,16 @@ void (unix_socket_connect)(UnixSocket* unix_socket, PathView path);
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 void unix_socket_set_mode(UnixSocket* unix_socket, SocketMode mode);
+
+/**
+ * @brief Applies the configured options to a Unix socket.
+ *
+ * @param unix_socket the Unix socket
+ *
+ * @exception NULL_POINTER_ERROR if unix_socket is null
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+void unix_socket_apply_options(UnixSocket* unix_socket);
 
 /**
  * @brief Checks whether a connection has been established.
@@ -632,6 +658,16 @@ void (network_socket_connect)(NetworkSocket* network_socket, StringView host, ui
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 void network_socket_set_mode(NetworkSocket* network_socket, SocketMode mode);
+
+/**
+ * @brief Applies the configured options to a network socket.
+ *
+ * @param network_socket the network socket
+ *
+ * @exception NULL_POINTER_ERROR if network_socket is null
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+void network_socket_apply_options(NetworkSocket* network_socket);
 
 /**
  * @brief Checks whether a connection has been established.

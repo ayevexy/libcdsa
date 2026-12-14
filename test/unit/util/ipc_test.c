@@ -386,6 +386,8 @@ static void test_network_socket_server_to_client_communication(void) {
     // given
     NetworkSocket server = network_socket_create();
     // and
+    network_socket_apply_options((server.options.reuse_address = true, &server));
+    // and
     network_socket_bind(&server, "127.0.0.1", 8080);
     network_socket_listen(&server);
     // and
@@ -462,6 +464,8 @@ static void test_network_socket_server_to_client_nonblocking_communication(void)
     NetworkSocket server = network_socket_create();
     // and
     network_socket_set_mode(&server, SOCKET_NONBLOCKING);
+    // and
+    network_socket_apply_options((server.options.reuse_address = true, &server));
     // and
     network_socket_bind(&server, "127.0.0.1", 8080);
     network_socket_listen(&server);
@@ -564,6 +568,8 @@ static void test_network_socket_shutdown_write(void) {
     // given
     NetworkSocket server = network_socket_create();
     // and
+    network_socket_apply_options((server.options.reuse_address = true, &server));
+    // and
     network_socket_bind(&server, "127.0.0.1", 8080);
     network_socket_listen(&server);
     // and
@@ -596,6 +602,8 @@ static void test_network_socket_shutdown_write(void) {
 static void test_network_socket_shutdown_read(void) {
     // given
     NetworkSocket server = network_socket_create();
+    // and
+    network_socket_apply_options((server.options.reuse_address = true, &server));
     // and
     network_socket_bind(&server, "127.0.0.1", 8080);
     network_socket_listen(&server);

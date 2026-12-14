@@ -19,6 +19,7 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <netdb.h>
 
 struct FileStream {
@@ -348,13 +349,6 @@ void (network_socket_bind)(NetworkSocket* network_socket, StringView host, uint1
 
     freeaddrinfo(result);
 
-    // TODO: remove it in favor of some socket options api
-    constexpr int enabled = 1;
-    if (setsockopt(file_descriptor(network_socket->stream), SOL_SOCKET, SO_REUSEADDR, &enabled, sizeof(enabled)) == -1) {
-        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
-        return;
-    }
-
     const int status = bind(file_descriptor(network_socket->stream), (struct sockaddr*) &address, sizeof(address));
 
     if (status == -1) {
@@ -583,6 +577,53 @@ void unix_socket_set_mode(UnixSocket* unix_socket, SocketMode mode) {
 
 void network_socket_set_mode(NetworkSocket* network_socket, SocketMode mode) {
     socket_set_mode(network_socket, mode);
+}
+
+static bool socket_apply_options(Socket* socket) {
+    if (require_non_null(socket)) return false;
+
+    const int fd = file_descriptor(socket->stream);
+    const SocketOptions options = socket->options;
+
+    const int reuse_address = options.reuse_address;
+    const int reuse_port = options.reuse_port;
+    const int keep_alive = options.keep_alive;
+    const int broadcast = options.broadcast;
+    const int receive_buffer = options.receive_buffer;
+    const int send_buffer = options.send_buffer;
+    const struct timeval receive_timeout = { .tv_sec = options.receive_timeout, .tv_usec = 0 };
+    const struct timeval send_timeout = { .tv_sec = options.send_timeout, .tv_usec = 0 };
+
+    if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse_address, sizeof(reuse_address)) == -1 ||
+        setsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &reuse_port, sizeof(reuse_port)) == -1 ||
+        setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &keep_alive, sizeof(keep_alive)) == -1 ||
+        setsockopt(fd, SOL_SOCKET, SO_BROADCAST, &broadcast, sizeof(broadcast)) == -1 ||
+        setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &receive_buffer, sizeof(receive_buffer)) == -1 ||
+        setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &send_buffer, sizeof(send_buffer)) == -1 ||
+        setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &receive_timeout, sizeof(receive_timeout)) == -1 ||
+        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &send_timeout, sizeof(send_timeout)) == -1
+    ) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        return false;
+    }
+    return true;
+}
+
+void unix_socket_apply_options(UnixSocket* unix_socket) {
+    socket_apply_options(unix_socket);
+}
+
+void network_socket_apply_options(NetworkSocket* network_socket) {
+    const bool applied = socket_apply_options(network_socket);
+
+    if (!applied) return;
+
+    const int fd = file_descriptor(network_socket->stream);
+    const int tcp_no_delay = network_socket->options.tcp_no_delay;
+
+    if (setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &tcp_no_delay, sizeof(tcp_no_delay)) == -1) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+    }
 }
 
 static void socket_check_connection(Socket* socket) {

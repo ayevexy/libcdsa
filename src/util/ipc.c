@@ -22,18 +22,7 @@
 #include <netinet/tcp.h>
 #include <netdb.h>
 
-struct FileStream {
-    FILE* self;
-};
-
-static FileStream* file_stream_new(FILE* self) {
-    FileStream* file = memory_try_alloc(sizeof(FileStream));
-    if (!file) {
-        return nullptr;
-    }
-    file->self = self;
-    return file;
-}
+extern FileStream* file_new(void* handle);
 
 Pipe pipe_create(void) {
     FILE* files[2] = {};
@@ -57,13 +46,13 @@ Pipe pipe_create(void) {
         goto failure;
     }
 
-    streams[0] = file_stream_new(files[0]);
+    streams[0] = file_new(files[0]);
     if (!streams[0]) {
         goto failure;
     }
     files[0] = nullptr;
 
-    streams[1] = file_stream_new(files[1]);
+    streams[1] = file_new(files[1]);
     if (!streams[1]) {
         goto failure;
     }
@@ -187,7 +176,7 @@ NamedPipe (named_pipe_open)(StringView name, NamedPipeMode mode) {
         return (NamedPipe) {};
     }
 
-    FileStream* stream = file_stream_new(file);
+    FileStream* stream = file_new(file);
 
     if (!stream) {
         fclose(file);
@@ -243,10 +232,6 @@ void named_pipe_close(NamedPipe* named_pipe) {
     named_pipe->stream = nullptr;
 }
 
-static int file_descriptor(FileStream* stream) {
-    return stream ? fileno(stream->self) : -1;
-}
-
 static Socket socket_create(int domain) {
     const int fd = socket(domain, SOCK_STREAM, 0);
 
@@ -265,7 +250,7 @@ static Socket socket_create(int domain) {
         return (Socket) {};
     }
 
-    FileStream* stream = file_stream_new(file);
+    FileStream* stream = file_new(file);
 
     if (!stream) {
         fclose(file);
@@ -417,7 +402,7 @@ static Socket socket_accept(Socket* socket) {
         return (Socket) {};
     }
 
-    FileStream* stream = file_stream_new(file);
+    FileStream* stream = file_new(file);
 
     if (!stream) {
         fclose(file);

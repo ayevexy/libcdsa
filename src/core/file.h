@@ -423,6 +423,21 @@ void file_truncate(FileStream* file, bytes size);
  */
 bytes file_size(FileStream* file);
 
+#ifdef __linux__
+
+/**
+ * @brief Returns the file descriptor of a file.
+ *
+ * @param file the file
+ *
+ * @return the file descriptor, or -1 if invalid
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ */
+int file_descriptor(FileStream* file);
+
+#endif
+
 /**
  * @brief Creates a path by copying the specified string.
  */

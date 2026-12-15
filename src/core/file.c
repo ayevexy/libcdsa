@@ -241,6 +241,16 @@ struct FileStream {
     FILE* self;
 };
 
+// used by core/system.c and util/ipc.c
+FileStream* file_new(void* handle) {
+    FileStream* file = memory_try_alloc(sizeof(FileStream));
+    if (!file) {
+        return nullptr;
+    }
+    file->self = handle;
+    return file;
+}
+
 static const char* file_open_modes(int modes) {
     const bool read = modes & FILE_READ;
     const bool write = modes & FILE_WRITE;
@@ -492,6 +502,12 @@ bytes file_size(FileStream* file) {
     failure:
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
         return 0;
+}
+
+int file_descriptor(FileStream* file) {
+    if (require_non_null(file)) return -1;
+
+    return file ? fileno(file->self) : -1;
 }
 
 Path (path_file_name)(PathView path) {

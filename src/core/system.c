@@ -24,19 +24,17 @@
 
 #endif
 
-struct FileStream {
-    FILE* self;
-};
+extern FileStream* file_new(void* handle);
 
-static FileStream* input_stream = &(FileStream) {};
+static FileStream* input_stream;
 
-static FileStream* output_stream = &(FileStream) {};
+static FileStream* output_stream;
 
-static FileStream* error_stream = &(FileStream) {};
+static FileStream* error_stream;
 
 FileStream* system_input(void) {
-    if (!input_stream->self) {
-        input_stream->self = stdin;
+    if (!input_stream) {
+        input_stream = file_new(stdin);
     }
     return input_stream;
 }
@@ -48,8 +46,8 @@ void system_change_input(FileStream* input) {
 }
 
 FileStream* system_output(void) {
-    if (!output_stream->self) {
-        output_stream->self = stdout;
+    if (!output_stream) {
+        output_stream = file_new(stdout);
     }
     return output_stream;
 }
@@ -61,8 +59,8 @@ void system_change_output(FileStream* output) {
 }
 
 FileStream* system_error(void) {
-    if (!error_stream->self) {
-        error_stream->self = stderr;
+    if (!error_stream) {
+        error_stream = file_new(stderr);
     }
     return error_stream;
 }
@@ -230,13 +228,13 @@ static void process_execute(const ProcessOptions* options, int error_pipe[2]) {
             free(name);
         }
     }
-    if (options->input && dup2(fileno(options->input->self), STDIN_FILENO) == -1) {
+    if (options->input && dup2(file_descriptor(options->input), STDIN_FILENO) == -1) {
         goto failure;
     }
-    if (options->output && dup2(fileno(options->output->self), STDOUT_FILENO) == -1) {
+    if (options->output && dup2(file_descriptor(options->output), STDOUT_FILENO) == -1) {
         goto failure;
     }
-    if (options->error && dup2(fileno(options->error->self), STDERR_FILENO) == -1) {
+    if (options->error && dup2(file_descriptor(options->error), STDERR_FILENO) == -1) {
         goto failure;
     }
 

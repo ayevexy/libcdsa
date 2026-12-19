@@ -702,3 +702,15 @@ uint64 system_elapsed_time(void) {
 void system_exit(int status) {
     exit(status);
 }
+
+void system_abort(void) {
+    abort();
+}
+
+void system_on_exit(void (*callback)(void)) {
+    if (require_non_null(callback)) return;
+
+    if (atexit(callback) != 0) {
+        set_error(RESOURCE_UNAVAILABLE_ERROR, "failed to register callback");
+    }
+}

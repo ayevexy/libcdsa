@@ -596,4 +596,20 @@ uint64 system_elapsed_time(void);
 [[noreturn]]
 void system_exit(int status);
 
+/**
+ * @brief Terminates the program immediately without executing cleanup handlers.
+ */
+[[noreturn]]
+void system_abort(void);
+
+/**
+ * @brief Registers a callback to be executed during normal program termination.
+ *
+ * @param callback the function to execute
+ *
+ * @exception NULL_POINTER_ERROR if callback is null
+ * @exception RESOURCE_UNAVAILABLE_ERROR if registering the callback fails
+ */
+void system_on_exit(void (*callback)(void));
+
 #endif

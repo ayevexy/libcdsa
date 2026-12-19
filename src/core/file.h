@@ -189,6 +189,11 @@ typedef enum {
 } FileOpenOption;
 
 /**
+ * @brief Represents the end of a stream.
+ */
+constexpr int END_OF_STREAM = -1;
+
+/**
  * @brief Represents a file stream.
  */
 typedef struct FileStream FileStream;
@@ -258,7 +263,7 @@ bytes file_read(FileStream* file, void* buffer, bytes size);
  *
  * @param file the file to read from
  *
- * @return the character read, or EOF if the operation fails
+ * @return the character read, or END_OF_STREAM if the operation fails
  *
  * @exception NULL_POINTER_ERROR if file is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -271,7 +276,7 @@ int file_read_char(FileStream* file);
  * @param file the file to read from
  * @param ... optional buffer size
  *
- * @return the line as a string, or nullptr on EOF or failure
+ * @return the line as a string, or nullptr on END_OF_STREAM or failure
  *
  * @exception NULL_POINTER_ERROR if file is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the string fails
@@ -304,7 +309,7 @@ bytes file_write(FileStream* file, const void* buffer, bytes size);
  * @param file the file to write to
  * @param character the character to write
  *
- * @return the character written, or EOF if the operation fails
+ * @return the character written, or END_OF_STREAM if the operation fails
  *
  * @exception NULL_POINTER_ERROR if file is null
  * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file fails

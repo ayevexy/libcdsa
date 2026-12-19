@@ -424,7 +424,7 @@ int file_read_char(FileStream* file) {
 
     if (!file->handle) {
         if (file->offset >= file->size) {
-            return EOF;
+            return END_OF_STREAM;
         }
         return file->buffer[file->offset++];
     }
@@ -507,11 +507,11 @@ int file_write_char(FileStream* file, int character) {
     if (!file->handle) {
         if (MAX_BUFFER_CAPACITY - file->offset < 1) {
             set_error(INPUT_OUTPUT_ERROR, "file capacity exceeded");
-            return EOF;
+            return END_OF_STREAM;
         }
         if (!file_ensure_capacity(file, file->offset + 1)) {
             set_error(MEMORY_ALLOCATION_ERROR, "failed to resize in-memory file");
-            return EOF;
+            return END_OF_STREAM;
         }
         if (file->offset > file->size) {
             memory_set(file->buffer + file->size, 0, file->offset - file->size);

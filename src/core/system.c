@@ -83,7 +83,7 @@ void system_change_error(FileStream* error) {
 char system_read(void) {
     FileStream* stream = system_input();
 
-    if (!stream) return EOF;
+    if (!stream) return END_OF_STREAM;
 
     return file_read_char(stream);
 }

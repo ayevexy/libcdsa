@@ -337,7 +337,7 @@ FileStream* (file_open)(PathView path, FileOpenOption modes) {
     FileStream* file = file_new(stream);
     if (!file) {
         fclose(stream);
-        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for file");
+        set_error(INPUT_OUTPUT_ERROR, "failed to initialize file stream");
         return nullptr;
     }
 
@@ -355,7 +355,7 @@ FileStream* file_temp(void) {
 
     if (!file) {
         fclose(stream);
-        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for file");
+        set_error(INPUT_OUTPUT_ERROR, "failed to initialize file stream");
         return nullptr;
     }
 
@@ -368,7 +368,7 @@ FileStream* file_mem(void) {
     FileStream* file = file_new(nullptr);
 
     if (!file) {
-        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for file");
+        set_error(INPUT_OUTPUT_ERROR, "failed to initialize file stream");
         return nullptr;
     }
 
@@ -376,7 +376,7 @@ FileStream* file_mem(void) {
 
     if (!file->buffer) {
         memory_dealloc(file);
-        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for file");
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for in-memory file");
         return nullptr;
     }
 

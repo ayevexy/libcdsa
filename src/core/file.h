@@ -204,7 +204,6 @@ typedef struct FileStream FileStream;
  * @exception NULL_POINTER_ERROR if path or modes is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the file open modes is unknown
  * @exception FILE_NOT_FOUND_ERROR if the file does not exist
- * @exception MEMORY_ALLOCATION_ERROR if memory allocation of the file stream object fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_open(path, modes) file_open(path_view(path), modes)
@@ -216,7 +215,6 @@ FileStream* (file_open)(PathView path, FileOpenOption modes);
  *
  * @return the created temporary file, or nullptr if the operation fails
  *
- * @exception MEMORY_ALLOCATION_ERROR if memory allocation of the file stream object fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 FileStream* file_temp(void);
@@ -227,6 +225,7 @@ FileStream* file_temp(void);
  * @return the created in-memory file, or nullptr if the operation fails
  *
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 FileStream* file_mem(void);
 

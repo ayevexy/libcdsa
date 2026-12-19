@@ -791,6 +791,95 @@ void network_socket_shutdown(NetworkSocket* network_socket, SocketShutdownMode m
  */
 void network_socket_close(NetworkSocket* network_socket);
 
+/**
+ * @brief Represents a memory-mapped file shared between processes.
+ */
+typedef struct {
+    byte* data;
+    bytes size;
+} SharedMemory;
+
+/**
+ * @brief Creates a file and maps it into memory for shared access.
+ *
+ * @param path the path to the file
+ * @param size the size of the mapped region
+ *
+ * @return the shared memory region
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ * @exception FILE_ALREADY_EXISTS_ERROR if the backing file already exists
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+#define shared_memory_create(path, size) shared_memory_create(path_view(path), size)
+
+SharedMemory (shared_memory_create)(PathView path, bytes size);
+
+/**
+ * @brief Maps an existing file into memory for shared access.
+ *
+ * @param path the path to the file
+ * @param size the size of the mapped region
+ *
+ * @return the shared memory region
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+#define shared_memory_map(path, size) shared_memory_map(path_view(path), size)
+
+SharedMemory (shared_memory_map)(PathView path, bytes size);
+
+/**
+ * @brief Reads bytes from a shared memory region.
+ *
+ * @param shared_memory the shared memory region
+ * @param buffer the destination buffer
+ * @param size the number of bytes to read
+ * @param offset the starting offset
+ *
+ * @return the number of bytes read
+ *
+ * @exception NULL_POINTER_ERROR if shared_memory or buffer is null
+ * @exception INPUT_OUTPUT_ERROR if the offset or size exceeds the mapped region
+ */
+bytes shared_memory_read(SharedMemory* shared_memory, void* buffer, bytes size, bytes offset);
+
+/**
+ * @brief Writes bytes to a shared memory region.
+ *
+ * @param shared_memory the shared memory region
+ * @param buffer the source buffer
+ * @param size the number of bytes to write
+ * @param offset the starting offset
+ *
+ * @return the number of bytes written
+ *
+ * @exception NULL_POINTER_ERROR if shared_memory or buffer is null
+ * @exception INPUT_OUTPUT_ERROR if the offset or size exceeds the mapped region
+ */
+bytes shared_memory_write(SharedMemory* shared_memory, const void* buffer, bytes size, bytes offset);
+
+/**
+ * @brief Flushes modifications of a shared memory region to its backing file.
+ *
+ * @param shared_memory the shared memory region
+ *
+ * @exception NULL_POINTER_ERROR if shared_memory is null
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+void shared_memory_flush(SharedMemory* shared_memory);
+
+/**
+ * @brief Unmaps a shared memory region and releases its resources.
+ *
+ * @param shared_memory the shared memory region
+ *
+ * @exception NULL_POINTER_ERROR if shared_memory is null
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+void shared_memory_close(SharedMemory* shared_memory);
+
 #endif
 
 #endif

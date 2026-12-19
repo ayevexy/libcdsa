@@ -5,7 +5,6 @@
 
 #include "core/errors.h"
 #include "core/constraints.h"
-#include "core/memory.h"
 #include "core/string.h"
 #include "core/file.h"
 
@@ -18,6 +17,7 @@
 #include <sys/stat.h>
 #include <sys/socket.h>
 #include <sys/un.h>
+#include <sys/mman.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <netdb.h>
@@ -852,6 +852,119 @@ void unix_socket_close(UnixSocket* unix_socket) {
 
 void network_socket_close(NetworkSocket* network_socket) {
     socket_close(network_socket);
+}
+
+static SharedMemory shared_memory_open(PathView path, bytes size, bool create) {
+    if (require_non_null(path.data)) return (SharedMemory) {};
+
+    const off_t file_size = (off_t) size;
+
+    if (size == 0 || file_size < 0 || (bytes) file_size != size) {
+        set_error(INPUT_OUTPUT_ERROR, "invalid shared memory size");
+        return (SharedMemory) {};
+    }
+
+    const int flags = O_RDWR | (create ? O_CREAT | O_EXCL : 0);
+    const int descriptor = open(path.data, flags, 0666);
+    bool created = false;
+
+    if (descriptor == -1) {
+        goto failure;
+    }
+
+    created = create;
+
+    if (create && ftruncate(descriptor, file_size) == -1) {
+        goto failure;
+    }
+
+    if (!create) {
+        struct stat status;
+        if (fstat(descriptor, &status) == -1) {
+            goto failure;
+        }
+        if (status.st_size < 0 || (uintmax) status.st_size < size) {
+            errno = EINVAL;
+            goto failure;
+        }
+    }
+
+    const void* buffer = mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, descriptor, 0);
+
+    if (buffer == MAP_FAILED) {
+        goto failure;
+    }
+
+    close(descriptor);
+
+    return (SharedMemory) {
+        .data = (byte*) buffer,
+        .size = size
+    };
+
+    failure:
+        const int error = errno;
+        if (descriptor != -1) close(descriptor);
+
+        if (created) unlink(path.data);
+
+        if (error == EEXIST) set_error(FILE_ALREADY_EXISTS_ERROR, "file already exists");
+        else set_error(INPUT_OUTPUT_ERROR, "%s", strerror(error));
+
+        return (SharedMemory) {};
+}
+
+SharedMemory (shared_memory_create)(PathView path, bytes size) {
+    return shared_memory_open(path, size, true);
+}
+
+SharedMemory (shared_memory_map)(PathView path, bytes size) {
+    return shared_memory_open(path, size, false);
+}
+
+bytes shared_memory_read(SharedMemory* shared_memory, void* buffer, bytes size, bytes offset) {
+    if (require_non_null(shared_memory)) return 0;
+    if (require_non_null(buffer)) return 0;
+
+    if (offset > shared_memory->size || size > shared_memory->size - offset) {
+        set_error(INPUT_OUTPUT_ERROR, "read exceeds shared memory bounds");
+        return 0;
+    }
+
+    memcpy(buffer, shared_memory->data + offset, size);
+    return size;
+}
+
+bytes shared_memory_write(SharedMemory* shared_memory, const void* buffer, bytes size, bytes offset) {
+    if (require_non_null(shared_memory)) return 0;
+    if (require_non_null(buffer)) return 0;
+
+    if (offset > shared_memory->size || size > shared_memory->size - offset) {
+        set_error(INPUT_OUTPUT_ERROR, "write exceeds shared memory bounds");
+        return 0;
+    }
+
+    memcpy(shared_memory->data + offset, buffer, size);
+    return size;
+}
+
+void shared_memory_flush(SharedMemory* shared_memory) {
+    if (require_non_null(shared_memory)) return;
+
+    if (msync(shared_memory->data, shared_memory->size, MS_SYNC) == - 1) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+    }
+}
+
+void shared_memory_close(SharedMemory* shared_memory) {
+    if (require_non_null(shared_memory)) return;
+
+    if (munmap(shared_memory->data, shared_memory->size) == -1) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        return;
+    }
+    shared_memory->data = nullptr;
+    shared_memory->size = 0;
 }
 
 #endif

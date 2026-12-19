@@ -11,6 +11,7 @@
 
 void setUp(void) {
     file_delete_if_exists("/tmp/unix-socket");
+    file_delete_if_exists("/tmp/memory.bin");
 }
 
 void tearDown(void) {
@@ -634,6 +635,32 @@ static void test_network_socket_shutdown_read(void) {
     process_id_destroy(&pid);
 }
 
+static void test_shared_memory_communication(void) {
+    // given
+    SharedMemory shared_memory = shared_memory_create("/tmp/memory.bin", 1024);
+    // when
+    ProcessId* pid = system_process_create(&(ProcessOptions) {
+        .command = (const char*[]) {
+            "python3", "-c",
+                "import mmap\n"
+                "with open('/tmp/memory.bin', 'r+b') as file:\n"
+                "   with mmap.mmap(file.fileno(), 1024) as memory:\n"
+                "       memory[0:12] = b'Hello World!'\n",
+            nullptr
+        },
+        .inherit_environment = true
+    });
+    // and
+    system_process_wait(pid);
+    // then
+    TEST_ASSERT_EQUAL_STRING("Hello World!", shared_memory.data);
+    TEST_ASSERT_EQUAL(1024, shared_memory.size);
+    // clean up
+    shared_memory_close(&shared_memory);
+    process_id_destroy(&pid);
+    file_delete("/tmp/memory.bin");
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_pipe_unidirectional_communication);
@@ -652,6 +679,7 @@ int main(void) {
     RUN_TEST(test_network_socket_client_to_server_nonblocking_communication);
     RUN_TEST(test_network_socket_shutdown_write);
     RUN_TEST(test_network_socket_shutdown_read);
+    RUN_TEST(test_shared_memory_communication);
     return UNITY_END();
 }
 

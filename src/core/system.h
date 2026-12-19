@@ -17,7 +17,9 @@ typedef struct FileStream FileStream;
 /**
  * @brief Returns the system input stream (defaults to stdin).
  *
- * @return the file input stream
+ * @return the file input stream, or nullptr on failure
+ *
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 FileStream* system_input(void);
 
@@ -33,7 +35,9 @@ void system_change_input(FileStream* input);
 /**
  * @brief Returns the system output stream (defaults to stdout).
  *
- * @return the file output stream
+ * @return the file output stream, or nullptr on failure
+ *
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 FileStream* system_output(void);
 
@@ -49,7 +53,9 @@ void system_change_output(FileStream* output);
 /**
  * @brief Returns the system error stream (defaults to stderr).
  *
- * @return the file error stream
+ * @return the file error stream, or nullptr on failure
+ *
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 FileStream* system_error(void);
 
@@ -67,8 +73,7 @@ void system_change_error(FileStream* error);
  *
  * @return a char
  *
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 char system_read(void);
 
@@ -79,9 +84,8 @@ char system_read(void);
  *
  * @return the string line
  *
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the string fails
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define system_read_line(...) system_read_line_(__VA_OPT__(__VA_ARGS__,) 256, __VA_ARGS__)
 
@@ -95,8 +99,7 @@ String (system_read_line)(char* buffer, bytes size);
  * @param string the string
  * @param ... additional arguments
  *
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define system_write(string, ...) system_write(string_view(string) __VA_OPT__(,) __VA_ARGS__)
 
@@ -108,8 +111,7 @@ void (system_write)(StringView string, ...);
  * @param string the string
  * @param ... additional arguments
  *
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define system_write_line(string, ...) system_write_line(string_view(string) __VA_OPT__(,) __VA_ARGS__)
 
@@ -121,8 +123,7 @@ void (system_write_line)(StringView string, ...);
  * @param string the string
  * @param ... additional arguments
  *
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define system_write_error(string, ...) system_write_error(string_view(string) __VA_OPT__(,) __VA_ARGS__)
 
@@ -134,8 +135,7 @@ void (system_write_error)(StringView string, ...);
  * @param string the string
  * @param ... additional arguments
  *
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define system_write_error_line(string, ...) system_write_error_line(string_view(string) __VA_OPT__(,) __VA_ARGS__)
 
@@ -147,8 +147,7 @@ void (system_write_error_line)(StringView string, ...);
  * @param string the string
  * @param parameters additional arguments
  *
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define system_write_variadic(string, parameters) system_write_variadic(string_view(string), parameters)
 
@@ -160,8 +159,7 @@ void (system_write_variadic)(StringView string, va_list parameters);
  * @param string the string
  * @param parameters additional arguments
  *
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define system_write_line_variadic(string, parameters) system_write_line_variadic(string_view(string), parameters)
 
@@ -173,8 +171,7 @@ void (system_write_line_variadic)(StringView string, va_list parameters);
  * @param string the string
  * @param parameters additional arguments
  *
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define system_write_error_variadic(string, parameters) system_write_error_variadic(string_view(string), parameters)
 
@@ -186,8 +183,7 @@ void (system_write_error_variadic)(StringView string, va_list parameters);
  * @param string the string
  * @param parameters additional arguments
  *
- * @exception FILE_INPUT_OUTPUT_ERROR if an input/output error occurs
- * @exception FILE_SYSTEM_ERROR if a file system error occurs
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define system_write_error_line_variadic(string, parameters) system_write_error_line_variadic(string_view(string), parameters)
 

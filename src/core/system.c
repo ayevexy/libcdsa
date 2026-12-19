@@ -36,6 +36,9 @@ FileStream* system_input(void) {
     if (!input_stream) {
         input_stream = file_new(stdin);
     }
+    if (!input_stream) {
+        set_error(INPUT_OUTPUT_ERROR, "failed to initialize input stream");
+    }
     return input_stream;
 }
 
@@ -48,6 +51,9 @@ void system_change_input(FileStream* input) {
 FileStream* system_output(void) {
     if (!output_stream) {
         output_stream = file_new(stdout);
+    }
+    if (!output_stream) {
+        set_error(INPUT_OUTPUT_ERROR, "failed to initialize output stream");
     }
     return output_stream;
 }
@@ -62,6 +68,9 @@ FileStream* system_error(void) {
     if (!error_stream) {
         error_stream = file_new(stderr);
     }
+    if (!error_stream) {
+        set_error(INPUT_OUTPUT_ERROR, "failed to initialize error stream");
+    }
     return error_stream;
 }
 
@@ -72,11 +81,19 @@ void system_change_error(FileStream* error) {
 }
 
 char system_read(void) {
-    return file_read_char(system_input());
+    FileStream* stream = system_input();
+
+    if (!stream) return EOF;
+
+    return file_read_char(stream);
 }
 
 String (system_read_line)(char* buffer, bytes size) {
-    return (file_read_line)(system_input(), buffer, size);
+    FileStream* stream = system_input();
+
+    if (!stream) return nullptr;
+
+    return (file_read_line)(stream, buffer, size);
 }
 
 void (system_write)(StringView string, ...) {
@@ -112,21 +129,37 @@ void (system_write_error_line)(StringView string, ...) {
 }
 
 void (system_write_variadic)(StringView string, va_list parameters) {
-    file_write_string_variadic(system_output(), string, parameters);
+    FileStream* stream = system_output();
+
+    if (!stream) return;
+
+    file_write_string_variadic(stream, string, parameters);
 }
 
 void (system_write_line_variadic)(StringView string, va_list parameters) {
-    file_write_string_variadic(system_output(), string, parameters);
-    file_write_char(system_output(), '\n');
+    FileStream* stream = system_output();
+
+    if (!stream) return;
+
+    file_write_string_variadic(stream, string, parameters);
+    file_write_char(stream, '\n');
 }
 
 void (system_write_error_variadic)(StringView string, va_list parameters) {
-    file_write_string_variadic(system_error(), string, parameters);
+    FileStream* stream = system_error();
+
+    if (!stream) return;
+
+    file_write_string_variadic(stream, string, parameters);
 }
 
 void (system_write_error_line_variadic)(StringView string, va_list parameters) {
-    file_write_string_variadic(system_error(), string, parameters);
-    file_write_char(system_error(), '\n');
+    FileStream* stream = system_error();
+
+    if (!stream) return;
+
+    file_write_string_variadic(stream, string, parameters);
+    file_write_char(stream, '\n');
 }
 
 const char* (system_environment_get)(StringView name) {

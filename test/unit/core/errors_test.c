@@ -109,6 +109,22 @@ static void test_get_error_description(void) {
     TEST_ASSERT_EQUAL_STRING("Cannot divide by zero: 10 / 0", error_description());
 }
 
+static bool handler(void) {
+    // then
+    TEST_ASSERT_EQUAL(UNKNOWN_ERROR, error_get());
+    // and
+    return false;
+}
+
+static void test_custom_error_handler(void) {
+    // given
+    uncaught_error_handler = handler;
+    // when
+    set_error(UNKNOWN_ERROR);
+    // clean up
+    uncaught_error_handler = nullptr;
+}
+
 int main(void) {
     UNITY_BEGIN();
     if (TEST_PROTECT()) RUN_TEST(test_set_error_aborts_program);
@@ -119,5 +135,6 @@ int main(void) {
     RUN_TEST(test_get_error);
     RUN_TEST(test_get_error_message);
     RUN_TEST(test_get_error_description);
+    RUN_TEST(test_custom_error_handler);
     return UNITY_END();
 }

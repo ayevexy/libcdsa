@@ -16,6 +16,8 @@ typedef struct {
 
 static thread_local ErrorContext error_context = { .abort = true };
 
+thread_local bool (*uncaught_error_handler)(void);
+
 const Error INTERNAL_ERROR                = ERROR("INTERNAL_ERROR", "an internal error occurred in the runtime");
 const Error ASSERTION_ERROR               = ERROR("ASSERTION_ERROR", "an assertion failed");
 const Error NULL_POINTER_ERROR            = ERROR("NULL_POINTER_ERROR", "a null pointer was provided");
@@ -116,6 +118,9 @@ void (set_error)(Error error, const char* source, int line, const char* location
     memcpy(error_context.message, message, length + 1);
 
     if (error_context.error && error_context.abort && error_context.scope == 0) {
+        if (uncaught_error_handler && !uncaught_error_handler()) {
+            return;
+        }
         fprintf(stderr, "%s%s", error_context.message, error_context.message + location_offset);
         error_context.error == ASSERTION_ERROR ? abort() : exit(EXIT_FAILURE);
     }

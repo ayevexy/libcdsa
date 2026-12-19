@@ -51,6 +51,13 @@ extern const Error MEMORY_ALLOCATION_ERROR;
 extern const Error INPUT_OUTPUT_ERROR;
 
 /**
+ * @brief Thread-local handler invoked when an error is not handled.
+ *
+ * @return true to invoke the default error handler afterward; false otherwise
+ */
+extern thread_local bool (*uncaught_error_handler)(void);
+
+/**
  * @brief Retrieves the last captured error.
  *
  * @return the error object

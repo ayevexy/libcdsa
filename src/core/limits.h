@@ -20,7 +20,6 @@
 
 #define CHAR_MAX_VALUE                 ((char) CHAR_MAX)
 #define CHAR_MIN_VALUE                 ((char) CHAR_MIN)
-
 #define SCHAR_MAX_VALUE                ((schar) SCHAR_MAX)
 #define SCHAR_MIN_VALUE                ((schar) SCHAR_MIN)
 #define UCHAR_MAX_VALUE                ((uchar) UCHAR_MAX)
@@ -41,6 +40,17 @@
 #define LLONG_MIN_VALUE                ((llong) LLONG_MIN)
 #define ULLONG_MAX_VALUE               ((ullong) ULLONG_MAX)
 
+#define INTPTR_MAX_VALUE               ((intptr) INTPTR_MAX)
+#define INTPTR_MIN_VALUE               ((intptr) INTPTR_MIN)
+#define UINTPTR_MAX_VALUE              ((uintptr) UINTPTR_MAX)
+
+#define INTSIZE_MAX_VALUE              ((intsize) PTRDIFF_MAX)
+#define INTSIZE_MIN_VALUE              ((intsize) PTRDIFF_MIN)
+#define UINTSIZE_MAX_VALUE             ((uintsize) SIZE_MAX)
+
+#define INTMAX_MAX_VALUE               ((intmax) INTMAX_MAX)
+#define INTMAX_MIN_VALUE               ((intmax) INTMAX_MIN)
+#define UINTMAX_MAX_VALUE              ((uintmax) UINTMAX_MAX)
 
 /**
  * @brief Floating-point general properties.

@@ -204,6 +204,7 @@ typedef struct FileStream FileStream;
  * @exception NULL_POINTER_ERROR if path or modes is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the file open modes is unknown
  * @exception FILE_NOT_FOUND_ERROR if the file does not exist
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation of the file stream object fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_open(path, modes) file_open(path_view(path), modes)
@@ -215,9 +216,19 @@ FileStream* (file_open)(PathView path, FileOpenOption modes);
  *
  * @return the created temporary file, or nullptr if the operation fails
  *
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation of the file stream object fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 FileStream* file_temp(void);
+
+/**
+ * @brief Creates and opens a file backed by ram.
+ *
+ * @return the created in-memory file, or nullptr if the operation fails
+ *
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ */
+FileStream* file_mem(void);
 
 /**
  * @brief Closes a file.
@@ -283,6 +294,7 @@ String (file_read_line)(FileStream* file, char* buffer, bytes size);
  * @return the number of bytes written
  *
  * @exception NULL_POINTER_ERROR if file or buffer is null
+ * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 bytes file_write(FileStream* file, const void* buffer, bytes size);
@@ -296,6 +308,7 @@ bytes file_write(FileStream* file, const void* buffer, bytes size);
  * @return the character written, or EOF if the operation fails
  *
  * @exception NULL_POINTER_ERROR if file is null
+ * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 int file_write_char(FileStream* file, int character);
@@ -310,6 +323,7 @@ int file_write_char(FileStream* file, int character);
  * @return the number of characters written, or a negative value if the operation fails
  *
  * @exception NULL_POINTER_ERROR if file or string.data is null
+ * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_write_string(file, string, ...) file_write_string(file, string_view(string) __VA_OPT__(,) __VA_ARGS__)
@@ -326,6 +340,7 @@ int (file_write_string)(FileStream* file, StringView string, ...);
  * @return the number of characters written, or a negative value if the operation fails
  *
  * @exception NULL_POINTER_ERROR if file or string.data is null
+ * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_write_string_variadic(file, string, parameters) file_write_string_variadic(file, string_view(string), parameters)
@@ -349,6 +364,7 @@ typedef enum {
  * @param origin the position from which the offset is calculated
  *
  * @exception NULL_POINTER_ERROR if file is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if origin is invalid
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 void file_seek(FileStream* file, long offset, FileSeekOrigin origin);
@@ -405,6 +421,7 @@ void file_flush(FileStream* file);
  * @param size the new file size in bytes
  *
  * @exception NULL_POINTER_ERROR if file is null
+ * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 void file_truncate(FileStream* file, bytes size);

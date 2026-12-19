@@ -237,18 +237,56 @@ bool (file_delete_if_exists)(PathView path) {
     }
 }
 
+static constexpr bytes MAX_BUFFER_CAPACITY = 4'294'967'296; // 4GB
+
 struct FileStream {
-    FILE* self;
+    FILE* handle;
+    uintsize offset;
+    bytes size;
+    bytes capacity;
+    byte* buffer;
 };
 
-// used by core/system.c and util/ipc.c
+// also used by core/system.c and util/ipc.c
 FileStream* file_new(void* handle) {
     FileStream* file = memory_try_alloc(sizeof(FileStream));
     if (!file) {
         return nullptr;
     }
-    file->self = handle;
+    file->handle = handle;
+    file->offset = 0;
+    file->size = 0;
+    file->capacity = 0;
+    file->buffer = nullptr;
     return file;
+}
+
+static bool file_ensure_capacity(FileStream* file, bytes capacity) {
+    if (capacity > MAX_BUFFER_CAPACITY) {
+        return false;
+    }
+    if (file->capacity >= capacity) {
+        return true;
+    }
+    constexpr int GROWTH_FACTOR = 2;
+
+    uintsize new_capacity = file->capacity;
+    while (new_capacity < capacity) {
+        if (new_capacity > MAX_BUFFER_CAPACITY / GROWTH_FACTOR) {
+            new_capacity = MAX_BUFFER_CAPACITY;
+        } else {
+            new_capacity *= GROWTH_FACTOR;
+        }
+    }
+    byte* new_buffer = memory_try_realloc(file->buffer, new_capacity);
+
+    if (!new_buffer) {
+        return false;
+    }
+    file->buffer = new_buffer;
+    file->capacity = new_capacity;
+
+    return true;
 }
 
 static const char* file_open_modes(int modes) {
@@ -289,54 +327,71 @@ FileStream* (file_open)(PathView path, FileOpenOption modes) {
 
     FILE* stream = fopen(path.data, raw_modes);
     if (!stream) {
-        goto failure;
-    }
-
-    FileStream* file = memory_try_alloc(sizeof(FileStream));
-    if (!file) {
-        goto failure;
-    }
-
-    file->self = stream;
-    return file;
-
-    failure:
-        if (stream) fclose(stream);
         switch (errno) {
             case EEXIST: set_error(FILE_ALREADY_EXISTS_ERROR, "file already exists"); break;
             default: set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); break;
         }
         return nullptr;
+    }
+
+    FileStream* file = file_new(stream);
+    if (!file) {
+        fclose(stream);
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for file");
+        return nullptr;
+    }
+
+    return file;
 }
 
 FileStream* file_temp(void) {
     FILE* stream = tmpfile();
 
     if (!stream) {
-        goto failure;
-    }
-    FileStream* file = memory_try_alloc(sizeof(FileStream));
-
-    if (!file) {
-        goto failure;
-    }
-    file->self = stream;
-
-    return file;
-
-    failure:
-        if (stream) fclose(stream);
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
         return nullptr;
+    }
+    FileStream* file = file_new(stream);
+
+    if (!file) {
+        fclose(stream);
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for file");
+        return nullptr;
+    }
+
+    return file;
+}
+
+FileStream* file_mem(void) {
+    static constexpr bytes INITIAL_CAPACITY = 1024; // 1KB
+
+    FileStream* file = file_new(nullptr);
+
+    if (!file) {
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for file");
+        return nullptr;
+    }
+
+    file->buffer = memory_try_alloc(INITIAL_CAPACITY);
+
+    if (!file->buffer) {
+        memory_dealloc(file);
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for file");
+        return nullptr;
+    }
+
+    file->capacity = INITIAL_CAPACITY;
+
+    return file;
 }
 
 void file_close(FileStream* file) {
     if (require_non_null(file)) return;
 
-    if (fclose(file->self) == EOF) {
+    if (file->handle && fclose(file->handle) == EOF) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
-        return;
     }
+    memory_dealloc(file->buffer);
     memory_dealloc(file);
 }
 
@@ -344,9 +399,21 @@ bytes file_read(FileStream* file, void* buffer, bytes size) {
     if (require_non_null(file)) return 0;
     if (require_non_null(buffer)) return 0;
 
-    const bytes read = fread(buffer, 1, size, file->self);
+    if (!file->handle) {
+        if (file->offset >= file->size) {
+            return 0;
+        }
+        bytes available = file->size - file->offset;
 
-    if (read < size && ferror(file->self)) {
+        available = size > available ? available : size;
+        memory_copy(file->buffer + file->offset, buffer, available);
+
+        file->offset += available;
+        return available;
+    }
+    const bytes read = fread(buffer, 1, size, file->handle);
+
+    if (read < size && ferror(file->handle)) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
     return read;
@@ -355,9 +422,16 @@ bytes file_read(FileStream* file, void* buffer, bytes size) {
 int file_read_char(FileStream* file) {
     if (require_non_null(file)) return -1;
 
-    const int c = fgetc(file->self);
+    if (!file->handle) {
+        if (file->offset >= file->size) {
+            return EOF;
+        }
+        return file->buffer[file->offset++];
+    }
 
-    if (c == EOF && ferror(file->self)) {
+    const int c = fgetc(file->handle);
+
+    if (c == EOF && ferror(file->handle)) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
     return c;
@@ -367,8 +441,29 @@ String (file_read_line)(FileStream* file, char* buffer, bytes size) {
     if (require_non_null(file)) return nullptr;
     if (require_non_null(buffer)) return nullptr;
 
-    const char* line = fgets(buffer, (int) size, file->self);
-    if (!line && ferror(file->self)) {
+    if (!file->handle) {
+        if (file->offset >= file->size) {
+            return nullptr;
+        }
+        const bytes available = file->size - file->offset;
+        const char* start = (char*) file->buffer + file->offset;
+        const char* end = memory_find(start, '\n', available);
+
+        const bytes length = end ? (bytes) (end - start) : available;
+        const bytes count = length < size - 1 ? length : size - 1;
+
+        memory_copy(start, buffer, count);
+        buffer[count] = '\0';
+
+        file->offset += count;
+        if (count == length && end) {
+            file->offset++;
+        }
+        return string_new(buffer);
+    }
+
+    const char* line = fgets(buffer, (int) size, file->handle);
+    if (!line && ferror(file->handle)) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
         return nullptr;
     }
@@ -376,12 +471,31 @@ String (file_read_line)(FileStream* file, char* buffer, bytes size) {
 }
 
 bytes file_write(FileStream* file, const void* buffer, bytes size) {
-    if (require_non_null(file)) return -1;
-    if (require_non_null(buffer)) return -1;
+    if (require_non_null(file)) return 0;
+    if (require_non_null(buffer)) return 0;
 
-    const bytes written = fwrite(buffer, 1, size, file->self);
+    if (!file->handle) {
+        if (size > MAX_BUFFER_CAPACITY - file->offset) {
+            set_error(INPUT_OUTPUT_ERROR, "file capacity exceeded");
+            return 0;
+        }
+        if (!file_ensure_capacity(file, file->offset + size)) {
+            set_error(MEMORY_ALLOCATION_ERROR, "failed to resize in-memory file");
+            return 0;
+        }
+        if (file->offset > file->size) {
+            memory_set(file->buffer + file->size, 0, file->offset - file->size);
+        }
 
-    if (written < size && ferror(file->self)) {
+        memory_copy(buffer, file->buffer + file->offset, size);
+        file->offset += size;
+        file->size = file->size > file->offset ? file->size : file->offset;
+        return size;
+    }
+
+    const bytes written = fwrite(buffer, 1, size, file->handle);
+
+    if (written < size && ferror(file->handle)) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
     return written;
@@ -390,7 +504,25 @@ bytes file_write(FileStream* file, const void* buffer, bytes size) {
 int file_write_char(FileStream* file, int character) {
     if (require_non_null(file)) return -1;
 
-    const int c = fputc(character, file->self);
+    if (!file->handle) {
+        if (MAX_BUFFER_CAPACITY - file->offset < 1) {
+            set_error(INPUT_OUTPUT_ERROR, "file capacity exceeded");
+            return EOF;
+        }
+        if (!file_ensure_capacity(file, file->offset + 1)) {
+            set_error(MEMORY_ALLOCATION_ERROR, "failed to resize in-memory file");
+            return EOF;
+        }
+        if (file->offset > file->size) {
+            memory_set(file->buffer + file->size, 0, file->offset - file->size);
+        }
+
+        file->buffer[file->offset++] = character;
+        file->size = file->size > file->offset ? file->size : file->offset;
+        return character;
+    }
+
+    const int c = fputc(character, file->handle);
 
     if (c < 0) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
@@ -399,36 +531,105 @@ int file_write_char(FileStream* file, int character) {
 }
 
 int (file_write_string)(FileStream* file, StringView string, ...) {
-    if (require_non_null(file)) return -1;
-    if (require_non_null(string.data)) return -1;
-
     va_list parameters = {};
     va_start(parameters, string);
 
-    const int bytes = vfprintf(file->self, string.data, parameters);
+    const int bytes = file_write_string_variadic(file, string, parameters);
     va_end(parameters);
 
-    if (bytes < 0) {
-        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
-    }
     return bytes;
 }
 
 int (file_write_string_variadic)(FileStream* file, StringView string, va_list parameters) {
-    if (require_non_null(file)) return -1;
-    if (require_non_null(string.data)) return -1;
+    if (require_non_null(file)) return 0;
+    if (require_non_null(string.data)) return 0;
 
-    const int bytes = vfprintf(file->self, string.data, parameters);
-    if (bytes < 0) {
+    if (!file->handle) {
+        va_list copy_parameters;
+        va_copy(copy_parameters, parameters);
+
+        const int needed = vsnprintf(nullptr, 0, string.data, copy_parameters);
+        va_end(copy_parameters);
+
+        if (needed < 0) {
+            set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+            return 0;
+        }
+        if (needed > MAX_BUFFER_CAPACITY - file->offset) {
+            set_error(INPUT_OUTPUT_ERROR, "file capacity exceeded");
+            return 0;
+        }
+        if (!file_ensure_capacity(file, file->offset + needed + 1)) {
+            set_error(MEMORY_ALLOCATION_ERROR, "failed to resize in-memory file");
+            return 0;
+        }
+        if (file->offset > file->size) {
+            memory_set(file->buffer + file->size, 0, file->offset - file->size);
+        }
+
+        const byte previous = file->buffer[file->offset + needed];
+        va_copy(copy_parameters, parameters);
+
+        const int written = vsnprintf((char*) file->buffer + file->offset, file->capacity - file->offset, string.data, copy_parameters);
+        va_end(copy_parameters);
+
+        file->buffer[file->offset + needed] = previous;
+
+        if (written < 0) {
+            set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+            return written;
+        }
+
+        file->offset += written;
+        file->size = file->size > file->offset ? file->size : file->offset;
+
+        return written;
+    }
+
+    const int written = vfprintf(file->handle, string.data, parameters);
+
+    if (written < 0) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
-    return bytes;
+
+    return written;
 }
 
 void file_seek(FileStream* file, long offset, FileSeekOrigin origin) {
     if (require_non_null(file)) return;
 
-    if (fseek(file->self, offset, origin) != 0) {
+    if (!file->handle) {
+        uintsize base = 0;
+
+        switch (origin) {
+            case FILE_SEEK_BEGIN:    base = 0;             break;
+            case FILE_SEEK_CURRENT:  base = file->offset;  break;
+            case FILE_SEEK_END:      base = file->size;    break;
+
+            default: set_error(ILLEGAL_ARGUMENT_ERROR, "invalid file seek origin"); return;
+        }
+
+        if (offset < 0) {
+            const uintsize magnitude = (uintsize) (-(offset + 1)) + 1;
+
+            if (magnitude > base) {
+                set_error(INPUT_OUTPUT_ERROR, "negative offset");
+                return;
+            }
+
+            file->offset = base - magnitude;
+        } else {
+            if (offset > MAX_BUFFER_CAPACITY - base) {
+                set_error(INPUT_OUTPUT_ERROR, "offset overflow");
+                return;
+            }
+            file->offset = base + (uintsize) offset;
+        }
+
+        return;
+    }
+
+    if (fseek(file->handle, offset, origin) != 0) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
 }
@@ -436,7 +637,11 @@ void file_seek(FileStream* file, long offset, FileSeekOrigin origin) {
 long file_position(FileStream* file) {
     if (require_non_null(file)) return -1;
 
-    const long position = ftell(file->self);
+    if (!file->handle) {
+        return file->offset;
+    }
+
+    const long position = ftell(file->handle);
 
     if (position == -1L) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
@@ -447,7 +652,12 @@ long file_position(FileStream* file) {
 void file_rewind(FileStream* file) {
     if (require_non_null(file)) return;
 
-    if (fseek(file->self, 0L, SEEK_SET) != 0) {
+    if (!file->handle) {
+        file->offset = 0;
+        return;
+    }
+
+    if (fseek(file->handle, 0L, SEEK_SET) != 0) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
 }
@@ -455,13 +665,18 @@ void file_rewind(FileStream* file) {
 bool file_at_end(FileStream* file) {
     if (require_non_null(file)) return false;
 
-    return feof(file->self);
+    if (!file->handle) {
+        return file->offset >= file->size;
+    }
+    return feof(file->handle);
 }
 
 void file_flush(FileStream* file) {
     if (require_non_null(file)) return;
 
-    if (fflush(file->self) == EOF) {
+    if (!file->handle) return;
+
+    if (fflush(file->handle) == EOF) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
 }
@@ -471,7 +686,26 @@ void file_flush(FileStream* file) {
 void file_truncate(FileStream* file, bytes size) {
     if (require_non_null(file)) return;
 
-    if (ftruncate(fileno(file->self), (off_t) size) == -1) {
+    if (!file->handle) {
+        if (size > MAX_BUFFER_CAPACITY) {
+            set_error(INPUT_OUTPUT_ERROR, "file capacity exceeded");
+            return;
+        }
+        if (size > file->capacity && !file_ensure_capacity(file, size)) {
+            set_error(MEMORY_ALLOCATION_ERROR, "failed to resize in-memory file");
+            return;
+        }
+        if (size > file->size) {
+            memory_set(file->buffer + file->size, 0, size - file->size);
+        }
+        file->size = size;
+        if (file->offset > size) {
+            file->offset = size;
+        }
+        return;
+    }
+
+    if (ftruncate(fileno(file->handle), (off_t) size) == -1) {
         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
     }
 }
@@ -481,20 +715,24 @@ void file_truncate(FileStream* file, bytes size) {
 bytes file_size(FileStream* file) {
     if (require_non_null(file)) return -1;
 
-    const long position = ftell(file->self);
+    if (!file->handle) {
+        return file->size;
+    }
+
+    const long position = ftell(file->handle);
     if (position == -1L) {
         goto failure;
     }
-    if (fseek(file->self, 0, SEEK_END) != 0) {
+    if (fseek(file->handle, 0, SEEK_END) != 0) {
         goto failure;
     }
 
-    const long size = ftell(file->self);
+    const long size = ftell(file->handle);
     if (size == -1L) {
-        fseek(file->self, position, SEEK_SET);
+        fseek(file->handle, position, SEEK_SET);
         goto failure;
     }
-    if (fseek(file->self, position, SEEK_SET) != 0) {
+    if (fseek(file->handle, position, SEEK_SET) != 0) {
         goto failure;
     }
     return size;
@@ -504,11 +742,15 @@ bytes file_size(FileStream* file) {
         return 0;
 }
 
+#ifdef __linux__
+
 int file_descriptor(FileStream* file) {
     if (require_non_null(file)) return -1;
 
-    return file ? fileno(file->self) : -1;
+    return file->handle ? fileno(file->handle) : -1;
 }
+
+#endif
 
 Path (path_file_name)(PathView path) {
     if (require_non_null(path.data)) return nullptr;

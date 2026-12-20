@@ -5,6 +5,73 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 🎉 [v1.0.0-beta.15]() — 2026-12-20
+
+A major update redesigning and expanding the Process, Thread and File APIs.
+This release also introduces the Inter-process Communication API with
+pipes, named pipes, unix and network sockets, and shared memory regions.
+Alongside there are several API refinements and breaking changes.
+
+### ✨ Features
+
+- Extended the Process and Thread APIs with:
+  - Added `process_id_new()` to convert a native identifier into a process id.
+  - Added `system_process_id()` to retrieve the native identifier of the current process.
+  - Added `system_thread_id()` to retrieve the library-assign identifier of the current thread.
+  - Added `system_process_equals()` and `system_thread_equals()` operations.
+  - Added `system_process_exit_code()` operation.
+- Extended the File API with:
+  - `file_mem()` to create a file stream backed by RAM.
+  - `file_descriptor()` to retrieve the underlying file descriptor (Linux-only).
+  - `END_OF_STREAM` to represent the end of a file stream.
+- Introduced the Inter-Process Communication API (`util/ipc.h`, Linux-only), featuring:
+  - `Pipe`, `pipe_create()`, `pipe_read()`, `pipe_write()`, `pipe_close`, etc.
+  - `NamedPipe`, `named_pipe_open()`, `named_pipe_create()`, `named_pipe_read()`, `named_pipe_write()`, `named_pipe_close`, etc.
+  - `UnixSocket`, `unix_socket_create()`, `unix_socket_bind()`, `unix_socket_listen()`, `unix_socket_accept()`, `unix_socket_connect()`, etc.
+  - `NetworkSocket`, `network_socket_create()`, `network_socket_bind()`, `network_socket_listen()`, `network_socket_accept()`, `network_socket_connect()`, etc.
+  - `SharedMemory`, `shared_memory_create()`, `shared_memory_map()`, `shared_memory_flush()`, `shared_memory_close`, etc.
+- Added `ACCESS_DENIED_ERROR`, `INTERRUPTED_ERROR` and `RESOURCE_UNAVAILABLE_ERROR` constants.
+- Added missing limits for `intptr`, `intsize`, `intmax`, and unsigned counterparts (`core/limits.h`).
+- Added `system_abort()` and `system_on_exit()` operations.
+- Added custom uncaught error handling via `uncaught_error_handler` function pointer.
+
+### ✏️ Changes
+- Replaced variable-length arrays with fixed-size arrays.
+- Redesigned the Process and Thread APIs:
+  - Made `ProcessId` and `ThreadId` types opaque, also added null checks and dedicated destruction functions.
+  - Removed custom Process and Thread error constants in favor of existing built-in errors.
+  - Introduced the `ProcessOptions` structure to configure process creation.
+  - Changed `system_process_create()` to accept a `ProcessOptions` parameter.
+  - Introduced `system_process_start()` to replace the previous `system_process_create()` behavior.
+  - Improved error messages across Process and Thread operations.
+  - Added missing error handling for edge cases.
+  - Removed `system_process_suspend()`, `system_process_resume()`, and `system_process_signal()`.
+  - Changed `system_process_wait()` to return whether the process finished before the specified timeout.
+- Redesigned the File API:
+  - Renamed `File` to `FileStream`.
+  - Removed some custom error constants in favor of existing built-in errors.
+  - Moved directory creation to `file_create()` while `file_create_directory()` was removed.
+  - Renamed `file_list_directory()` to `file_list()`.
+  - Made `FileInfo` platform-independent, although `file_info()` remains Linux-specific.
+  - Moved `file.h` from `util/` to `core/`.
+  - Renamed `file_open_temporary()` to `file_temp()`.
+- Renamed environment variables management functions (`core/system.h`).
+- Enhanced error handling in the Synchronization API (`util/sync.h`):
+  - Used the new `RESOURCE_UNAVAILABLE_ERROR` constant where appropriate.
+  - Removed errors that cannot occur from the documentation.
+  - Removed `SYNCHRONIZATION_ERROR` constant.
+- Redesigned the Once Initialization API (`util/sync.h`):
+  - Renamed `DEFINE_ONCE()` to `DECLARE_ONCE()`.
+  - Made `Once` an opaque type.
+  - Added `ONCE_INIT()` and `ONCE_DESTROY()` macros for state management.
+  - Added null checks for the once state and callback in `initialize_once()`.
+- Updated type aliases (`core/types.h`):
+  - Renamed `isize` and `usize` to `intsize` and `uintsize` for consistency.
+- Redesigned the System API input/output/error streams initialization, now all of them can set `INPUT_OUTPUT_ERROR`.
+
+### 📚 Documentation
+- Updated File API usage example in the README.
+
 ## 🎉 [v1.0.0-beta.14]() — 2026-11-29
 
 A major update introducing a comprehensive Path API, expanding StringBuilder and System functionality, and improving error handling.

@@ -570,7 +570,7 @@ ThreadId* (system_thread_create)(void* (*routine)(void*), void* argument) {
 
     failure:
         if (thread_id) memory_dealloc(thread_id);
-        set_error(MEMORY_ALLOCATION_ERROR, "unable to create thread due to limited resources");
+        set_error(RESOURCE_UNAVAILABLE_ERROR, "unable to create thread due to limited resources");
         return nullptr;
 }
 

@@ -447,7 +447,7 @@ typedef struct ThreadId ThreadId;
  * @return the thread id
  *
  * @exception NULL_POINTER_ERROR if routine is null
- * @exception MEMORY_ALLOCATION_ERROR if the thread cannot be created due to limited resources
+ * @exception RESOURCE_UNAVAILABLE_ERROR if the thread cannot be created due to limited resources
  *
  * @note The returned thread id must be destroyed with `thread_id_destroy()`.
  */

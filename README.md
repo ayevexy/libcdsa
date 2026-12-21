@@ -468,12 +468,12 @@ int main(void) {
 
     if (error) {
         error_print(); // ARITHMETIC_ERROR: Cannot divide by zero: 10 / 0
-    }                  //       at: main.c:14 divide()
+    }                  //       raised at: main.c:14 divide()
 
     system_write_line("value: %d", value); // value: -1
     
     set_error(INVALID_OPERATION_ERROR); // INVALID_OPERATION_ERROR: no additional details available
-                                        //      at: main.c:29 main()
+                                        //      raised at: main.c:29 main()
     system_write_line("unreachable");
     return 0;
 }

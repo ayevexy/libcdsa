@@ -107,7 +107,7 @@ void (set_error)(Error error, const char* source, int line, const char* location
         if (*path == '/' || *path == '\\') source = path + 1;
 
     const int location_offset = length + 1;
-    length += snprintf(message + location_offset, MAX_ERROR_MESSAGE_LENGTH - location_offset, "\n\tat: %s:%d %s()\n", source, line, location);
+    length += snprintf(message + location_offset, MAX_ERROR_MESSAGE_LENGTH - location_offset, "\n\traised at: %s:%d %s()\n", source, line, location);
 
     length += 1;
     if (length < 0 || length >= MAX_ERROR_MESSAGE_LENGTH) {

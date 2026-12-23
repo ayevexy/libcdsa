@@ -16,8 +16,8 @@ Alongside there are several API refinements and breaking changes.
 
 - Extended the Process and Thread APIs with:
   - Added `process_id_new()` to convert a native identifier into a process id.
-  - Added `system_process_id()` to retrieve the native identifier of the current process.
-  - Added `system_thread_id()` to retrieve the library-assign identifier of the current thread.
+  - Added `system_process_id()` to retrieve the native identifier of a process.
+  - Added `system_thread_id()` to retrieve the library-assign identifier of a thread.
   - Added `system_process_equals()` and `system_thread_equals()` operations.
   - Added `system_process_exit_code()` operation.
 - Extended the File API with:
@@ -70,6 +70,7 @@ Alongside there are several API refinements and breaking changes.
 - Redesigned the System API input/output/error streams initialization, now all of them can set `INPUT_OUTPUT_ERROR`.
 
 ### 📚 Documentation
+- Updated Process and Thread API usage examples in the README.
 - Updated File API usage example in the README.
 
 ## 🎉 [v1.0.0-beta.14]() — 2026-11-29

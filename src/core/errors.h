@@ -36,6 +36,7 @@ extern const Error ASSERTION_ERROR; /* Calls abort() instead of exit() */
  */
 extern const Error NULL_POINTER_ERROR;
 extern const Error ARITHMETIC_ERROR;
+extern const Error FORMATTING_ERROR;
 extern const Error NUMBER_FORMAT_ERROR;
 extern const Error INDEX_OUT_OF_BOUNDS_ERROR;
 extern const Error NO_SUCH_ELEMENT_ERROR;

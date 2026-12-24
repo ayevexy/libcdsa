@@ -110,10 +110,9 @@ static void test_system_write_error_line(void) {
 static void test_system_environment(void) {
     // given
     system_environment_set("LIBCDSA_TEST_ENV", "0");
-    // when
-    const char* env = system_environment_get("LIBCDSA_TEST_ENV");
     // then
-    TEST_ASSERT_EQUAL_STRING("0", env);
+    TEST_ASSERT_EQUAL_STRING("0", system_environment_get("LIBCDSA_TEST_ENV"));
+    TEST_ASSERT_TRUE(system_environment_contains("LIBCDSA_TEST_ENV"));
     // and
     system_environment_remove("LIBCDSA_TEST_ENV");
     TEST_ASSERT_NULL(system_environment_get("LIBCDSA_TEST_ENV"));

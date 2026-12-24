@@ -192,6 +192,11 @@ void (system_environment_remove)(StringView name) {
 
 #endif
 
+bool (system_environment_contains)(StringView name) {
+    if (require_non_null(name.data)) return false;
+    return getenv(name.data) != nullptr;
+}
+
 const char* system_platform_name(void) {
     #if defined(__linux__)
         return "Linux";

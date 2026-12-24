@@ -233,6 +233,19 @@ void (system_environment_remove)(StringView name);
 #endif
 
 /**
+ * @brief Checks whether an environment variable is defined.
+ *
+ * @param name the environment variable name
+ *
+ * @return true if the variable is defined, false otherwise
+ *
+ * @xception NULL_POINTER_ERROR if name is null
+ */
+#define system_environment_contains(name) system_environment_contains(string_view(name))
+
+bool (system_environment_contains)(StringView name);
+
+/**
  * @brief Retrieves the underlying platform information name.
  *
  * @return the platform name

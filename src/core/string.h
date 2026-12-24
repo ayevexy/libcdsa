@@ -1151,4 +1151,130 @@ String string_builder_build(StringBuilder* builder);
  */
 void string_builder_destroy(StringBuilder** builder_pointer);
 
+/**
+ * @brief Checks whether a character is a letter.
+ *
+ * @param c the character
+ *
+ * @return true if the character is alphabetic, false otherwise
+ */
+bool char_is_letter(char c);
+
+/**
+ * @brief Checks whether a character is a decimal digit.
+ *
+ * @param c the character
+ *
+ * @return true if the character is a decimal digit, false otherwise
+ */
+bool char_is_digit(char c);
+
+/**
+ * @brief Checks whether a character is a letter or a decimal digit.
+ *
+ * @param c the character
+ *
+ * @return true if the character is a letter or digit, false otherwise
+ */
+bool char_is_letter_or_digit(char c);
+
+/**
+ * @brief Checks whether a character is lowercase.
+ *
+ * @param c the character
+ *
+ * @return true if the character is lowercase, false otherwise
+ */
+bool char_is_lowercase(char c);
+
+/**
+ * @brief Checks whether a character is uppercase.
+ *
+ * @param c the character
+ *
+ * @return true if the character is uppercase, false otherwise
+ */
+bool char_is_uppercase(char c);
+
+/**
+ * @brief Checks whether a character is whitespace.
+ *
+ * @param c the character
+ *
+ * @return true if the character is whitespace, false otherwise
+ */
+bool char_is_whitespace(char c);
+
+/**
+ * @brief Checks whether a character is blank (space or horizontal tab).
+ *
+ * @param c the character
+ *
+ * @return true if the character is a blank character, false otherwise
+ */
+bool char_is_blank(char c);
+
+/**
+ * @brief Checks whether a character is punctuation.
+ *
+ * @param c the character
+ *
+ * @return true if the character is punctuation, false otherwise
+ */
+bool char_is_punctuation(char c);
+
+/**
+ * @brief Checks whether a character is a hexadecimal digit.
+ *
+ * @param c the character
+ *
+ * @return true if the character is a hexadecimal digit, false otherwise
+ */
+bool char_is_hexadecimal(char c);
+
+/**
+ * @brief Checks whether a character is a control character.
+ *
+ * @param c the character
+ *
+ * @return true if the character is a control character, false otherwise
+ */
+bool char_is_control(char c);
+
+/**
+ * @brief Checks whether a character is graphical.
+ *
+ * @param c the character
+ *
+ * @return true if the character is graphical, false otherwise
+ */
+bool char_is_graphical(char c);
+
+/**
+ * @brief Checks whether a character is printable.
+ *
+ * @param c the character
+ *
+ * @return true if the character is printable, false otherwise
+ */
+bool char_is_printable(char c);
+
+/**
+ * @brief Converts a character to lowercase.
+ *
+ * @param c the character
+ *
+ * @return the converted character, or the original character if no conversion is possible
+ */
+char char_to_lowercase(char c);
+
+/**
+ * @brief Converts a character to uppercase.
+ *
+ * @param c the character
+ *
+ * @return the converted character, or the original character if no conversion is possible
+ */
+char char_to_uppercase(char c);
+
 #endif

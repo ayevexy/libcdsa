@@ -1034,3 +1034,59 @@ void string_builder_destroy(StringBuilder** builder_pointer) {
 
     *builder_pointer = nullptr;
 }
+
+bool char_is_letter(char c) {
+    return isalpha((uchar) c) != 0;
+}
+
+bool char_is_digit(char c) {
+    return isdigit((uchar) c) != 0;
+}
+
+bool char_is_letter_or_digit(char c) {
+    return isalnum((uchar) c) != 0;
+}
+
+bool char_is_lowercase(char c) {
+    return islower((uchar) c) != 0;
+}
+
+bool char_is_uppercase(char c) {
+    return isupper((uchar) c) != 0;
+}
+
+bool char_is_whitespace(char c) {
+    return isspace((uchar) c) != 0;
+}
+
+bool char_is_blank(char c) {
+    return isblank((uchar) c) != 0;
+}
+
+bool char_is_punctuation(char c) {
+    return ispunct((uchar) c) != 0;
+}
+
+bool char_is_hexadecimal(char c) {
+    return isxdigit((uchar) c) != 0;
+}
+
+bool char_is_control(char c) {
+    return iscntrl((uchar) c) != 0;
+}
+
+bool char_is_graphical(char c) {
+    return isgraph((uchar) c) != 0;
+}
+
+bool char_is_printable(char c) {
+    return isprint((uchar) c) != 0;
+}
+
+char char_to_lowercase(char c) {
+    return tolower((uchar) c);
+}
+
+char char_to_uppercase(char c) {
+    return toupper((uchar) c);
+}

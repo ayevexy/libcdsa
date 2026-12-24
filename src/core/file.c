@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#define _XOPEN_SOURCE 700
 #include "core/file.h"
 
 #include "core/errors.h"
@@ -17,6 +18,7 @@
 #include <dirent.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <ftw.h>
 
 #endif
 
@@ -274,6 +276,20 @@ bool (file_delete_if_exists)(PathView path) {
         default:         set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno)); return false;
     }
 }
+
+#ifdef __linux__
+
+static int delete_entry(const char* path, const struct stat*, int, struct FTW*) {
+    return remove(path);
+}
+
+void (file_delete_all)(PathView path) {
+    if (nftw(path.data, delete_entry, 64, FTW_DEPTH | FTW_PHYS) != 0) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+    }
+}
+
+#endif
 
 static constexpr bytes MAX_BUFFER_CAPACITY = 4'294'967'296; // 4GB
 

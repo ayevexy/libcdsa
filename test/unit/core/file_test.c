@@ -149,6 +149,20 @@ static void test_file_delete_if_exists(void) {
     TEST_ASSERT_FALSE(file_delete_if_exists("nonexistent.txt"));
 }
 
+#ifdef __linux__
+
+static void test_file_delete_all(void) {
+    // given
+    file_create_all("root/test_dir/test_file.txt");
+    // when
+    file_delete_all("root");
+    // then
+    TEST_ASSERT_FALSE(file_exists("root/test_dir/test_file.txt"));
+    TEST_ASSERT_FALSE(file_exists("root/test_dir"));
+}
+
+#endif
+
 static void test_file_open_temporary(void) {
     // when
     FileStream* file = file_temp();
@@ -557,6 +571,9 @@ int main(void) {
     RUN_TEST(test_file_move);
     RUN_TEST(test_file_delete);
     RUN_TEST(test_file_delete_if_exists);
+#ifdef __linux__
+    RUN_TEST(test_file_delete_all);
+#endif
 
     RUN_TEST(test_file_open_temporary);
     RUN_TEST(test_file_open_in_memory);

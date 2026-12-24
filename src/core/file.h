@@ -193,6 +193,24 @@ void (file_delete)(PathView path);
 
 bool (file_delete_if_exists)(PathView path);
 
+#ifdef __linux__
+
+/**
+ * @brief Deletes a file or directory and all its contents.
+ *
+ * @param path the file path
+ *
+ * @return true if the file was successfully deleted, false if it does not exist
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+#define file_delete_all(path) file_delete_all(path_view(path))
+
+void (file_delete_all)(PathView path);
+
+#endif
+
 /**
  * @brief A bitmask enum representing the file opening modes.
  */

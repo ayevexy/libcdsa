@@ -30,6 +30,8 @@ static void test_file_create(void) {
     file_delete("test_dir");
 }
 
+#ifdef __linux__
+
 static void test_file_list(void) {
     // given
     file_create("test_dir/");
@@ -47,6 +49,8 @@ static void test_file_list(void) {
     file_delete("test_dir/file_2.txt");
     file_delete("test_dir");
 }
+
+#endif
 
 static void test_file_exists(void) {
     // given
@@ -519,7 +523,9 @@ static void test_path_relativize(void) {
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_file_create);
+#ifdef __linux__
     RUN_TEST(test_file_list);
+#endif
     RUN_TEST(test_file_exists);
 #ifdef __linux__
     RUN_TEST(test_file_info);

@@ -163,6 +163,7 @@ void (string_destroy_all)(void);
  * @return a new allocated string
  *
  * @exception NULL_POINTER_ERROR if format.data is null
+ * @exception FORMATTING_ERROR if failed to format the string
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 #define string_format(format, ...) string_format(string_view(format), __VA_ARGS__)

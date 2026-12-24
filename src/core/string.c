@@ -123,16 +123,27 @@ String (string_format_variadic)(StringView format, va_list parameters) {
 
     va_list parameters_copy;
     va_copy(parameters_copy, parameters);
-    const int length = vsnprintf(nullptr, 0, format.data, parameters_copy);
+
+    int length = vsnprintf(nullptr, 0, format.data, parameters_copy);
     va_end(parameters_copy);
+
+    if (length < 0) {
+        set_error(FORMATTING_ERROR, "failed to format string");
+        return nullptr;
+    }
 
     const String string = string_create(length);
 
     if (!string) return nullptr;
 
     va_copy(parameters_copy, parameters);
-    vsnprintf(string->buffer, length + NULL_TERMINATOR, format.data, parameters_copy);
+    length = vsnprintf(string->buffer, length + NULL_TERMINATOR, format.data, parameters_copy);
     va_end(parameters_copy);
+
+    if (length < 0) {
+        set_error(FORMATTING_ERROR, "failed to format string");
+        return nullptr;
+    }
 
     return string;
 }

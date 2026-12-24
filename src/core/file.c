@@ -54,6 +54,44 @@ void (file_create)(PathView path) {
 
 #ifdef __linux__
 
+void (file_create_all)(PathView path) {
+    if (require_non_null(path.data)) return;
+
+    if (file_exists(path)) {
+        set_error(FILE_ALREADY_EXISTS_ERROR, "file already exists");
+        return;
+    }
+
+    char buffer[PATH_MAX];
+
+    if (path.length >= sizeof(buffer)) {
+        set_error(INPUT_OUTPUT_ERROR, "path is too long");
+        return;
+    }
+    memory_copy(path.data, buffer, path.length + 1);
+
+    for (char *component = buffer; *component; component++) {
+        if (*component != PATH_SEPARATOR || *(component + 1) == '\0') continue;
+
+        *component = '\0';
+
+        if (mkdir(buffer, 0755) == -1) {
+            if (errno != EEXIST) {
+                set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+                return;
+            }
+            struct stat status;
+
+            if (stat(buffer, &status) == -1 || !S_ISDIR(status.st_mode)) {
+                set_error(FILE_ALREADY_EXISTS_ERROR, "path component is not a directory");
+                return;
+            }
+        }
+        *component = PATH_SEPARATOR;
+    }
+    file_create(path);
+}
+
 Array(Path) (file_list)(PathView path) {
     if (require_non_null(path.data)) return nullptr;
 

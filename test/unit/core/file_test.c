@@ -10,6 +10,12 @@ void setUp(void) {
     file_delete_if_exists("test_dir/file_1.txt");
     file_delete_if_exists("test_dir/file_2.txt");
     file_delete_if_exists("test_dir");
+    file_delete_if_exists("root/test_dir/test_file.txt");
+    file_delete_if_exists("root/test_dir");
+    file_delete_if_exists("root");
+    file_delete_if_exists("foo/bar/baz/");
+    file_delete_if_exists("foo/bar");
+    file_delete_if_exists("foo");
     file_delete_if_exists("source.txt");
     file_delete_if_exists("destination.txt");
 }
@@ -31,6 +37,22 @@ static void test_file_create(void) {
 }
 
 #ifdef __linux__
+
+static void test_file_create_all(void) {
+    // when
+    file_create_all("root/test_dir/test_file.txt");
+    file_create_all("foo/bar/baz/");
+    // then
+    TEST_ASSERT_TRUE(file_exists("root/test_dir/test_file.txt"));
+    TEST_ASSERT_TRUE(file_exists("foo/bar/baz/"));
+    // clean up
+    file_delete("root/test_dir/test_file.txt");
+    file_delete("root/test_dir");
+    file_delete("root");
+    file_delete("foo/bar/baz");
+    file_delete("foo/bar");
+    file_delete("foo");
+}
 
 static void test_file_list(void) {
     // given
@@ -524,6 +546,7 @@ int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_file_create);
 #ifdef __linux__
+    RUN_TEST(test_file_create_all);
     RUN_TEST(test_file_list);
 #endif
     RUN_TEST(test_file_exists);

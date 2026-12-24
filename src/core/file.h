@@ -57,6 +57,21 @@ void (file_create)(PathView path);
 #ifdef __linux__
 
 /**
+ * @brief Creates a file or directory, including any missing parent directories.
+ *
+ * The path should end with PATH_SEPARATOR to be considered a directory.
+ *
+ * @param path the file/directory path
+ *
+ * @exception NULL_POINTER_ERROR if path is null
+ * @exception FILE_ALREADY_EXISTS_ERROR if the file already exists
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+#define file_create_all(path) file_create_all(path_view(path))
+
+void (file_create_all)(PathView path);
+
+/**
  * @brief Lists the contents of a directory.
  *
  * @param path the directory path

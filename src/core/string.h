@@ -55,7 +55,7 @@ typedef struct StringBuilder StringBuilder;
  *
  * @return a new allocated string
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 #define string_new(string) string_new(string_view(string))
@@ -69,7 +69,7 @@ String (string_new)(StringView string);
  *
  * @return a new allocated string
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 #define string_ref(string) string_ref(string_view(string))
@@ -162,7 +162,7 @@ void (string_destroy_all)(void);
  *
  * @return a new allocated string
  *
- * @exception NULL_POINTER_ERROR if format.data is null
+ * @exception NULL_POINTER_ERROR if format is null
  * @exception FORMATTING_ERROR if failed to format the string
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
@@ -178,7 +178,7 @@ String (string_format)(StringView format, ...);
  *
  * @return a new allocated string
  *
- * @exception NULL_POINTER_ERROR if format.data is null
+ * @exception NULL_POINTER_ERROR if format is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 #define string_format_variadic(format, parameters) string_format_variadic(string_view(format), parameters)
@@ -192,7 +192,7 @@ String (string_format_variadic)(StringView format, va_list parameters);
  *
  * @return the hashed value
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  */
 #define string_hash(string) _Generic((string),          \
     String: string_hash_store((String) string),         \
@@ -211,7 +211,7 @@ uint64 string_hash_store(String string);
  *
  * @return the character
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception INDEX_OUT_OF_BOUNDS_ERROR if index < 0 || index >= string.length
  */
 #define string_char_at(string, index) string_char_at(string_view(string), index)
@@ -225,7 +225,7 @@ char (string_char_at)(StringView string, int index);
  *
  * @return the length
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  */
 #define string_length(string) string_length(string_view(string))
 
@@ -238,7 +238,7 @@ int (string_length)(StringView string);
  *
  * @return the data
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  */
 #define string_data(string) string_data(string_view(string))
 
@@ -251,7 +251,7 @@ const char* (string_data)(StringView string);
  *
  * @return true if empty, false otherwise
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  */
 #define string_is_empty(string) string_is_empty(string_view(string))
 
@@ -264,7 +264,7 @@ bool (string_is_empty)(StringView string);
  *
  * @return true if blank, false otherwise
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  */
 #define string_is_blank(string) string_is_blank(string_view(string))
 
@@ -278,7 +278,7 @@ bool (string_is_blank)(StringView string);
  *
  * @return 0 if equal; negative if the first string is less; positive if greater
  *
- * @exception NULL_POINTER_ERROR if string.data || other_string.data is null
+ * @exception NULL_POINTER_ERROR if string || other_string is null
  */
 #define string_compare(string, other_string) string_compare(string_view(string), string_view(other_string))
 
@@ -292,7 +292,7 @@ int (string_compare)(StringView string, StringView other_string);
  *
  * @return 0 if equal; negative if the first string is less; positive if greater
  *
- * @exception NULL_POINTER_ERROR if string.data || other_string.data is null
+ * @exception NULL_POINTER_ERROR if string || other_string is null
  */
 #define string_compare_ignore_case(string, other_string) string_compare_ignore_case(string_view(string), string_view(other_string))
 
@@ -306,7 +306,7 @@ int (string_compare_ignore_case)(StringView string, StringView other_string);
  *
  * @return true if equal, false otherwise
  *
- * @exception NULL_POINTER_ERROR if string.data || other_string.data is null
+ * @exception NULL_POINTER_ERROR if string || other_string is null
  */
 #define string_equals(string, other_string) string_equals(string_view(string), string_view(other_string))
 
@@ -320,7 +320,7 @@ bool (string_equals)(StringView string, StringView other_string);
  *
  * @return true if equal, false otherwise
  *
- * @exception NULL_POINTER_ERROR if string.data || other_string.data is null
+ * @exception NULL_POINTER_ERROR if string || other_string is null
  */
 #define string_equals_ignore_case(string, other_string) string_equals_ignore_case(string_view(string), string_view(other_string))
 
@@ -334,7 +334,7 @@ bool (string_equals_ignore_case)(StringView string, StringView other_string);
  *
  * @return the character or substring first index, or -1 if not present
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  */
 #define string_index_of(string, needle) _Generic((needle),      \
     char: string_index_of_char,                                 \
@@ -354,7 +354,7 @@ int string_index_of_substring(StringView string, StringView substring);
  *
  * @return the character or substring last index, or -1 if not present
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  */
 #define string_last_index_of(string, needle) _Generic((needle),     \
     char: string_last_index_of_char,                                \
@@ -374,7 +374,7 @@ int string_last_index_of_substring(StringView string, StringView substring);
  *
  * @return true if present, false otherwise
  *
- * @exception NULL_POINTER_ERROR if string.data || substring.data is null
+ * @exception NULL_POINTER_ERROR if string || substring is null
  */
 #define string_contains(string, substring) string_contains(string_view(string), string_view(substring))
 
@@ -388,7 +388,7 @@ bool (string_contains)(StringView string, StringView substring);
  *
  * @return true if yes, false otherwise
  *
- * @exception NULL_POINTER_ERROR if string.data || prefix.data is null
+ * @exception NULL_POINTER_ERROR if string || prefix is null
  */
 #define string_starts_with(string, prefix) string_starts_with(string_view(string), string_view(prefix))
 
@@ -402,7 +402,7 @@ bool (string_starts_with)(StringView string, StringView prefix);
  *
  * @return true if yes, false otherwise
  *
- * @exception NULL_POINTER_ERROR if string.data || suffix.data is null
+ * @exception NULL_POINTER_ERROR if string || suffix is null
  */
 #define string_ends_with(string, prefix) string_ends_with(string_view(string), string_view(prefix))
 
@@ -415,7 +415,7 @@ bool (string_ends_with)(StringView string, StringView suffix);
  *
  * @return a trimmed allocated string
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 #define string_trim(string) string_trim(string_view(string))
@@ -429,7 +429,7 @@ String (string_trim)(StringView string);
  *
  * @return a trimmed allocated string
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 #define string_trim_start(string) string_trim_start(string_view(string))
@@ -443,7 +443,7 @@ String (string_trim_start)(StringView string);
  *
  * @return a trimmed allocated string
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 #define string_trim_end(string) string_trim_end(string_view(string))
@@ -459,7 +459,7 @@ String (string_trim_end)(StringView string);
  *
  * @return a new allocated substring
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception INDEX_OUT_OF_BOUNDS_ERROR if start < 0 || length < 0 || start > string.length
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
@@ -477,7 +477,7 @@ String (string_substring)(StringView string, int start, int length);
  *
  * @return a new allocated string
  *
- * @exception NULL_POINTER_ERROR if string.data || other_string.data is null
+ * @exception NULL_POINTER_ERROR if string || other_string is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 #define string_concat(string, other_string) string_concat(string_view(string), string_view(other_string))
@@ -493,7 +493,7 @@ String (string_concat)(StringView string, StringView other_string);
  *
  * @return a new allocated string
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 #define string_replace(string, target, replacement) _Generic((target),  \
@@ -514,7 +514,7 @@ String string_replace_substring(StringView string, StringView target, StringView
  *
  * @return a new allocated string
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception ILLEGAL_ARGUMENT_ERROR if times is negative
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
@@ -530,7 +530,7 @@ String (string_repeat)(StringView string, int times);
  *
  * @return a new allocated string
  *
- * @exception NULL_POINTER_ERROR if separator.data is null
+ * @exception NULL_POINTER_ERROR if separator is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  *
  * @warning the string list MUST be terminated by a `(StringView) {}` element, otherwise, it's undefined behavior
@@ -592,7 +592,7 @@ String (string_join)(StringView separator, ...);
  *
  * @return a new allocated string
  *
- * @exception NULL_POINTER_ERROR if separator.data is null
+ * @exception NULL_POINTER_ERROR if separator is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  *
  * @warning the string list MUST be terminated by a `(StringView) {}` element, otherwise, it's undefined behavior.
@@ -609,7 +609,7 @@ String (string_join_variadic)(StringView separator, va_list parameters);
  *
  * @return an array of string views over the original string
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  *
  * @note the returned array must be freed manually (by `array_destroy()`).
@@ -625,7 +625,7 @@ Array(String) (string_split)(StringView string, char delimiter);
  *
  * @return an array of string views over the original string
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  *
  * @note the returned array must be freed manually (by `array_destroy()`).
@@ -641,7 +641,7 @@ Array(String) (string_lines)(StringView string);
  *
  * @return a new allocated string
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 #define string_to_uppercase(string) string_to_uppercase(string_view(string))
@@ -655,7 +655,7 @@ String (string_to_uppercase)(StringView string);
  *
  * @return a new allocated string
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 #define string_to_lowercase(string) string_to_lowercase(string_view(string))
@@ -706,7 +706,7 @@ String string_value_of_ldouble(ldouble value);
  *
  * @return the converted value
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception NUMBER_FORMAT_ERROR If the string is invalid or the value is out of range
  */
 #define string_to_short(string) string_to_short(string_view(string))
@@ -720,7 +720,7 @@ short (string_to_short)(StringView string);
  *
  * @return the converted value
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception NUMBER_FORMAT_ERROR If the string is invalid or the value is out of range
  */
 #define string_to_ushort(string) string_to_ushort(string_view(string))
@@ -734,7 +734,7 @@ ushort (string_to_ushort)(StringView string);
  *
  * @return the converted value
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception NUMBER_FORMAT_ERROR If the string is invalid or the value is out of range
  */
 #define string_to_int(string) string_to_int(string_view(string))
@@ -748,7 +748,7 @@ int (string_to_int)(StringView string);
  *
  * @return the converted value
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception NUMBER_FORMAT_ERROR If the string is invalid or the value is out of range
  */
 #define string_to_uint(string) string_to_uint(string_view(string))
@@ -762,7 +762,7 @@ uint (string_to_uint)(StringView string);
  *
  * @return the converted value
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception NUMBER_FORMAT_ERROR If the string is invalid or the value is out of range
  */
 #define string_to_long(string) string_to_long(string_view(string))
@@ -776,7 +776,7 @@ long (string_to_long)(StringView string);
  *
  * @return the converted value
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception NUMBER_FORMAT_ERROR If the string is invalid or the value is out of range
  */
 #define string_to_ulong(string) string_to_ulong(string_view(string))
@@ -790,7 +790,7 @@ ulong (string_to_ulong)(StringView string);
  *
  * @return the converted value
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception NUMBER_FORMAT_ERROR If the string is invalid or the value is out of range
  */
 #define string_to_llong(string) string_to_llong(string_view(string))
@@ -804,7 +804,7 @@ llong (string_to_llong)(StringView string);
  *
  * @return the converted value
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception NUMBER_FORMAT_ERROR If the string is invalid or the value is out of range
  */
 #define string_to_ullong(string) string_to_ullong(string_view(string))
@@ -818,7 +818,7 @@ ullong (string_to_ullong)(StringView string);
  *
  * @return the converted value
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception NUMBER_FORMAT_ERROR If the string is invalid or the value is out of range
  */
 #define string_to_float(string) string_to_float(string_view(string))
@@ -832,7 +832,7 @@ float (string_to_float)(StringView string);
  *
  * @return the converted value
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception NUMBER_FORMAT_ERROR If the string is invalid or the value is out of range
  */
 #define string_to_double(string) string_to_double(string_view(string))
@@ -846,7 +846,7 @@ double (string_to_double)(StringView string);
  *
  * @return the converted value
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  * @exception NUMBER_FORMAT_ERROR If the string is invalid or the value is out of range
  */
 #define string_to_ldouble(string) string_to_ldouble(string_view(string))
@@ -860,7 +860,7 @@ ldouble (string_to_ldouble)(StringView string);
  *
  * @return true if the string equals `"true"` ignoring case, false otherwise
  *
- * @exception NULL_POINTER_ERROR if string.data is null
+ * @exception NULL_POINTER_ERROR if string is null
  */
 #define string_to_bool(string) string_to_bool(string_view(string))
 

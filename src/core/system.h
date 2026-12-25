@@ -17,7 +17,7 @@ typedef struct FileStream FileStream;
 /**
  * @brief Returns the system input stream (defaults to stdin).
  *
- * @return the file input stream, or nullptr on failure
+ * @return the file input stream
  *
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
@@ -35,7 +35,7 @@ void system_change_input(FileStream* input);
 /**
  * @brief Returns the system output stream (defaults to stdout).
  *
- * @return the file output stream, or nullptr on failure
+ * @return the file output stream
  *
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
@@ -53,7 +53,7 @@ void system_change_output(FileStream* output);
 /**
  * @brief Returns the system error stream (defaults to stderr).
  *
- * @return the file error stream, or nullptr on failure
+ * @return the file error stream
  *
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */

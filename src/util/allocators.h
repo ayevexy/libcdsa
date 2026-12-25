@@ -20,10 +20,10 @@ typedef struct MemoryArena MemoryArena;
  *
  * @param capacity the initial capacity
  *
- * @return the newly created arena, or nullptr on failure
+ * @return the newly created arena
  *
  * @exception ILLEGAL_ARGUMENT_ERROR if capacity is zero
- * @exception MEMORY_ALLOCATION_ERROR If memory allocation fails
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 MemoryArena* memory_arena_new(bytes capacity);
 
@@ -32,7 +32,7 @@ MemoryArena* memory_arena_new(bytes capacity);
  *
  * @param arena_pointer pointer to an Arena*
  *
- * @exception NULL_POINTER_ERROR If arena_pointer or *arena_pointer is null
+ * @exception NULL_POINTER_ERROR if arena_pointer or *arena_pointer is null
  *
  * @post *arena_pointer == null
  */
@@ -44,10 +44,10 @@ void memory_arena_destroy(MemoryArena** arena_pointer);
  * @param arena the arena
  * @param size the size
  *
- * @return a pointer to the allocated block, or nullptr on failure
+ * @return a pointer to the allocated block
  *
- * @exception NULL_POINTER_ERROR If arena is null
- * @exception MEMORY_ALLOCATION_ERROR If the arena does not have enough capacity
+ * @exception NULL_POINTER_ERROR if arena is null
+ * @exception MEMORY_ALLOCATION_ERROR if the arena does not have enough capacity
  */
 void* memory_arena_alloc(MemoryArena* arena, bytes size);
 
@@ -56,7 +56,7 @@ void* memory_arena_alloc(MemoryArena* arena, bytes size);
  *
  * @param arena the arena
  *
- * @exception NULL_POINTER_ERROR If arena is null
+ * @exception NULL_POINTER_ERROR if arena is null
  */
 void memory_arena_reset(MemoryArena* arena);
 
@@ -82,10 +82,10 @@ typedef struct MemoryPool MemoryPool;
  * @param block_size the block size
  * @param capacity the capacity (number of blocks)
  *
- * @return the newly created memory pool, or nullptr on failure
+ * @return the newly created memory pool
  *
- * @exception ILLEGAL_ARGUMENT_ERROR If capacity or block_size is zero
- * @exception MEMORY_ALLOCATION_ERROR If memory allocation fails
+ * @exception ILLEGAL_ARGUMENT_ERROR if capacity or block_size is zero
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
 MemoryPool* memory_pool_new(uintsize capacity, bytes block_size);
 
@@ -94,7 +94,7 @@ MemoryPool* memory_pool_new(uintsize capacity, bytes block_size);
  *
  * @param pool_pointer pointer to an MemoryPool*
  *
- * @exception NULL_POINTER_ERROR If pool_pointer or *pool_pointer is null
+ * @exception NULL_POINTER_ERROR if pool_pointer or *pool_pointer is null
  *
  * @post *pool_pointer == null
  */
@@ -105,10 +105,10 @@ void memory_pool_destroy(MemoryPool** pool_pointer);
  *
  * @param pool the memory pool
  *
- * @return a pointer to the allocated block, or nullptr on failure
+ * @return a pointer to the allocated block
  *
- * @exception NULL_POINTER_ERROR If pool is null
- * @exception MEMORY_ALLOCATION_ERROR If the memory pool does not have enough capacity
+ * @exception NULL_POINTER_ERROR if pool is null
+ * @exception MEMORY_ALLOCATION_ERROR if the memory pool does not have enough capacity
  */
 void* memory_pool_alloc(MemoryPool* pool);
 
@@ -118,8 +118,8 @@ void* memory_pool_alloc(MemoryPool* pool);
  * @param pool the memory pool
  * @param pointer a block previously allocated from the pool
  *
- * @exception NULL_POINTER_ERROR If pool or pointer is null
- * @exception ILLEGAL_ARGUMENT_ERROR If the pointer does not belong to the pool
+ * @exception NULL_POINTER_ERROR if pool or pointer is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if the pointer does not belong to the pool
  */
 void memory_pool_dealloc(MemoryPool* pool, void* pointer);
 

@@ -58,7 +58,7 @@ UUID uuid_of(uint64 most_sig_bits, uint64 least_sig_bits);
  *
  * @return the parsed UUID
  *
- * @exception NULL_POINTER_ERROR If string.data is null
+ * @exception NULL_POINTER_ERROR If string is null
  * @exception ILLEGAL_ARGUMENT_ERROR If the string is not a valid UUID
  */
 #define uuid_parse(string) uuid_parse(string_view(string))

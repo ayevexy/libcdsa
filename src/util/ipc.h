@@ -47,12 +47,12 @@ Pipe pipe_create(void);
 bytes pipe_read(Pipe* pipe, void* buffer, bytes size);
 
 /**
- * @brief Reads a string line from a pipe.
+ * @brief Reads a line from a pipe.
  *
  * @param pipe pipe to read from
  * @param ... optional buffer size
  *
- * @return the line as a string, or nullptr on END_OF_STREAM or failure
+ * @return the line as a string, or nullptr if the end of the stream is reached
  *
  * @exception NULL_POINTER_ERROR if pipe is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the string fails
@@ -85,7 +85,7 @@ bytes pipe_write(Pipe* pipe, const void* buffer, bytes size);
  * @param string string to write
  * @param ... optional additional formatting arguments
  *
- * @exception NULL_POINTER_ERROR if pipe or string.data is null
+ * @exception NULL_POINTER_ERROR if pipe or string is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define pipe_write_string(pipe, string, ...) pipe_write_string(pipe, string_view(string) __VA_OPT__(,) __VA_ARGS__)
@@ -215,12 +215,12 @@ NamedPipe (named_pipe_open)(PathView name, NamedPipeMode mode);
 bytes named_pipe_read(NamedPipe* named_pipe, void* buffer, bytes size);
 
 /**
- * @brief Reads a string line from a named pipe.
+ * @brief Reads a line from a named pipe.
  *
  * @param named_pipe the named pipe to read from
  * @param ... optional buffer size
  *
- * @return the line as a string, or nullptr on END_OF_STREAM or failure
+ * @return the line as a string, or nullptr if the end of the stream is reached
  *
  * @exception NULL_POINTER_ERROR if named_pipe is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the string fails
@@ -255,7 +255,7 @@ bytes named_pipe_write(NamedPipe* named_pipe, const void* buffer, bytes size);
  *
  * @return number of characters written
  *
- * @exception NULL_POINTER_ERROR if named_pipe or string.data is null
+ * @exception NULL_POINTER_ERROR if named_pipe or string is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define named_pipe_write_string(named_pipe, string, ...) named_pipe_write_string(named_pipe, string_view(string) __VA_OPT__(,) __VA_ARGS__)
@@ -494,7 +494,7 @@ intsize unix_socket_read(UnixSocket* unix_socket, void* buffer, bytes size);
  * @param buffer the destination buffer
  * @param size the buffer capacity
  *
- * @return the received line, or nullptr on END_OF_STREAM
+ * @return the received line, or nullptr if the end of the stream is reached
  *
  * @exception NULL_POINTER_ERROR if unix_socket or buffer is null
  * @exception UNSUPPORTED_OPERATION_ERROR if unix_socket is non-blocking
@@ -715,7 +715,7 @@ intsize network_socket_read(NetworkSocket* network_socket, void* buffer, bytes s
  * @param buffer the destination buffer
  * @param size the buffer capacity
  *
- * @return the received line, or nullptr on END_OF_STREAM
+ * @return the received line, or nullptr if the end of the stream is reached
  *
  * @exception NULL_POINTER_ERROR if network_socket or buffer is null
  * @exception UNSUPPORTED_OPERATION_ERROR if network_socket is non-blocking

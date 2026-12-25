@@ -55,7 +55,7 @@ extern Allocator global_memory_allocator;
  * @param T the type of the object to allocate
  * @param ... optional literal value used to initialize the object
  *
- * @return a pointer to the newly allocated object, or nullptr on failure
+ * @return a pointer to the newly allocated object
  *
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
@@ -66,7 +66,7 @@ extern Allocator global_memory_allocator;
  *
  * @param object pointer to the source object
  *
- * @return a pointer to the copied object, or nullptr on failure
+ * @return a pointer to the copied object
  *
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */

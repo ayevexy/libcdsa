@@ -536,7 +536,7 @@ void process_id_destroy(ProcessId** process_id_pointer) {
 struct ThreadId {
     pthread_t self;
     void* argument;
-    void* (*routine)(void*);
+    Function routine;
     uint64 value;
 };
 
@@ -554,7 +554,7 @@ static void* thread_start(void* raw_thread_id) {
     return thread_id->routine(thread_id->argument);
 }
 
-ThreadId* (system_thread_create)(void* (*routine)(void*), void* argument) {
+ThreadId* (system_thread_create)(Function routine, void* argument) {
     if (require_non_null(routine)) return nullptr;
 
     ThreadId* thread_id = memory_try_alloc(sizeof(ThreadId));

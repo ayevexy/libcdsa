@@ -456,7 +456,7 @@ typedef struct ThreadId ThreadId;
  * @brief Creates a thread.
  *
  * @param routine the routine executed by the thread
- * @param ... the routine argument (optional)
+ * @param argument the routine argument (optional)
  *
  * @return the thread id
  *
@@ -469,7 +469,7 @@ typedef struct ThreadId ThreadId;
 
 #define system_thread_create_(function, argument, ...) system_thread_create(function, argument)
 
-ThreadId* (system_thread_create)(void* (*routine)(void*), void* argument);
+ThreadId* (system_thread_create)(Function routine, void* argument);
 
 /**
  * @brief Waits for a thread to terminate.

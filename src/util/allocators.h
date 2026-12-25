@@ -52,6 +52,18 @@ void memory_arena_destroy(MemoryArena** arena_pointer);
 void* memory_arena_alloc(MemoryArena* arena, bytes size);
 
 /**
+ * @brief Allocates memory from an arena.
+ *
+ * @param arena the arena
+ * @param size the size
+ *
+ * @return a pointer to the allocated block, or nullptr on failure
+ *
+ * @exception NULL_POINTER_ERROR if arena is null
+ */
+void* memory_arena_try_alloc(MemoryArena* arena, bytes size);
+
+/**
  * @brief Resets an arena.
  *
  * @param arena the arena
@@ -111,6 +123,17 @@ void memory_pool_destroy(MemoryPool** pool_pointer);
  * @exception MEMORY_ALLOCATION_ERROR if the memory pool does not have enough capacity
  */
 void* memory_pool_alloc(MemoryPool* pool);
+
+/**
+ * @brief Allocates a block from the pool.
+ *
+ * @param pool the memory pool
+ *
+ * @return a pointer to the allocated block, or nullptr on failure
+ *
+ * @exception NULL_POINTER_ERROR if pool is null
+ */
+void* memory_pool_try_alloc(MemoryPool* pool);
 
 /**
  * @brief Returns a block to the pool.

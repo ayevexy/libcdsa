@@ -12,9 +12,7 @@ struct MemoryArena {
 };
 
 static void* arena_alloc_callback(bytes size, void* arena) {
-    void* block; attempt(block = memory_arena_alloc(arena, size));
-
-    return block;
+    return memory_arena_try_alloc(arena, size);
 }
 
 static void* arena_realloc_callback(void*, bytes, void*) {
@@ -61,6 +59,15 @@ void memory_arena_destroy(MemoryArena** arena_pointer) {
 }
 
 void* memory_arena_alloc(MemoryArena* arena, bytes size) {
+    void* block = memory_arena_try_alloc(arena, size);
+
+    if (!block) {
+        set_error(MEMORY_ALLOCATION_ERROR, "the requested memory block exceeds the arena capacity");
+    }
+    return block;
+}
+
+void* memory_arena_try_alloc(MemoryArena* arena, bytes size) {
     if (require_non_null(arena)) return nullptr;
 
     constexpr bytes alignment = alignof(max_align_t);
@@ -68,7 +75,6 @@ void* memory_arena_alloc(MemoryArena* arena, bytes size) {
     const bytes remaining = arena->capacity - arena->offset;
 
     if (padding > remaining || size > remaining - padding) {
-        set_error(MEMORY_ALLOCATION_ERROR, "the requested memory block exceeds the arena capacity");
         return nullptr;
     }
 
@@ -100,9 +106,7 @@ struct MemoryPool {
 };
 
 static void* memory_pool_alloc_callback(bytes, void* pool) {
-    void* block; attempt(block = memory_pool_alloc(pool));
-
-    return block;
+    return memory_pool_try_alloc(pool);
 }
 
 static void* memory_pool_realloc_callback(void*, bytes, void*) {
@@ -197,10 +201,18 @@ void memory_pool_destroy(MemoryPool** pool_pointer) {
 }
 
 void* memory_pool_alloc(MemoryPool* pool) {
+    void* block = memory_pool_try_alloc(pool);
+
+    if (!block) {
+        set_error(MEMORY_ALLOCATION_ERROR, "the memory pool is exhausted");
+    }
+    return block;
+}
+
+void* memory_pool_try_alloc(MemoryPool* pool) {
     if (require_non_null(pool)) return nullptr;
 
     if (!pool->free_list) {
-        set_error(MEMORY_ALLOCATION_ERROR, "the memory pool is exhausted");
         return nullptr;
     }
 

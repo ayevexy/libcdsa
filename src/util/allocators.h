@@ -141,7 +141,7 @@ void* memory_pool_try_alloc(MemoryPool* pool);
  * @param pool the memory pool
  * @param pointer a block previously allocated from the pool
  *
- * @exception NULL_POINTER_ERROR if pool or pointer is null
+ * @exception NULL_POINTER_ERROR if pool is null
  * @exception ILLEGAL_ARGUMENT_ERROR if the pointer does not belong to the pool
  */
 void memory_pool_dealloc(MemoryPool* pool, void* pointer);
@@ -216,7 +216,7 @@ void* memory_stack_try_alloc(MemoryStack* stack, bytes size);
  * @param stack the memory stack
  * @param pointer the most recently allocated block
  *
- * @exception NULL_POINTER_ERROR if stack or pointer is null
+ * @exception NULL_POINTER_ERROR if stack is null
  * @exception ILLEGAL_ARGUMENT_ERROR if pointer is not the most recently allocated block
  */
 void memory_stack_dealloc(MemoryStack* stack, void* pointer);

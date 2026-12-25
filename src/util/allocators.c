@@ -25,7 +25,7 @@ static void arena_dealloc_callback(void*, void*) {
 }
 
 static void arena_reset_callback(void* arena) {
-    attempt(memory_arena_reset(arena));
+    memory_arena_reset(arena);
 }
 
 MemoryArena* memory_arena_new(bytes capacity) {
@@ -115,7 +115,7 @@ static void* memory_pool_realloc_callback(void*, bytes, void*) {
 }
 
 static void memory_pool_dealloc_callback(void* pointer, void* pool) {
-    attempt(memory_pool_dealloc(pool, pointer));
+    memory_pool_dealloc(pool, pointer);
 }
 
 static void memory_pool_reset_callback(void*) {
@@ -224,7 +224,8 @@ void* memory_pool_try_alloc(MemoryPool* pool) {
 
 void memory_pool_dealloc(MemoryPool* pool, void* pointer) {
     if (require_non_null(pool)) return;
-    if (require_non_null(pointer)) return;
+
+    if (!pointer) return;
 
     if (!contains(pool, pointer)) {
         set_error(ILLEGAL_ARGUMENT_ERROR, "the pointer does not belong to the memory pool");
@@ -264,7 +265,7 @@ static void* stack_realloc_callback(void*, bytes, void*) {
 }
 
 static void stack_dealloc_callback(void* pointer, void* stack) {
-    attempt(memory_stack_dealloc(stack, pointer));
+    memory_stack_dealloc(stack, pointer);
 }
 
 static void stack_reset_callback(void* stack) {
@@ -349,7 +350,8 @@ void* memory_stack_try_alloc(MemoryStack* stack, bytes size) {
 
 void memory_stack_dealloc(MemoryStack* stack, void* pointer) {
     if (require_non_null(stack)) return;
-    if (require_non_null(pointer)) return;
+
+    if (!pointer) return;
 
     if (pointer != stack->top) {
         set_error(ILLEGAL_ARGUMENT_ERROR, "pointer is not the most recently allocated block");

@@ -7,7 +7,7 @@
 typedef struct {
     int length;
     bytes element_size;
-    alignas(max_align_t) uchar data[];
+    alignas(max_align_t) byte data[];
 } Array;
 
 static Array* array_self(const void* array) {

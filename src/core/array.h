@@ -95,9 +95,9 @@
  * @param array the first array
  * @param other the second array
  *
- * @exception NULL_POINTER_ERROR if array or other is null
- *
  * @return true if the arrays have equal byte representations, false otherwise
+ *
+ * @exception NULL_POINTER_ERROR if array or other is null
  */
 bool array_equals(const Array(void) array, const Array(void) other);
 
@@ -138,13 +138,9 @@ Array(void) array_copy(const Array(void) array);
  *
  * @post *array == nullptr
  *
- * @warning this should only be called on arrays created by `array_new()` or `array_of()`, otherwise it's undefined behavior
+ * @warning it should only be called on arrays created by `array_new()` or `array_of()`, otherwise it's undefined behavior
  */
-#define array_obliterate(array, destruct) do {      \
-    for (int i = 0; i < array_length(*array); i++)  \
-        destruct(array[i]);                         \
-    array_destroy(array);                           \
-} while (false)
+#define array_obliterate(array, destruct) array_obliterate_(array, destruct)
 
 /*------------------------------------------------------------------------------------------------*/
 
@@ -156,10 +152,17 @@ void* array_create(int, bytes, const void*);
             (array)[index] = (value);                               \
     } while (false)
 
-bool array_check_bounds(const void*, int);
+bool array_check_bounds(const Array(void), int);
 
-int (array_length)(const void*);
+int (array_length)(const Array(void));
 
-void (array_destroy)(void*);
+void (array_destroy)(Array(void));
+
+#define array_obliterate_(array, destruct) do {         \
+    for (int i = 0; i < array_length(*array); i++) {    \
+        destruct(array[i]);                             \
+    }                                                   \
+    array_destroy(array);                               \
+} while (false)
 
 #endif

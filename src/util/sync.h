@@ -8,6 +8,8 @@
  * @brief Thread synchronization abstractions.
  */
 
+#include "core/functions.h"
+
 /**
  * @brief Represents a lock.
  */
@@ -315,7 +317,7 @@ void once_destroy(Once** once_pointer);
  */
 #define initialize_once(callback) once_call(once_##callback, (callback))
 
-void once_call(Once* once, void (*callback)(void));
+void once_call(Once* once, Procedure callback);
 
 #endif
 

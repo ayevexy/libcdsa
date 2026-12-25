@@ -333,7 +333,7 @@ void once_destroy(Once** once_pointer) {
     *once_pointer = nullptr;
 }
 
-void once_call(Once* once, void (*callback)(void)) {
+void once_call(Once* once, Procedure callback) {
     if (require_non_null(once)) return;
     if (require_non_null(callback)) return;
 

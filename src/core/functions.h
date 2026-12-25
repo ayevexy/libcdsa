@@ -6,25 +6,28 @@
  * @brief Generic function pointer types for functional-style operations.
  */
 
-/** @brief Function to consume a value (e.g., for `for_each`) */
-typedef void (*Consumer)(void*);
+/** @brief Function that performs an action without arguments or a return value. */
+typedef void (*Procedure)(void);
 
-/** @brief Function to consume two values */
-typedef void (*BiConsumer)(void*, void*);
+/** @brief Function that consumes a value. */
+typedef void (*Consumer)(void* value);
 
-/** @brief Function to generate a value */
+/** @brief Function that consumes two values. */
+typedef void (*BiConsumer)(void* first, void* second);
+
+/** @brief Function that produces a value without arguments. */
 typedef void* (*Supplier)(void);
 
-/** @brief Predicate function returning true or false for a given element */
-typedef bool (*Predicate)(const void*);
+/** @brief Function that evaluates a value and returns a boolean result. */
+typedef bool (*Predicate)(const void* value);
 
-/** @brief Operator function that transforms an element and returns the result */
-typedef void* (*Operator)(void*);
+/** @brief Function that transforms a value and returns the result. */
+typedef void* (*Operator)(void* value);
 
-/** @brief Operator function that transforms two elements and returns the result */
-typedef void* (*BiOperator)(void*, void*);
+/** @brief Function that transforms two values and returns the result. */
+typedef void* (*BiOperator)(void* first, void* second);
 
-/** @brief Comparator function returning negative, zero, or positive value */
-typedef int (*Comparator)(const void*, const void*);
+/** @brief Function that compares two values and returns a negative, zero, or positive result. */
+typedef int (*Comparator)(const void* first, const void* second);
 
 #endif

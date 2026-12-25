@@ -712,7 +712,7 @@ void system_abort(void) {
     abort();
 }
 
-void system_on_exit(void (*callback)(void)) {
+void system_on_exit(Procedure callback) {
     if (require_non_null(callback)) return;
 
     if (atexit(callback) != 0) {

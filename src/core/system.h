@@ -8,6 +8,7 @@
 
 #include "core/types.h"
 #include "core/macros.h"
+#include "core/functions.h"
 #include <stdarg.h>
 
 typedef struct String* String;
@@ -623,6 +624,6 @@ void system_abort(void);
  * @exception NULL_POINTER_ERROR if callback is null
  * @exception RESOURCE_UNAVAILABLE_ERROR if registering the callback fails
  */
-void system_on_exit(void (*callback)(void));
+void system_on_exit(Procedure callback);
 
 #endif

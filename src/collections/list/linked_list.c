@@ -385,7 +385,7 @@ int linked_list_remove_if(LinkedList* linked_list, Predicate condition) {
     return count;
 }
 
-void linked_list_replace_all(LinkedList* linked_list, Operator operator) {
+void linked_list_replace_all(LinkedList* linked_list, Function operator) {
     if (require_non_null(linked_list)) return;
     if (require_non_null(operator)) return;
     for (Node* node = linked_list->head; node; node = node->next) {
@@ -611,7 +611,7 @@ bool linked_list_contains_all(const LinkedList* linked_list, Collection collecti
     return contains;
 }
 
-void* linked_list_reduce(const LinkedList* linked_list, void* identity, BiOperator accumulator) {
+void* linked_list_reduce(const LinkedList* linked_list, void* identity, BiFunction accumulator) {
     if (require_non_null(linked_list)) return nullptr;
     if (require_non_null(accumulator)) return nullptr;
     void* result = identity;

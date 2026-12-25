@@ -40,7 +40,7 @@ void optional_if_present(Optional optional, Consumer action) {
     }
 }
 
-Optional optional_transform(Optional optional, Operator mapper) {
+Optional optional_transform(Optional optional, Function mapper) {
     return optional.present
         ? optional_of(mapper(optional.value))
         : optional_empty();

@@ -172,7 +172,7 @@ void hash_map_change_value_destructor(HashMap* hash_map, void(*destruct)(void*))
     hash_map->value_destruct = destruct;
 }
 
-void* hash_map_compute(HashMap* hash_map, const void* key, BiOperator remapper) {
+void* hash_map_compute(HashMap* hash_map, const void* key, BiFunction remapper) {
     if (require_non_null(hash_map)) return nullptr;
     if (require_non_null(remapper)) return nullptr;
     void* old_value = hash_map_get(hash_map, key);
@@ -185,7 +185,7 @@ void* hash_map_compute(HashMap* hash_map, const void* key, BiOperator remapper) 
     return new_value;
 }
 
-void* hash_map_compute_if_absent(HashMap* hash_map, const void* key, Operator mapper) {
+void* hash_map_compute_if_absent(HashMap* hash_map, const void* key, Function mapper) {
     if (require_non_null(hash_map)) return nullptr;
     if (require_non_null(mapper)) return nullptr;
     if (!hash_map_contains_key(hash_map, key)) {
@@ -198,7 +198,7 @@ void* hash_map_compute_if_absent(HashMap* hash_map, const void* key, Operator ma
     return nullptr;
 }
 
-void* hash_map_compute_if_present(HashMap* hash_map, const void* key, BiOperator remapper) {
+void* hash_map_compute_if_present(HashMap* hash_map, const void* key, BiFunction remapper) {
     if (require_non_null(hash_map)) return nullptr;
     if (require_non_null(remapper)) return nullptr;
     if (hash_map_contains_key(hash_map, key)) {
@@ -207,7 +207,7 @@ void* hash_map_compute_if_present(HashMap* hash_map, const void* key, BiOperator
     return nullptr;
 }
 
-void* hash_map_merge(HashMap* hash_map, const void* key, const void* value, BiOperator remapper) {
+void* hash_map_merge(HashMap* hash_map, const void* key, const void* value, BiFunction remapper) {
     if (require_non_null(hash_map)) return nullptr;
     if (require_non_null(remapper)) return nullptr;
     void* old_value = hash_map_get(hash_map, key);
@@ -338,7 +338,7 @@ bool hash_map_remove_if_equals(HashMap* hash_map, const void* key, const void* v
     return false;
 }
 
-void hash_map_replace_all(HashMap* hash_map, BiOperator bi_operator) {
+void hash_map_replace_all(HashMap* hash_map, BiFunction bi_operator) {
     if (require_non_null(hash_map)) return;
     if (require_non_null(bi_operator)) return;
     for (int i = 0; i < hash_map->capacity; i++) {

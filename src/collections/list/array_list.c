@@ -350,7 +350,7 @@ int array_list_remove_if(ArrayList* array_list, Predicate condition) {
     return count;
 }
 
-void array_list_replace_all(ArrayList* array_list, Operator operator) {
+void array_list_replace_all(ArrayList* array_list, Function operator) {
     if (require_non_null(array_list)) return;
     if (require_non_null(operator)) return;
     for (int i = 0; i < array_list->size; i++) {
@@ -574,7 +574,7 @@ bool array_list_contains_all(const ArrayList* array_list, Collection collection)
     return contains;
 }
 
-void* array_list_reduce(const ArrayList* array_list, void* identity, BiOperator accumulator) {
+void* array_list_reduce(const ArrayList* array_list, void* identity, BiFunction accumulator) {
     if (require_non_null(array_list)) return nullptr;
     if (require_non_null(accumulator)) return nullptr;
     void* result = identity;

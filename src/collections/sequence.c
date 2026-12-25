@@ -44,7 +44,7 @@ typedef struct {
     OperationType type;
     union {
         struct { Predicate test; } filter;
-        struct { Operator operate; } map;
+        struct { Function apply; } map;
         struct { Consumer consume; } peek;
         struct { int count; int max; } limit;
         struct { int count; int max; } skip;
@@ -59,7 +59,7 @@ typedef struct {
     TerminalOperationType type;
     union {
         struct { Consumer consume; } for_each;
-        struct { void* result; BiOperator accumulate; } reduce;
+        struct { void* result; BiFunction accumulate; } reduce;
         struct { void* element; bool found; } find;
         struct { void* element; bool found; Comparator compare; } max_min;
         struct { int count; int matches; Predicate test; } match;
@@ -181,7 +181,7 @@ struct IterationContextOptions {
     int limit;
     Predicate test;
     Supplier get;
-    Operator operate;
+    Function apply;
     Array(void*) elements;
 };
 
@@ -203,10 +203,10 @@ Sequence* sequence_generate(Supplier generator, int limit) {
     return sequence_create(create_iterator((IterationContextOptions) { .limit = limit, .get = generator }));
 }
 
-Sequence* sequence_iterate(void* seed, Predicate has_next, Operator next) {
+Sequence* sequence_iterate(void* seed, Predicate has_next, Function next) {
     if (require_non_null(has_next)) return nullptr;
     if (require_non_null(next)) return nullptr;
-    return sequence_create(create_iterator((IterationContextOptions) { .seed = seed, .test = has_next, .operate = next }));
+    return sequence_create(create_iterator((IterationContextOptions) { .seed = seed, .test = has_next, .apply = next }));
 }
 
 void sequence_close(Sequence* sequence) {
@@ -221,12 +221,12 @@ void sequence_filter(Sequence* sequence, Predicate predicate) {
     sequence->pipeline.operations[sequence->pipeline.operation_count++] = (Operation) { .type = FILTER, .filter = { predicate } };
 }
 
-void sequence_map(Sequence* sequence, Operator operator) {
+void sequence_map(Sequence* sequence, Function mapper) {
     if (require_non_null(sequence)) return;
-    if (require_non_null(operator)) return;
+    if (require_non_null(mapper)) return;
     if (require_operation_limit(sequence)) return;
 
-    sequence->pipeline.operations[sequence->pipeline.operation_count++] = (Operation) { .type = MAP, .map = { operator } };
+    sequence->pipeline.operations[sequence->pipeline.operation_count++] = (Operation) { .type = MAP, .map = { mapper } };
 }
 
 void sequence_peek(Sequence* sequence, Consumer action) {
@@ -319,7 +319,7 @@ void sequence_for_each(Sequence* sequence, Consumer action) {
     process_sequence_pipeline(sequence);
 }
 
-void* sequence_reduce(Sequence* sequence, void* identity, BiOperator accumulator) {
+void* sequence_reduce(Sequence* sequence, void* identity, BiFunction accumulator) {
     if (require_non_null(sequence)) return nullptr;
     if (require_non_null(identity)) return nullptr;
     if (require_non_null(accumulator)) return nullptr;
@@ -512,7 +512,7 @@ static bool execute_operation(Sequence* sequence, int index, void** element) {
     bool skip = false;
     switch (operation->type) {
         case FILTER:      skip = !operation->filter.test(*element);                     break;
-        case MAP:         *element = operation->map.operate(*element);                  break;
+        case MAP:         *element = operation->map.apply(*element);                    break;
         case PEEK:        operation->peek.consume(*element);                            break;
         case LIMIT:       skip = operation->limit.count++ >= operation->limit.max;      break;
         case SKIP:        skip = operation->skip.count++ < operation->skip.max;         break;
@@ -619,7 +619,7 @@ typedef struct {
     int limit;
     Predicate test;
     Supplier get;
-    Operator operate;
+    Function apply;
     Array(void*) elements;
 } IterationContext;
 
@@ -640,7 +640,7 @@ static Iterator* create_iterator(IterationContextOptions options) {
     iteration_context->limit = options.limit;
     iteration_context->test = options.test;
     iteration_context->get = options.get;
-    iteration_context->operate = options.operate;
+    iteration_context->apply = options.apply;
     iteration_context->elements = options.elements;
 
     return &iteration_context->iterator;
@@ -666,9 +666,9 @@ static void* iterator_next_internal(void* raw_iteration_context) {
         iteration_context->count++;
         return iteration_context->get();
     }
-    if (iteration_context->operate) {
+    if (iteration_context->apply) {
         void* element = iteration_context->seed;
-        iteration_context->seed = iteration_context->operate(iteration_context->seed);
+        iteration_context->seed = iteration_context->apply(iteration_context->seed);
         return element;
     }
     return iteration_context->elements[iteration_context->count++];

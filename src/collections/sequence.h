@@ -102,7 +102,7 @@ Sequence* sequence_generate(Supplier generator, int limit);
  * @exception NULL_POINTER_ERROR if has_next or next is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  */
-Sequence* sequence_iterate(void* seed, Predicate has_next, Operator next);
+Sequence* sequence_iterate(void* seed, Predicate has_next, Function next);
 
 /**
  * @brief Closes the sequence without processing the pipeline.
@@ -131,17 +131,17 @@ void sequence_filter(Sequence* sequence, Predicate predicate);
 /**
  * @brief Appends a 'map' operation to the sequence pipeline.
  *
- * The map operation transforms elements of the sequence using the operator function.
+ * The map operation transforms elements of the sequence using the mapper function.
  *
  * @param sequence the sequence
- * @param operator the operator
+ * @param mapper the mapper
  *
- * @exception NULL_POINTER_ERROR if sequence or operator is null
+ * @exception NULL_POINTER_ERROR if sequence or mapper is null
  * @exception ILLEGAL_STATE_ERROR if appending this operation exceeds the limit
  *
  * @note this is an intermediate stateless operation.
  */
-void sequence_map(Sequence* sequence, Operator operator);
+void sequence_map(Sequence* sequence, Function mapper);
 
 /**
  * @brief Appends a 'peek' operation to the sequence pipeline.
@@ -285,7 +285,7 @@ void sequence_for_each(Sequence* sequence, Consumer action);
  * @note the returned pointer may refer to the identity argument, which may be modified.
  * @note this is a terminal operation.
  */
-void* sequence_reduce(Sequence* sequence, void* identity, BiOperator accumulator);
+void* sequence_reduce(Sequence* sequence, void* identity, BiFunction accumulator);
 
 /**
  * @brief Appends the 'find' operation and processes the sequence pipeline.

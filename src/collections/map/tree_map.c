@@ -183,7 +183,7 @@ void tree_map_change_value_destructor(TreeMap* tree_map, void(*destruct)(void*))
     tree_map->value_destruct = destruct;
 }
 
-void* tree_map_compute(TreeMap* tree_map, const void* key, BiOperator remapper) {
+void* tree_map_compute(TreeMap* tree_map, const void* key, BiFunction remapper) {
     if (require_non_null(tree_map)) return nullptr;
     if (require_non_null(remapper)) return nullptr;
     void* old_value = tree_map_get(tree_map, key);
@@ -196,7 +196,7 @@ void* tree_map_compute(TreeMap* tree_map, const void* key, BiOperator remapper) 
     return new_value;
 }
 
-void* tree_map_compute_if_absent(TreeMap* tree_map, const void* key, Operator mapper) {
+void* tree_map_compute_if_absent(TreeMap* tree_map, const void* key, Function mapper) {
     if (require_non_null(tree_map)) return nullptr;
     if (require_non_null(mapper)) return nullptr;
     if (!tree_map_contains_key(tree_map, key)) {
@@ -209,7 +209,7 @@ void* tree_map_compute_if_absent(TreeMap* tree_map, const void* key, Operator ma
     return nullptr;
 }
 
-void* tree_map_compute_if_present(TreeMap* tree_map, const void* key, BiOperator remapper) {
+void* tree_map_compute_if_present(TreeMap* tree_map, const void* key, BiFunction remapper) {
     if (require_non_null(tree_map)) return nullptr;
     if (require_non_null(remapper)) return nullptr;
     if (tree_map_contains_key(tree_map, key)) {
@@ -218,7 +218,7 @@ void* tree_map_compute_if_present(TreeMap* tree_map, const void* key, BiOperator
     return nullptr;
 }
 
-void* tree_map_merge(TreeMap* tree_map, const void* key, const void* value, BiOperator remapper) {
+void* tree_map_merge(TreeMap* tree_map, const void* key, const void* value, BiFunction remapper) {
     if (require_non_null(tree_map)) return nullptr;
     if (require_non_null(remapper)) return nullptr;
     void* old_value = tree_map_get(tree_map, key);
@@ -385,7 +385,7 @@ MapEntry tree_map_remove_last(TreeMap* tree_map) {
     return remove_entry(tree_map, entry);
 }
 
-void tree_map_replace_all(TreeMap* tree_map, BiOperator bi_operator) {
+void tree_map_replace_all(TreeMap* tree_map, BiFunction bi_operator) {
     if (require_non_null(tree_map)) return;
     if (require_non_null(bi_operator)) return;
     Entry* entry = get_lower_entry(tree_map, tree_map->root);

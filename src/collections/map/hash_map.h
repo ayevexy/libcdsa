@@ -237,7 +237,7 @@ void hash_map_change_value_destructor(HashMap* hash_map, void(*destruct)(void*))
  *
  * @exception NULL_POINTER_ERROR if hash_map or remapper is null
  */
-void* hash_map_compute(HashMap* hash_map, const void* key, BiOperator remapper);
+void* hash_map_compute(HashMap* hash_map, const void* key, BiFunction remapper);
 
 /**
  * @brief Computes a value for the specified key only if it is not already present.
@@ -253,7 +253,7 @@ void* hash_map_compute(HashMap* hash_map, const void* key, BiOperator remapper);
  *
  * @exception NULL_POINTER_ERROR if hash_map or mapper is null
  */
-void* hash_map_compute_if_absent(HashMap* hash_map, const void* key, Operator mapper);
+void* hash_map_compute_if_absent(HashMap* hash_map, const void* key, Function mapper);
 
 /**
  * @brief Computes a new value for the specified key only if it is currently present.
@@ -270,7 +270,7 @@ void* hash_map_compute_if_absent(HashMap* hash_map, const void* key, Operator ma
  *
  * @exception NULL_POINTER_ERROR if hash_map or remapper is null
  */
-void* hash_map_compute_if_present(HashMap* hash_map, const void* key, BiOperator remapper);
+void* hash_map_compute_if_present(HashMap* hash_map, const void* key, BiFunction remapper);
 
 /**
  * @brief Merges the provided value with the existing value associated with the key.
@@ -288,7 +288,7 @@ void* hash_map_compute_if_present(HashMap* hash_map, const void* key, BiOperator
  *
  * @exception NULL_POINTER_ERROR if hash_map or remapper is null
  */
-void* hash_map_merge(HashMap* hash_map, const void* key, const void* value, BiOperator remapper);
+void* hash_map_merge(HashMap* hash_map, const void* key, const void* value, BiFunction remapper);
 
 /**
  * @brief Associates the specified value with the specified key in the hash map.
@@ -439,7 +439,7 @@ bool hash_map_remove_if_equals(HashMap* hash_map, const void* key, const void* v
  *
  * @note this function calls the value destruct before returning.
  */
-void hash_map_replace_all(HashMap* hash_map, BiOperator bi_operator);
+void hash_map_replace_all(HashMap* hash_map, BiFunction bi_operator);
 
 /**
  * @brief Returns the current number of mappings in the hash map.

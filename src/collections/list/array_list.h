@@ -428,7 +428,7 @@ int array_list_remove_if(ArrayList* array_list, Predicate condition);
  *
  * @note this function calls the element destruct before returning.
  */
-void array_list_replace_all(ArrayList* array_list, Operator operator);
+void array_list_replace_all(ArrayList* array_list, Function operator);
 
 /**
  * @brief Retains all elements of a collection present in the array list while removing all other elements.
@@ -698,7 +698,7 @@ bool array_list_contains_all(const ArrayList* array_list, Collection collection)
  *
  * @note the returned pointer may point to the identity argument, which may be modified.
  */
-void* array_list_reduce(const ArrayList* array_list, void* identity, BiOperator accumulator);
+void* array_list_reduce(const ArrayList* array_list, void* identity, BiFunction accumulator);
 
 /**
  * @brief Counts the number of occurrences of an element in the array list.

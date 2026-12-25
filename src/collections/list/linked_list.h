@@ -412,7 +412,7 @@ int linked_list_remove_if(LinkedList* linked_list, Predicate condition);
  *
  * @note this function calls the element destruct before returning.
  */
-void linked_list_replace_all(LinkedList* linked_list, Operator operator);
+void linked_list_replace_all(LinkedList* linked_list, Function operator);
 
 /**
  * @brief Retains all elements of a collection present in the linked list while removing all other elements.
@@ -648,7 +648,7 @@ bool linked_list_contains_all(const LinkedList* linked_list, Collection collecti
  *
  * @note the returned pointer may point to the identity argument, which may be modified.
  */
-void* linked_list_reduce(const LinkedList* linked_list, void* identity, BiOperator accumulator);
+void* linked_list_reduce(const LinkedList* linked_list, void* identity, BiFunction accumulator);
 
 /**
  * @brief Counts the number of occurrences of an element in the linked list.

@@ -97,7 +97,7 @@ void optional_if_present(Optional optional, Consumer action);
  *
  * @return an optional containing the result, or an empty optional
  */
-Optional optional_transform(Optional optional, Operator mapper);
+Optional optional_transform(Optional optional, Function mapper);
 
 /**
  * @brief Returns the optional if it contains a value matching the predicate,

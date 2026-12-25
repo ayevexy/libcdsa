@@ -22,10 +22,10 @@ typedef void* (*Supplier)(void);
 typedef bool (*Predicate)(const void* value);
 
 /** @brief Function that transforms a value and returns the result. */
-typedef void* (*Operator)(void* value);
+typedef void* (*Function)(void* value);
 
 /** @brief Function that transforms two values and returns the result. */
-typedef void* (*BiOperator)(void* first, void* second);
+typedef void* (*BiFunction)(void* first, void* second);
 
 /** @brief Function that compares two values and returns a negative, zero, or positive result. */
 typedef int (*Comparator)(const void* first, const void* second);

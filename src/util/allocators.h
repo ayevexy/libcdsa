@@ -157,4 +157,88 @@ void memory_pool_dealloc(MemoryPool* pool, void* pointer);
  */
 Allocator* memory_pool_as_allocator(MemoryPool* pool);
 
+/**
+ * @brief Represents a Memory Stack.
+ */
+typedef struct MemoryStack MemoryStack;
+
+/**
+ * @brief Creates a new memory stack.
+ *
+ * @param capacity the initial capacity
+ *
+ * @return the newly created stack
+ *
+ * @exception ILLEGAL_ARGUMENT_ERROR if capacity is zero
+ * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
+ */
+MemoryStack* memory_stack_new(bytes capacity);
+
+/**
+ * @brief Destroys a memory stack and releases all memory allocated by it.
+ *
+ * @param stack_pointer pointer to a MemoryStack*
+ *
+ * @exception NULL_POINTER_ERROR if stack_pointer or *stack_pointer is null
+ *
+ * @post *stack_pointer == null
+ */
+void memory_stack_destroy(MemoryStack** stack_pointer);
+
+/**
+ * @brief Allocates memory from a stack.
+ *
+ * @param stack the memory stack
+ * @param size the size
+ *
+ * @return a pointer to the allocated block
+ *
+ * @exception NULL_POINTER_ERROR if stack is null
+ * @exception MEMORY_ALLOCATION_ERROR if the stack does not have enough capacity
+ */
+void* memory_stack_alloc(MemoryStack* stack, bytes size);
+
+/**
+ * @brief Allocates memory from a stack.
+ *
+ * @param stack the memory stack
+ * @param size the size
+ *
+ * @return a pointer to the allocated block, or nullptr on failure
+ *
+ * @exception NULL_POINTER_ERROR if stack is null
+ */
+void* memory_stack_try_alloc(MemoryStack* stack, bytes size);
+
+/**
+ * @brief Releases the most recently allocated block.
+ *
+ * @param stack the memory stack
+ * @param pointer the most recently allocated block
+ *
+ * @exception NULL_POINTER_ERROR if stack or pointer is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if pointer is not the most recently allocated block
+ */
+void memory_stack_dealloc(MemoryStack* stack, void* pointer);
+
+/**
+ * @brief Resets a stack, releasing all allocated blocks.
+ *
+ * @param stack the memory stack
+ *
+ * @exception NULL_POINTER_ERROR if stack is null
+ */
+void memory_stack_reset(MemoryStack* stack);
+
+/**
+ * @brief Returns the memory stack as an allocator.
+ *
+ * @param stack the memory stack
+ *
+ * @return the memory stack
+ *
+ * @exception NULL_POINTER_ERROR if stack is null
+ */
+Allocator* memory_stack_as_allocator(MemoryStack* stack);
+
 #endif

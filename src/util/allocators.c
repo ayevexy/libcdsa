@@ -240,3 +240,141 @@ Allocator* memory_pool_as_allocator(MemoryPool* pool) {
 
     return &pool->self;
 }
+
+struct MemoryStack {
+    Allocator self;
+    bytes capacity;
+    uintsize offset;
+    void* top;
+    alignas(max_align_t) byte buffer[];
+};
+
+typedef struct {
+    uintsize previous_offset;
+    void* previous_top;
+} MemoryStackHeader;
+
+static void* stack_alloc_callback(bytes size, void* stack) {
+    return memory_stack_try_alloc(stack, size);
+}
+
+static void* stack_realloc_callback(void*, bytes, void*) {
+    set_error(UNSUPPORTED_OPERATION_ERROR, "stacks do not support reallocation");
+    return nullptr;
+}
+
+static void stack_dealloc_callback(void* pointer, void* stack) {
+    attempt(memory_stack_dealloc(stack, pointer));
+}
+
+static void stack_reset_callback(void* stack) {
+    memory_stack_reset(stack);
+}
+
+MemoryStack* memory_stack_new(bytes capacity) {
+    if (require_positive(capacity)) return nullptr;
+
+    MemoryStack* stack = memory_try_alloc(sizeof(MemoryStack) + capacity);
+    if (!stack) {
+        set_error(MEMORY_ALLOCATION_ERROR, "failed to allocate memory for 'stack'");
+        return nullptr;
+    }
+    stack->self = (Allocator) {
+        .storage = stack,
+        .alloc = stack_alloc_callback,
+        .realloc = stack_realloc_callback,
+        .dealloc = stack_dealloc_callback,
+        .reset = stack_reset_callback
+    };
+    stack->capacity = capacity;
+    stack->offset = 0;
+    stack->top = nullptr;
+    return stack;
+}
+
+void memory_stack_destroy(MemoryStack** stack_pointer) {
+    if (require_non_null(stack_pointer)) return;
+    if (require_non_null(*stack_pointer)) return;
+
+    MemoryStack* stack = *stack_pointer;
+
+    memory_dealloc(stack);
+    *stack_pointer = nullptr;
+}
+
+void* memory_stack_alloc(MemoryStack* stack, bytes size) {
+    void* block = memory_stack_try_alloc(stack, size);
+
+    if (!block) {
+        set_error(MEMORY_ALLOCATION_ERROR, "the requested memory block exceeds the stack capacity");
+    }
+    return block;
+}
+
+void* memory_stack_try_alloc(MemoryStack* stack, bytes size) {
+    if (require_non_null(stack)) return nullptr;
+
+    if (stack->offset > stack->capacity) {
+        return nullptr;
+    }
+
+    constexpr bytes alignment = alignof(max_align_t);
+    constexpr bytes header_size = sizeof(MemoryStackHeader);
+    const bytes remaining = stack->capacity - stack->offset;
+
+    if (header_size > remaining) {
+        return nullptr;
+    }
+
+    const bytes header_offset = stack->offset + header_size;
+    const bytes padding = (-header_offset) & (alignment - 1);
+    const bytes allocation_offset = header_offset + padding;
+
+    if (padding > remaining - header_size || size > remaining - header_size - padding) {
+        return nullptr;
+    }
+
+    MemoryStackHeader* header = (MemoryStackHeader*) (stack->buffer + allocation_offset - header_size);
+
+    header->previous_offset = stack->offset;
+    header->previous_top = stack->top;
+
+    void* block = stack->buffer + allocation_offset;
+
+    stack->offset = allocation_offset + size;
+    stack->top = block;
+
+    return block;
+}
+
+void memory_stack_dealloc(MemoryStack* stack, void* pointer) {
+    if (require_non_null(stack)) return;
+    if (require_non_null(pointer)) return;
+
+    if (pointer != stack->top) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "pointer is not the most recently allocated block");
+        return;
+    }
+    MemoryStackHeader header;
+    memory_copy((byte*) pointer - sizeof(MemoryStackHeader), &header, sizeof(MemoryStackHeader));
+
+    if (header.previous_offset >= stack->offset) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "invalid allocation header");
+        return;
+    }
+    stack->offset = header.previous_offset;
+    stack->top = header.previous_top;
+}
+
+void memory_stack_reset(MemoryStack* stack) {
+    if (require_non_null(stack)) return;
+
+    stack->offset = 0;
+    stack->top = nullptr;
+}
+
+Allocator* memory_stack_as_allocator(MemoryStack* stack) {
+    if (require_non_null(stack)) return nullptr;
+
+    return &stack->self;
+}

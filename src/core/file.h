@@ -16,7 +16,7 @@ typedef struct StringView StringView;
 #define Array(T) T*
 
 /**
- * @brief File system error constants.
+ * @brief Error constants related to file operations.
  */
 extern const Error FILE_NOT_FOUND_ERROR;
 extern const Error FILE_ALREADY_EXISTS_ERROR;
@@ -40,12 +40,13 @@ typedef StringView PathView;
 /**
  * @brief Creates a file or directory.
  *
- * The path should end with PATH_SEPARATOR to be considered a directory.
+ * The path must end with PATH_SEPARATOR to create a directory;
+ * otherwise, a file is created.
  *
- * @param path the file/directory path
+ * @param path the file or directory path
  *
  * @exception NULL_POINTER_ERROR if path is null
- * @exception FILE_ALREADY_EXISTS_ERROR if the file already exists
+ * @exception FILE_ALREADY_EXISTS_ERROR if the file or directory already exists
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  *
  * @note Directory creation is only supported on Linux.
@@ -59,12 +60,13 @@ void (file_create)(PathView path);
 /**
  * @brief Creates a file or directory, including any missing parent directories.
  *
- * The path should end with PATH_SEPARATOR to be considered a directory.
+ * The path must end with PATH_SEPARATOR to create a directory;
+ * otherwise, a file is created.
  *
- * @param path the file/directory path
+ * @param path the file or directory path
  *
  * @exception NULL_POINTER_ERROR if path is null
- * @exception FILE_ALREADY_EXISTS_ERROR if the file already exists
+ * @exception FILE_ALREADY_EXISTS_ERROR if the file or directory already exists
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_create_all(path) file_create_all(path_view(path))
@@ -76,7 +78,7 @@ void (file_create_all)(PathView path);
  *
  * @param path the directory path
  *
- * @return an array containing the names of each directory entry
+ * @return an array containing the names of the directory entries
  *
  * @exception NULL_POINTER_ERROR if path is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the path array fails
@@ -89,11 +91,11 @@ Array(Path) (file_list)(PathView path);
 #endif
 
 /**
- * @brief Checks whether a file exists.
+ * @brief Checks whether a file or directory exists.
  *
- * @param path the file path
+ * @param path the file or directory path
  *
- * @return true if the file exists, false otherwise
+ * @return true if the file or directory exists, false otherwise
  *
  * @exception NULL_POINTER_ERROR if path is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -103,7 +105,7 @@ Array(Path) (file_list)(PathView path);
 bool (file_exists)(PathView path);
 
 /**
- * @brief Represents a file metadata.
+ * @brief Represents file metadata.
  */
 typedef struct {
     bytes size;
@@ -118,11 +120,11 @@ typedef struct {
 #ifdef __linux__
 
 /**
- * @brief Retrieves the metadata of a file.
+ * @brief Retrieves the metadata of a file or directory.
  *
- * @param path the file path
+ * @param path the file or directory path
  *
- * @return the file metadata
+ * @return the file or directory metadata
  *
  * @exception NULL_POINTER_ERROR if path is null
  * @exception FILE_NOT_FOUND_ERROR if the file does not exist
@@ -149,14 +151,14 @@ FileInfo (file_info)(PathView path);
 void (file_copy)(PathView source, PathView destination);
 
 /**
- * @brief Moves or renames a file.
+ * @brief Moves or renames a file or directory.
  *
- * @param old_path the old file path
- * @param new_path the new file path
+ * @param old_path the old path
+ * @param new_path the new path
  *
  * @exception NULL_POINTER_ERROR if old_path or new_path is null
- * @exception FILE_NOT_FOUND_ERROR if the source file does not exist
- * @exception FILE_ALREADY_EXISTS_ERROR if the destination file already exists
+ * @exception FILE_NOT_FOUND_ERROR if the source file or directory does not exist
+ * @exception FILE_ALREADY_EXISTS_ERROR if the destination file or directory already exists
  * @exception DIRECTORY_NOT_EMPTY_ERROR if the destination is a directory and is not empty
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
@@ -165,12 +167,12 @@ void (file_copy)(PathView source, PathView destination);
 void (file_move)(PathView old_path, PathView new_path);
 
 /**
- * @brief Deletes a file.
+ * @brief Deletes a file or an empty directory.
  *
- * @param path the file path
+ * @param path the file or directory path
  *
  * @exception NULL_POINTER_ERROR if path is null
- * @exception FILE_NOT_FOUND_ERROR if the file does not exist
+ * @exception FILE_NOT_FOUND_ERROR if the file or directory does not exist
  * @exception DIRECTORY_NOT_EMPTY_ERROR if the directory is not empty
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
@@ -179,11 +181,11 @@ void (file_move)(PathView old_path, PathView new_path);
 void (file_delete)(PathView path);
 
 /**
- * @brief Deletes a file if it exists.
+ * @brief Deletes a file or an empty directory if it exists.
  *
- * @param path the file path
+ * @param path the file or directory path
  *
- * @return true if the file was successfully deleted, false if it does not exist
+ * @return true if the file or directory was successfully deleted, false if it does not exist
  *
  * @exception NULL_POINTER_ERROR if path is null
  * @exception DIRECTORY_NOT_EMPTY_ERROR if the directory is not empty
@@ -196,11 +198,9 @@ bool (file_delete_if_exists)(PathView path);
 #ifdef __linux__
 
 /**
- * @brief Deletes a file or directory and all its contents.
+ * @brief Deletes a file or directory and all its contents, recursively.
  *
- * @param path the file path
- *
- * @return true if the file was successfully deleted, false if it does not exist
+ * @param path the file or directory path
  *
  * @exception NULL_POINTER_ERROR if path is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -213,6 +213,8 @@ void (file_delete_all)(PathView path);
 
 /**
  * @brief A bitmask enum representing the file opening modes.
+ *
+ * Multiple options can be combined using bitwise OR.
  */
 typedef enum {
     FILE_READ         = 1 << 0,
@@ -232,15 +234,15 @@ constexpr int END_OF_STREAM = -1;
 typedef struct FileStream FileStream;
 
 /**
- * @brief Opens a file.
+ * @brief Opens a file stream for a file.
  *
  * @param path the file path
- * @param modes the file opening modes
+ * @param modes the file opening options
  *
- * @return the opened file, or nullptr if the operation fails
+ * @return the opened file stream
  *
- * @exception NULL_POINTER_ERROR if path or modes is null
- * @exception ILLEGAL_ARGUMENT_ERROR if the file open modes is unknown
+ * @exception NULL_POINTER_ERROR if path is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if the file opening options are invalid
  * @exception FILE_NOT_FOUND_ERROR if the file does not exist
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
@@ -249,18 +251,18 @@ typedef struct FileStream FileStream;
 FileStream* (file_open)(PathView path, FileOpenOption modes);
 
 /**
- * @brief Creates and opens a temporary file.
+ * @brief Opens a file stream for a temporary file.
  *
- * @return the created temporary file, or nullptr if the operation fails
+ * @return the file stream
  *
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 FileStream* file_temp(void);
 
 /**
- * @brief Creates and opens a file backed by ram.
+ * @brief Creates a file stream backed by an in-memory buffer.
  *
- * @return the created in-memory file, or nullptr if the operation fails
+ * @return the file stream
  *
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -268,9 +270,9 @@ FileStream* file_temp(void);
 FileStream* file_mem(void);
 
 /**
- * @brief Closes a file.
+ * @brief Closes a file stream.
  *
- * @param file the file to close
+ * @param file the file stream to close
  *
  * @exception NULL_POINTER_ERROR if file is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -278,25 +280,25 @@ FileStream* file_mem(void);
 void file_close(FileStream* file);
 
 /**
- * @brief Reads data from a file.
+ * @brief Reads data from a file stream.
  *
- * @param file the file to read from
+ * @param file the file stream to read from
  * @param buffer the buffer to store the data
  * @param size the number of bytes to read
  *
  * @return the number of bytes read
  *
- * @exception NULL_POINTER_ERROR if file or buffer is null
+ * @exception NULL_POINTER_ERROR if file stream or buffer is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 bytes file_read(FileStream* file, void* buffer, bytes size);
 
 /**
- * @brief Reads a character from a file.
+ * @brief Reads a character from a file stream.
  *
- * @param file the file to read from
+ * @param file the file stream to read from
  *
- * @return the character read, or END_OF_STREAM if the operation fails
+ * @return the character read, or END_OF_STREAM if the end of the stream is reached
  *
  * @exception NULL_POINTER_ERROR if file is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -304,12 +306,12 @@ bytes file_read(FileStream* file, void* buffer, bytes size);
 int file_read_char(FileStream* file);
 
 /**
- * @brief Reads a string line from a file.
+ * @brief Reads a line from a file stream.
  *
- * @param file the file to read from
- * @param ... optional buffer size
+ * @param file the file stream to read from
+ * @param size optional buffer size (defaults to 256)
  *
- * @return the line as a string, or nullptr on END_OF_STREAM or failure
+ * @return the line as a string, or nullptr if the end of the stream is reached
  *
  * @exception NULL_POINTER_ERROR if file is null
  * @exception MEMORY_ALLOCATION_ERROR if memory allocation for the string fails
@@ -322,45 +324,45 @@ int file_read_char(FileStream* file);
 String (file_read_line)(FileStream* file, char* buffer, bytes size);
 
 /**
- * @brief Writes data to a file.
+ * @brief Writes data to a file stream.
  *
- * @param file the file to write to
+ * @param file the file stream to write to
  * @param buffer the data to write
  * @param size the number of bytes to write
  *
  * @return the number of bytes written
  *
- * @exception NULL_POINTER_ERROR if file or buffer is null
- * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file fails
+ * @exception NULL_POINTER_ERROR if file stream or buffer is null
+ * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file stream fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 bytes file_write(FileStream* file, const void* buffer, bytes size);
 
 /**
- * @brief Writes a character to a file.
+ * @brief Writes a character to a file stream.
  *
- * @param file the file to write to
+ * @param file the file stream to write to
  * @param character the character to write
  *
- * @return the character written, or END_OF_STREAM if the operation fails
+ * @return the character written
  *
  * @exception NULL_POINTER_ERROR if file is null
- * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file fails
+ * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file stream fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 int file_write_char(FileStream* file, int character);
 
 /**
- * @brief Writes a formatted string to a file.
+ * @brief Writes a formatted string to a file stream.
  *
- * @param file the file to write to
- * @param string the string format
+ * @param file the file stream to write to
+ * @param string the format string
  * @param ... optional arguments
  *
- * @return the number of characters written, or a negative value if the operation fails
+ * @return the number of characters written
  *
- * @exception NULL_POINTER_ERROR if file or string.data is null
- * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file fails
+ * @exception NULL_POINTER_ERROR if file stream or string is null
+ * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file stream fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_write_string(file, string, ...) file_write_string(file, string_view(string) __VA_OPT__(,) __VA_ARGS__)
@@ -368,16 +370,16 @@ int file_write_char(FileStream* file, int character);
 int (file_write_string)(FileStream* file, StringView string, ...);
 
 /**
- * @brief Writes a formatted string to a file.
+ * @brief Writes a formatted string to a file stream.
  *
- * @param file the file to write to
+ * @param file the file stream to write to
  * @param string the string format
- * @param parameters optional arguments
+ * @param parameters the format arguments
  *
- * @return the number of characters written, or a negative value if the operation fails
+ * @return the number of characters written
  *
- * @exception NULL_POINTER_ERROR if file or string.data is null
- * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file fails
+ * @exception NULL_POINTER_ERROR if file stream or string is null
+ * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file stream fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 #define file_write_string_variadic(file, string, parameters) file_write_string_variadic(file, string_view(string), parameters)
@@ -385,7 +387,7 @@ int (file_write_string)(FileStream* file, StringView string, ...);
 int (file_write_string_variadic)(FileStream* file, StringView string, va_list parameters);
 
 /**
- * @brief Enumeration of file seek origins.
+ * @brief Enumeration of file stream seek origins.
  */
 typedef enum {
     FILE_SEEK_BEGIN,
@@ -394,9 +396,9 @@ typedef enum {
 } FileSeekOrigin;
 
 /**
- * @brief Changes the file position.
+ * @brief Changes the file stream position.
  *
- * @param file the file whose position to change
+ * @param file the file stream whose position to change
  * @param offset the offset from the origin
  * @param origin the position from which the offset is calculated
  *
@@ -407,11 +409,11 @@ typedef enum {
 void file_seek(FileStream* file, long offset, FileSeekOrigin origin);
 
 /**
- * @brief Gets the current file position.
+ * @brief Gets the current file stream position.
  *
- * @param file the file whose position to get
+ * @param file the file stream whose position to get
  *
- * @return the current file position, or -1 if the operation fails
+ * @return the current file stream position
  *
  * @exception NULL_POINTER_ERROR if file is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -419,9 +421,9 @@ void file_seek(FileStream* file, long offset, FileSeekOrigin origin);
 long file_position(FileStream* file);
 
 /**
- * @brief Resets the file position to the beginning.
+ * @brief Resets the file stream position to the beginning.
  *
- * @param file the file to rewind
+ * @param file the file stream to rewind
  *
  * @exception NULL_POINTER_ERROR if file is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -429,20 +431,20 @@ long file_position(FileStream* file);
 void file_rewind(FileStream* file);
 
 /**
- * @brief Checks whether the end of the file has been reached.
+ * @brief Checks whether the end of the file stream has been reached.
  *
- * @param file the file to check
+ * @param file the file stream to check
  *
- * @return true if the end of the file has been reached, false otherwise
+ * @return true if the end of the stream has been reached, false otherwise
  *
  * @exception NULL_POINTER_ERROR if file is null
  */
 bool file_at_end(FileStream* file);
 
 /**
- * @brief Flushes the file.
+ * @brief Flushes the file stream.
  *
- * @param file the file to flush
+ * @param file the file stream to flush
  *
  * @exception NULL_POINTER_ERROR if file is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -452,13 +454,13 @@ void file_flush(FileStream* file);
 #ifdef __linux__
 
 /**
- * @brief Changes the size of a file.
+ * @brief Changes the size of a file stream.
  *
- * @param file the file to truncate
- * @param size the new file size in bytes
+ * @param file the file stream to truncate
+ * @param size the new size in bytes
  *
  * @exception NULL_POINTER_ERROR if file is null
- * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file fails
+ * @exception MEMORY_ALLOCATION_ERROR if resizing an in-memory file stream fails
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
  */
 void file_truncate(FileStream* file, bytes size);
@@ -466,11 +468,11 @@ void file_truncate(FileStream* file, bytes size);
 #endif
 
 /**
- * @brief Retrieves the size of a file.
+ * @brief Retrieves the size of a file stream.
  *
- * @param file the file
+ * @param file the file stream
  *
- * @return the size in bytes, or -1 if the operation fails
+ * @return the size in bytes
  *
  * @exception NULL_POINTER_ERROR if file is null
  * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
@@ -480,11 +482,11 @@ bytes file_size(FileStream* file);
 #ifdef __linux__
 
 /**
- * @brief Returns the file descriptor of a file.
+ * @brief Retrieves the underlying file descriptor of a file stream.
  *
- * @param file the file
+ * @param file the file stream
  *
- * @return the file descriptor, or -1 if invalid
+ * @return the file descriptor, or -1 if unavailable
  *
  * @exception NULL_POINTER_ERROR if file is null
  */

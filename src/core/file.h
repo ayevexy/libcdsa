@@ -7,7 +7,6 @@
  */
 
 #include "core/types.h"
-#include <stdarg.h>
 
 typedef struct Error* Error;
 typedef struct String* String;

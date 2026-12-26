@@ -38,11 +38,8 @@
 /** @brief Version information macros */
 #include "core/version.h"
 
-/** @brief Optioned type aliases for existing c types */
+/** @brief Fundamental types, function pointer types, and type limits */
 #include "core/types.h"
-
-/** @brief Typed aliases for standard C limit macros */
-#include "core/limits.h"
 
 /** @brief Utility macros */
 #include "core/macros.h"
@@ -67,9 +64,6 @@
 
 /** @brief String implementation */
 #include "core/string.h"
-
-/** @brief Generic function pointer types for functional-style operations */
-#include "core/functions.h"
 
 /** @brief Optional value container */
 #include "core/optional.h"

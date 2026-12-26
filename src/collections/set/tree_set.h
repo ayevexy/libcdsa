@@ -6,7 +6,7 @@
  * @brief Self-balancing binary tree based set implementation.
  */
 
-#include "core/functions.h"
+#include "core/types.h"
 
 typedef struct Collection Collection;
 typedef struct Iterator Iterator;

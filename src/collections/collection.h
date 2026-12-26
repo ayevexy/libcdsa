@@ -6,7 +6,7 @@
  * @brief Collection abstraction view.
  */
 
-#include "core/functions.h"
+#include "core/types.h"
 
 typedef struct Iterator Iterator;
 typedef struct String* String;

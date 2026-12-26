@@ -6,7 +6,7 @@
  * @brief Iterator abstraction.
  */
 
-#include "core/functions.h"
+#include "core/types.h"
 
 /**
  * @brief iterator abstraction.

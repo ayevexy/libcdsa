@@ -6,7 +6,7 @@
  * @brief Double-ended queue implemented with a resizable array.
  */
 
-#include "core/functions.h"
+#include "core/types.h"
 
 typedef struct Collection Collection;
 typedef struct Iterator Iterator;

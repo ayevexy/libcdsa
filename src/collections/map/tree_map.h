@@ -6,7 +6,7 @@
  * @brief Self-balancing binary tree based map implementation.
  */
 
-#include "core/functions.h"
+#include "core/types.h"
 
 typedef struct MapEntry MapEntry;
 typedef struct Collection Collection;

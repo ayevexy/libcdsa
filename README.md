@@ -70,8 +70,7 @@ Additional collection-related functionality:
 
 Fundamental abstractions and functionality used throughout the library:
 
-- [Types](src/core/types.h): Common type aliases.
-- [Limits](src/core/limits.h): Typed numeric limit aliases.
+- [Types](src/core/types.h): Fundamental types, function pointer types, and type limits.
 - [Macros](src/core/macros.h): General-purpose utility macros.
 - [Errors](src/core/errors.h): Built-in error handling system.
 - [Assertions](src/core/assertions.h): Custom assertion utilities.
@@ -80,7 +79,6 @@ Fundamental abstractions and functionality used throughout the library:
 - [Math](src/core/math.h): Mathematical functions, constants, and utilities.
 - [Array](src/core/array.h): Built-in custom array implementation.
 - [String](src/core/string.h): Built-in custom string implementation.
-- [Functions](src/core/functions.h): Generic function pointer typedefs.
 - [Optional](src/core/optional.h): A container type which may or may not contain a value.
 - [File](src/core/file.h): File handling abstractions.
 - [System](src/core/system.h): Runtime system abstraction.

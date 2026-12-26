@@ -8,8 +8,6 @@
 
 #include "core/types.h"
 #include "core/macros.h"
-#include "core/functions.h"
-#include <stdarg.h>
 
 typedef struct String* String;
 typedef struct StringView StringView;

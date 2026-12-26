@@ -8,7 +8,7 @@
  * @brief Thread synchronization abstractions.
  */
 
-#include "core/functions.h"
+#include "core/types.h"
 
 /**
  * @brief Represents a lock.

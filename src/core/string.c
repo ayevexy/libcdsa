@@ -1,6 +1,5 @@
 #include "core/string.h"
 
-#include "core/limits.h"
 #include "core/errors.h"
 #include "core/constraints.h"
 #include "core/memory.h"

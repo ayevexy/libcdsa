@@ -7,7 +7,6 @@
  */
 
 #include "core/types.h"
-#include "core/functions.h"
 
 typedef struct Collection Collection;
 typedef struct Iterator Iterator;

@@ -6,7 +6,7 @@
  * @brief Heap based priority queue implementation.
  */
 
-#include "core/functions.h"
+#include "core/types.h"
 
 typedef struct Collection Collection;
 typedef struct Iterator Iterator;

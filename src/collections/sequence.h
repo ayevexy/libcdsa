@@ -7,7 +7,7 @@
  */
 
 #include "collections/algorithms.h"
-#include "core/functions.h"
+#include "core/types.h"
 
 typedef struct Error* Error;
 typedef struct Collection Collection;

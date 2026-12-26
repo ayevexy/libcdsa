@@ -1,7 +1,7 @@
 #ifndef LIBCDSA_OPTIONAL_H
 #define LIBCDSA_OPTIONAL_H
 
-#include "core/functions.h"
+#include "core/types.h"
 
 /**
  * @file optional.h

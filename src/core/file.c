@@ -15,6 +15,7 @@
 #ifdef __linux__
 
 #include <sys/stat.h>
+#include <sys/file.h>
 #include <dirent.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -797,6 +798,69 @@ bytes file_size(FileStream* file) {
 }
 
 #ifdef __linux__
+
+void file_lock(FileStream* file, FileLockMode mode) {
+    if (require_non_null(file)) return;
+
+    if (mode != FILE_LOCK_SHARED && mode != FILE_LOCK_EXCLUSIVE) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "invalid file lock mode");
+        return;
+    }
+
+    const int descriptor = file_descriptor(file);
+
+    if (descriptor == -1) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "file is backed by memory");
+        return;
+    }
+
+    const int operation = mode == FILE_LOCK_SHARED ? LOCK_SH : LOCK_EX;
+
+    if (flock(descriptor, operation) == -1) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+    }
+}
+
+bool file_try_lock(FileStream* file, FileLockMode mode) {
+    if (require_non_null(file)) return false;
+
+    if (mode != FILE_LOCK_SHARED && mode != FILE_LOCK_EXCLUSIVE) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "invalid file lock mode");
+        return false;
+    }
+
+    const int descriptor = file_descriptor(file);
+
+    if (descriptor == -1) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "file is backed by memory");
+        return false;
+    }
+
+    const int operation = mode == FILE_LOCK_SHARED ? LOCK_SH : LOCK_EX;
+
+    if (flock(descriptor, operation | LOCK_NB) == -1) {
+        if (errno == EWOULDBLOCK) {
+            return false;
+        }
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+        return false;
+    }
+    return true;
+}
+
+void file_unlock(FileStream* file) {
+    if (require_non_null(file)) return;
+
+    const int descriptor = file_descriptor(file);
+
+    if (descriptor == -1) {
+        set_error(ILLEGAL_ARGUMENT_ERROR, "file is backed by memory");
+        return;
+    }
+    if (flock(descriptor, LOCK_UN) == -1) {
+        set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
+    }
+}
 
 int file_descriptor(FileStream* file) {
     if (require_non_null(file)) return -1;

@@ -332,6 +332,52 @@ static void test_mem_file_size(void) {
     file_close(file);
 }
 
+#ifdef __linux__
+
+static void test_file_lock(void) {
+    // given
+    FileStream* file = file_temp();
+    // when
+    file_lock(file, FILE_LOCK_EXCLUSIVE);
+    // then
+    file_unlock(file);
+    // clean up
+    file_close(file);
+}
+
+static void test_file_try_lock(void) {
+    // given
+    FileStream* file = file_temp();
+    // when
+    bool locked = file_try_lock(file, FILE_LOCK_EXCLUSIVE);
+    // then
+    TEST_ASSERT_TRUE(locked);
+    // when
+    file_unlock(file);
+    // clean up
+    file_close(file);
+}
+
+static void test_file_lock_contention(void) {
+    // given
+    FileStream* first = file_open("test_file.txt", FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    FileStream* second = file_open("test_file.txt", FILE_READ | FILE_WRITE | FILE_TRUNCATE);
+    // when
+    file_lock(first, FILE_LOCK_EXCLUSIVE);
+    // then
+    TEST_ASSERT_FALSE(file_try_lock(second, FILE_LOCK_EXCLUSIVE));
+    // when
+    file_unlock(first);
+    // then
+    TEST_ASSERT_TRUE(file_try_lock(second, FILE_LOCK_EXCLUSIVE));
+    // clean up
+    file_unlock(second);
+    file_close(first);
+    file_close(second);
+}
+
+#endif
+
 static void test_path_file_name(void) {
     // when
     Path name_a = path_file_name("/root/test/test_file.txt");
@@ -589,6 +635,11 @@ int main(void) {
 #endif
     RUN_TEST(test_file_size);
     RUN_TEST(test_mem_file_size);
+#ifdef __linux__
+    RUN_TEST(test_file_lock);
+    RUN_TEST(test_file_try_lock);
+    RUN_TEST(test_file_lock_contention);
+#endif
 
     RUN_TEST(test_path_file_name);
     RUN_TEST(test_path_extension);

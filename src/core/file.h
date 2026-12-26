@@ -482,6 +482,53 @@ bytes file_size(FileStream* file);
 #ifdef __linux__
 
 /**
+ * @brief Specifies the mode of a file lock.
+ */
+typedef enum {
+    FILE_LOCK_SHARED,
+    FILE_LOCK_EXCLUSIVE
+} FileLockMode;
+
+/**
+ * @brief Acquires a lock on the underlying file of a file stream.
+ *
+ * Blocks until the requested lock can be acquired.
+ *
+ * @param file the file stream
+ * @param mode the lock mode
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if mode is invalid or file is backed by memory
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+void file_lock(FileStream* file, FileLockMode mode);
+
+/**
+ * @brief Attempts to acquire a lock on the underlying file of a file stream without blocking.
+ *
+ * @param file the file stream
+ * @param mode the lock mode
+ *
+ * @return true if the lock was acquired, false if it could not be acquired immediately
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if mode is invalid or file is backed by memory
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+bool file_try_lock(FileStream* file, FileLockMode mode);
+
+/**
+ * @brief Releases a lock on the underlying file of a file stream.
+ *
+ * @param file the file stream
+ *
+ * @exception NULL_POINTER_ERROR if file is null
+ * @exception ILLEGAL_ARGUMENT_ERROR if file is backed by memory
+ * @exception INPUT_OUTPUT_ERROR if an input/output error occurs
+ */
+void file_unlock(FileStream* file);
+
+/**
  * @brief Retrieves the underlying file descriptor of a file stream.
  *
  * @param file the file stream

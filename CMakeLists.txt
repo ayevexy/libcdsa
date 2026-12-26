@@ -5,6 +5,7 @@ cmake_minimum_required(VERSION 4.0)
 project(libcdsa
         VERSION 1.0.0
         DESCRIPTION "General-Purpose Utility Library for C"
+        SPDX_LICENSE "MIT"
         LANGUAGES C
 )
 
@@ -76,8 +77,13 @@ set_target_properties(${PROJECT_NAME} PROPERTIES
 
 # ---- Development ----
 
+option(ENABLE_SANITIZERS "Enable sanitizers" OFF)
+
+add_library(compiler_warnings INTERFACE)
+add_library(sanitizers INTERFACE)
+
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(${PROJECT_NAME} PRIVATE
+    target_compile_options(compiler_warnings INTERFACE
             -Wall
             -Wextra
             -Wpedantic
@@ -86,10 +92,6 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
             -Werror=variadic-macros
     )
 endif()
-
-option(ENABLE_SANITIZERS "Enable sanitizers" OFF)
-
-add_library(sanitizers INTERFACE)
 
 if(ENABLE_SANITIZERS AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(sanitizers INTERFACE
@@ -102,7 +104,10 @@ if(ENABLE_SANITIZERS AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     )
 endif()
 
-target_link_libraries(${PROJECT_NAME} PRIVATE $<BUILD_INTERFACE:sanitizers>)
+target_link_libraries(${PROJECT_NAME} PRIVATE
+        $<BUILD_INTERFACE:compiler_warnings>
+        $<BUILD_INTERFACE:sanitizers>
+)
 
 # ---- Installation ----
 
@@ -185,6 +190,7 @@ foreach(TEST_FILE ${TEST_FILES})
 
     target_link_libraries(${EXECUTABLE} PRIVATE
             ${PROJECT_NAME}
+            compiler_warnings
             unity_test_framework
             sanitizers
     )
@@ -220,6 +226,7 @@ if(BUILD_BENCHMARKS)
         )
 
         target_link_libraries(${EXECUTABLE} PRIVATE
+                compiler_warnings
                 ${PROJECT_NAME}
         )
 

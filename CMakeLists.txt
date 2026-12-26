@@ -177,11 +177,15 @@ file(GLOB_RECURSE TEST_FILES CONFIGURE_DEPENDS
 
 foreach(TEST_FILE ${TEST_FILES})
 
-    get_filename_component(TEST_DIR ${TEST_FILE} DIRECTORY)
-    get_filename_component(TEST_DIR ${TEST_DIR} NAME)
-    get_filename_component(TEST_NAME ${TEST_FILE} NAME_WE)
+    file(RELATIVE_PATH TEST_PATH
+            ${CMAKE_CURRENT_SOURCE_DIR}/test/unit
+            ${TEST_FILE}
+    )
 
-    set(EXECUTABLE "unit.${TEST_DIR}.${TEST_NAME}")
+    string(REPLACE "/" "." TEST_NAME "${TEST_PATH}")
+    string(REGEX REPLACE "\\.c$" "" TEST_NAME "${TEST_NAME}")
+
+    set(EXECUTABLE "unit.${TEST_NAME}")
     add_executable(${EXECUTABLE} ${TEST_FILE})
 
     target_include_directories(${EXECUTABLE} PRIVATE
@@ -210,11 +214,15 @@ if(BUILD_BENCHMARKS)
 
     foreach(BENCH_FILE ${BENCH_FILES})
 
-        get_filename_component(BENCH_DIR ${BENCH_FILE} DIRECTORY)
-        get_filename_component(BENCH_DIR ${BENCH_DIR} NAME)
-        get_filename_component(BENCH_NAME ${BENCH_FILE} NAME_WE)
+        file(RELATIVE_PATH BENCH_PATH
+                ${CMAKE_CURRENT_SOURCE_DIR}/test/perf
+                ${BENCH_FILE}
+        )
 
-        set(EXECUTABLE "perf.${BENCH_DIR}.${BENCH_NAME}")
+        string(REPLACE "/" "." BENCH_NAME "${BENCH_PATH}")
+        string(REGEX REPLACE "\\.c$" "" BENCH_NAME "${BENCH_NAME}")
+
+        set(EXECUTABLE "perf.${BENCH_NAME}")
         add_executable(${EXECUTABLE} ${BENCH_FILE})
 
         target_compile_definitions(${EXECUTABLE} PRIVATE

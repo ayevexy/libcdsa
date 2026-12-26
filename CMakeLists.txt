@@ -10,6 +10,7 @@ project(libcdsa
 
 set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
 
 # ---- Plugins ----
 
@@ -61,14 +62,22 @@ target_include_directories(${PROJECT_NAME} PUBLIC
 )
 
 if(UNIX AND NOT APPLE)
-    target_link_libraries(libcdsa PRIVATE m)
+    target_link_libraries(${PROJECT_NAME} PRIVATE m)
 endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_libraries(${PROJECT_NAME} PRIVATE pthread)
+endif()
+
+set_target_properties(${PROJECT_NAME} PROPERTIES
+        VERSION ${PROJECT_VERSION}
+        SOVERSION ${PROJECT_VERSION_MAJOR}
+)
 
 # ---- Development ----
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(${PROJECT_NAME} PRIVATE
-            -std=c23
             -Wall
             -Wextra
             -Wpedantic
@@ -157,7 +166,7 @@ enable_testing()
 
 # ---- Unit ----
 
-file(GLOB_RECURSE TEST_FILES
+file(GLOB_RECURSE TEST_FILES CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/test/unit/*.c"
 )
 
@@ -189,7 +198,7 @@ endforeach()
 option(BUILD_BENCHMARKS "Build benchmarks" OFF)
 
 if(BUILD_BENCHMARKS)
-    file(GLOB_RECURSE BENCH_FILES
+    file(GLOB_RECURSE BENCH_FILES CONFIGURE_DEPENDS
             "${CMAKE_CURRENT_SOURCE_DIR}/test/perf/*.c"
     )
 

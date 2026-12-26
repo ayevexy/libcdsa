@@ -10,8 +10,6 @@
 #include <stdlib.h>
 #include <errno.h>
 
-#include <strings.h>
-
 thread_local Allocator* string_memory_allocator = &global_memory_allocator;
 
 static constexpr int NULL_TERMINATOR = 1;
@@ -215,6 +213,21 @@ int (string_compare)(StringView string, StringView other_string) {
     return strncmp(string.data, other_string.data, string.length);
 }
 
+// custom implementation of POSIX strncasecmp
+static int libcdsa_strncasecmp(const char* first, const char* second, uintsize n) {
+    for (uintsize i = 0; i < n; i++) {
+        const uchar first_char = first[i];
+        const uchar second_char = second[i];
+
+        const int difference = tolower(first_char) - tolower(second_char);
+
+        if (difference != 0 || first_char == '\0' || second_char == '\0') {
+            return difference;
+        }
+    }
+    return 0;
+}
+
 int (string_compare_ignore_case)(StringView string, StringView other_string) {
     if (require_non_null(string.data)) return 0;
     if (require_non_null(other_string.data)) return 0;
@@ -222,7 +235,7 @@ int (string_compare_ignore_case)(StringView string, StringView other_string) {
     if(string.length > other_string.length) return 1;
     if(string.length < other_string.length) return -1;
 
-    return strncasecmp(string.data, other_string.data, string.length);
+    return libcdsa_strncasecmp(string.data, other_string.data, string.length);
 }
 
 bool (string_equals)(StringView string, StringView other_string) {

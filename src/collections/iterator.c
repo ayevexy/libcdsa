@@ -1,6 +1,6 @@
 #include "collections/iterator.h"
 
-#include "core/constraints.h"
+#include "core/errors.h"
 #include "core/memory.h"
 
 bool iterator_has_next(const Iterator* iterator) {

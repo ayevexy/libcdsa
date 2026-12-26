@@ -5,7 +5,6 @@
 #include "collections/callbacks.h"
 #include "core/macros.h"
 #include "core/errors.h"
-#include "core/constraints.h"
 #include "core/memory.h"
 #include "core/array.h"
 #include "core/string.h"

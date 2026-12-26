@@ -44,14 +44,8 @@
 /** @brief Utility macros */
 #include "core/macros.h"
 
-/** @brief Error handling mechanism */
+/** @brief Error handling, validation, and assertion utilities */
 #include "core/errors.h"
-
-/** @brief Custom assertions */
-#include "core/assertions.h"
-
-/** @brief Validation and constraint utilities */
-#include "core/constraints.h"
 
 /** @brief Memory management abstractions */
 #include "core/memory.h"

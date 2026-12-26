@@ -72,9 +72,7 @@ Fundamental abstractions and functionality used throughout the library:
 
 - [Types](src/core/types.h): Fundamental types, function pointer types, and type limits.
 - [Macros](src/core/macros.h): General-purpose utility macros.
-- [Errors](src/core/errors.h): Built-in error handling system.
-- [Assertions](src/core/assertions.h): Custom assertion utilities.
-- [Constraints](src/core/constraints.h): Precondition checks.
+- [Errors](src/core/errors.h): Error handling, validation, and assertion utilities.
 - [Memory](src/core/memory.h): Memory management abstractions.
 - [Math](src/core/math.h): Mathematical functions, constants, and utilities.
 - [Array](src/core/array.h): Built-in custom array implementation.
@@ -480,7 +478,7 @@ int main(void) {
 **Assertions**
 
 ```c++
-#include "core/assertions.h"
+#include "core/errors.h"
 
 static int divide(int a, int b) {
     assert_precondition(b != 0, "divisor must not be zero, received %d", b);
@@ -512,7 +510,7 @@ int main(void) {
 **Constraints**
 
 ```c++
-#include "core/constraints.h"
+#include "core/errors.h"
 #include "core/string.h"
 #include "core/system.h"
 

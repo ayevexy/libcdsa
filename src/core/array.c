@@ -1,7 +1,6 @@
 #include "core/array.h"
 
 #include "core/errors.h"
-#include "core/constraints.h"
 #include "core/memory.h"
 
 typedef struct {

@@ -3,7 +3,7 @@
 
 /**
  * @file errors.h
- * @brief Error handling mechanism.
+ * @brief Error handling, validation, and assertion utilities.
  */
 
 /**
@@ -109,7 +109,135 @@ void error_print(void);
  */
 #define set_error(error, ...) set_error_(error, __VA_OPT__(__VA_ARGS__,) "")
 
-/*-------------------------------------------------------------------------------------------------------------------------*/
+/**
+ * @brief Requires a pointer to be not null.
+ *
+ * Sets NULL_POINTER_ERROR if the specified pointer is null.
+ *
+ * @param pointer the pointer to validate
+ *
+ * @return true if the requirement is violated, false otherwise
+ */
+#define require_non_null(pointer) \
+    require((pointer) != nullptr, NULL_POINTER_ERROR, "'"#pointer"'"" must not be null")
+
+/**
+ * @brief Requires a number to be positive.
+ *
+ * Sets ILLEGAL_ARGUMENT_ERROR if the value is not greater than zero.
+ *
+ * @param value the number to validate
+ *
+ * @return true if the requirement is violated, false otherwise
+ */
+#define require_positive(value) \
+    require((value) > 0, ILLEGAL_ARGUMENT_ERROR, "'" #value "' must be greater than zero")
+
+/**
+ * @brief Requires a number to be non-negative.
+ *
+ * Sets ILLEGAL_ARGUMENT_ERROR if the value is negative.
+ *
+ * @param value the number to validate
+ *
+ * @return true if the requirement is violated, false otherwise
+ */
+#define require_non_negative(value) \
+    require((value) >= 0, ILLEGAL_ARGUMENT_ERROR, "'" #value "' must be non-negative")
+
+/**
+ * @brief Requires a number to be within an inclusive range.
+ *
+ * Sets ILLEGAL_ARGUMENT_ERROR if the value is outside the range.
+ *
+ * @param value the number to validate
+ * @param min the minimum allowed value
+ * @param max the maximum allowed value
+ *
+ * @return true if the requirement is violated, false otherwise
+ */
+#define require_in_range(value, min, max) \
+    require((value) >= (min) && (value) <= (max), ILLEGAL_ARGUMENT_ERROR, "'" #value "' must be between '" #min "' and '" #max "'")
+
+/**
+ * @brief Requires an index to be within bounds.
+ *
+ * Sets INDEX_OUT_OF_BOUNDS_ERROR if the index is negative or greater
+ * than or equal to the size.
+ *
+ * @param index the index to validate
+ * @param size the collection size
+ *
+ * @return true if the requirement is violated, false otherwise
+ */
+#define require_in_bounds(index, size) \
+    require((index) >= 0 && (index) < (size), INDEX_OUT_OF_BOUNDS_ERROR, "'" #index "' out of bounds for '" #size "'")
+
+/**
+ * @brief Checks a condition and sets an error if it is not satisfied.
+ *
+ * @warning This macro is intended for implementing and extending the
+ * `require_*` constraint macros, not for direct use.
+ *
+ * @param condition the condition that must be true
+ * @param error the error to set if the condition is false
+ * @param ... the error message and optional arguments
+ *
+ * @return true if the requirement is violated, false otherwise.
+ */
+#define require(condition, error, ...) \
+    (!(condition) ? set_error(error, __VA_ARGS__), true : false)
+
+/**
+ * @brief Checks a condition and aborts execution if it evaluates to false.
+ *
+ * @param expression expression to evaluate
+ * @param ... optional message and format arguments
+ */
+#define assert_condition(expression, ...) \
+    assert_internal(expression, "assertion failed: "#expression __VA_OPT__(" "__VA_ARGS__))
+
+/**
+ * @brief Checks an invariant and aborts execution if it is violated.
+ *
+ * @param expression expression to evaluate
+ * @param ... optional message and format arguments
+ */
+#define assert_invariant(expression, ...) \
+    assert_internal(expression, "invariant failed: "#expression __VA_OPT__(" "__VA_ARGS__))
+
+/**
+ * @brief Checks a function precondition and aborts execution if it is not satisfied.
+ *
+ * @param expression expression to evaluate
+ * @param ... optional message and format arguments
+ */
+#define assert_precondition(expression, ...) \
+    assert_internal(expression, "precondition failed: "#expression __VA_OPT__(" "__VA_ARGS__))
+
+/**
+ * @brief Checks a function postcondition and aborts execution if it is not satisfied.
+ *
+ * @param expression expression to evaluate
+ * @param ... optional message and format arguments
+ */
+#define assert_postcondition(expression, ...) \
+    assert_internal(expression, "postcondition failed: "#expression __VA_OPT__(" "__VA_ARGS__))
+
+/**
+ * @brief Marks an unreachable section of code and aborts execution if reached.
+ */
+#define assert_unreachable() \
+    assert_internal(false, "unreachable code reached")
+
+/*--------------------------------------------------------------------------------------------------------*/
+
+#ifndef NDEBUG
+    #define assert_internal(expression, message, ...) \
+        ((expression) ? (void) 0 : set_error(ASSERTION_ERROR, message __VA_OPT__(,) __VA_ARGS__))
+#else
+    #define assert_internal(expression, message, ...) ((void) 0)
+#endif
 
 #define ERROR_(name, description, ...) (&(struct Error) { .na##me = name, .descrip##tion = description })
 

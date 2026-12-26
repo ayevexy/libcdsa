@@ -287,7 +287,7 @@ void (unix_socket_bind)(UnixSocket* unix_socket, PathView path) {
         .sun_family = AF_UNIX
     };
 
-    if (path.length >= sizeof(address.sun_path)) {
+    if ((uintsize) path.length >= sizeof(address.sun_path)) {
         set_error(ILLEGAL_ARGUMENT_ERROR, "socket path is too long");
         return;
     }
@@ -439,7 +439,7 @@ bool (unix_socket_connect)(UnixSocket* unix_socket, PathView path) {
         .sun_family = AF_UNIX
     };
 
-    if (path.length >= sizeof(address.sun_path)) {
+    if ((uintsize) path.length >= sizeof(address.sun_path)) {
         set_error(ILLEGAL_ARGUMENT_ERROR, "socket path is too long");
         return false;
     }
@@ -477,7 +477,7 @@ bool (network_socket_connect)(NetworkSocket* network_socket, StringView host, ui
 
     char hostname[256];
 
-    if (host.length >= sizeof(hostname)) {
+    if ((uintsize) host.length >= sizeof(hostname)) {
         set_error(ILLEGAL_ARGUMENT_ERROR, "host name is too long");
         return false;
     }

@@ -41,6 +41,8 @@ static void test_uuid_to_string(void) {
     String string = uuid_to_string(uuid);
     // then
     TEST_ASSERT_EQUAL_STRING("ce220773-1706-960d-2de1-6edf10942c25", string_data(string));
+    // clean up
+    string_destroy(&string);
 }
 
 int main(void) {

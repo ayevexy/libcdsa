@@ -66,7 +66,7 @@ void (file_create_all)(PathView path) {
 
     char buffer[PATH_MAX];
 
-    if (path.length >= sizeof(buffer)) {
+    if (path.length >= (int) sizeof(buffer)) {
         set_error(INPUT_OUTPUT_ERROR, "path is too long");
         return;
     }
@@ -609,7 +609,7 @@ int (file_write_string_variadic)(FileStream* file, StringView string, va_list pa
             set_error(INPUT_OUTPUT_ERROR, "%s", strerror(errno));
             return 0;
         }
-        if (needed > MAX_BUFFER_CAPACITY - file->offset) {
+        if ((uintsize) needed > MAX_BUFFER_CAPACITY - file->offset) {
             set_error(INPUT_OUTPUT_ERROR, "file capacity exceeded");
             return 0;
         }
@@ -653,7 +653,7 @@ void file_seek(FileStream* file, long offset, FileSeekOrigin origin) {
     if (require_non_null(file)) return;
 
     if (!file->handle) {
-        uintsize base = 0;
+        uintsize base;
 
         switch (origin) {
             case FILE_SEEK_BEGIN:    base = 0;             break;
@@ -673,7 +673,7 @@ void file_seek(FileStream* file, long offset, FileSeekOrigin origin) {
 
             file->offset = base - magnitude;
         } else {
-            if (offset > MAX_BUFFER_CAPACITY - base) {
+            if ((uintsize) offset > MAX_BUFFER_CAPACITY - base) {
                 set_error(INPUT_OUTPUT_ERROR, "offset overflow");
                 return;
             }

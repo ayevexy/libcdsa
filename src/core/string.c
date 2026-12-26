@@ -10,6 +10,8 @@
 #include <stdlib.h>
 #include <errno.h>
 
+#include <strings.h>
+
 thread_local Allocator* string_memory_allocator = &global_memory_allocator;
 
 static constexpr int NULL_TERMINATOR = 1;

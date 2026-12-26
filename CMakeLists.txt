@@ -67,7 +67,7 @@ endif()
 # ---- Development ----
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    add_compile_options(
+    target_compile_options(${PROJECT_NAME} PRIVATE
             -std=c23
             -Wall
             -Wextra
@@ -80,10 +80,20 @@ endif()
 
 option(ENABLE_SANITIZERS "Enable sanitizers" OFF)
 
+add_library(sanitizers INTERFACE)
+
 if(ENABLE_SANITIZERS AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g)
-    add_link_options(-fsanitize=address,undefined)
+    target_compile_options(sanitizers INTERFACE
+            -fsanitize=address,undefined
+            -fno-omit-frame-pointer
+            -g
+    )
+    target_link_options(sanitizers INTERFACE
+            -fsanitize=address,undefined
+    )
 endif()
+
+target_link_libraries(${PROJECT_NAME} PRIVATE $<BUILD_INTERFACE:sanitizers>)
 
 # ---- Installation ----
 
@@ -167,6 +177,7 @@ foreach(TEST_FILE ${TEST_FILES})
     target_link_libraries(${EXECUTABLE} PRIVATE
             ${PROJECT_NAME}
             unity_test_framework
+            sanitizers
     )
 
     add_test(NAME ${EXECUTABLE} COMMAND ${EXECUTABLE})

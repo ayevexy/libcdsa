@@ -5,6 +5,49 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 🎉 [v1.0.0-beta.16]() — 2026-12-27
+
+A release focused on expanding the Allocator, String, and File APIs, alongside structural changes, API refinements, improved error handling, and documentation updates.
+
+### ✨ Features
+
+- Introduced the `MemoryStack` allocator (`core/allocators.h`).
+- Added non-throwing allocation operations for `MemoryArena` and `MemoryPool`:
+  - `memory_arena_try_alloc()`.
+  - `memory_pool_try_alloc()`.
+- Added the `FORMATTING_ERROR` constant.
+- Added `file_create_all()` to recursively create directories (Linux-only).
+- Added `file_delete_all()` to recursively delete directory contents (Linux-only).
+- Introduced file locking operations (`file_lock()`, `file_try_lock()`, and `file_unlock()`) (Linux-only).
+- Introduced the `Procedure` function pointer type (`core/types.h`).
+- Added character classification and conversion functions to the String API.
+- Added `system_environment_contains()` to check whether an environment variable exists.
+
+### ✏️ Changes
+
+- Renamed `Operator` and `BiOperator` to `Function` and `BiFunction` (`core/types.h`).
+- Updated callback declarations to use the new `Procedure` function pointer type.
+- Changed `system_thread_create()` to use `Function` for thread routines.
+- Merged `core/functions.h` and `core/limits.h` into `core/types.h`.
+- Merged `core/constraints.h` and `core/assertions.h` into `core/errors.h`.
+
+### 🪲 Bug Fixes
+
+- Replaced POSIX `strncasecmp()` with a portable implementation in `string_compare_ignore_case()`.
+- Changed `string_format()` to set `FORMATTING_ERROR` when formatting fails instead of silently ignoring failures.
+- Improved error location reporting to avoid misleading output.
+- Replaced `MEMORY_ALLOCATION_ERROR` with `RESOURCE_UNAVAILABLE_ERROR` in `system_thread_create()`.
+- Updated Allocator deallocation functions to accept null pointers.
+
+### 📚 Documentation
+
+- Refined documentation across multiple APIs.
+
+### ⚙️ Build
+- Correctly applied compile and link options to their respective targets.
+- Added pthread linkage and shared library versioning.
+- Added the project license to CMake metadata.
+
 ## 🎉 [v1.0.0-beta.15]() — 2026-12-20
 
 A major update redesigning and expanding the Process, Thread and File APIs.
